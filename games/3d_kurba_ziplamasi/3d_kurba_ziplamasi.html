@@ -1,0 +1,3204 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>3D Kurbağa Macerası - Gökyüzü Tırmanışı</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js (r128) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Tone.js (Ses Efektleri için) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Fredoka', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+        #game-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .glass-panel {
+            background: rgba(10, 16, 32, 0.76);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+        }
+        .legendary-glow {
+            box-shadow: 0 0 25px rgba(16, 185, 129, 0.35), 0 0 60px rgba(245, 158, 11, 0.15);
+        }
+        @keyframes pulseGlow {
+            0%, 100% { filter: drop-shadow(0 0 8px rgba(52, 211, 153, 0.6)); }
+            50% { filter: drop-shadow(0 0 18px rgba(251, 191, 36, 0.85)); }
+        }
+        .title-glow {
+            animation: pulseGlow 3.5s ease-in-out infinite;
+        }
+        @keyframes floatUpFade {
+            0% { opacity: 1; transform: translate(-50%, 0) scale(0.85); }
+            100% { opacity: 0; transform: translate(-50%, -48px) scale(1.15); }
+        }
+        .floating-popup {
+            position: fixed;
+            pointer-events: none;
+            font-weight: 800;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.85);
+            animation: floatUpFade 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            z-index: 25;
+        }
+        .btn-bounce {
+            transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease;
+        }
+        .btn-bounce:active {
+            transform: scale(0.93);
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-white">
+
+    <!-- 3D Sahne Canvas -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Üst Bilgi Paneli (HUD - Sağ Üstte Toplanmış Düzen) -->
+    <div id="hud" class="hidden fixed top-0 right-0 p-3 sm:p-4 flex flex-col items-end gap-2 pointer-events-none z-10 max-w-full">
+        <!-- Üst Satır: Sinek, Kanca, Kamera & Duraklatma Butonları -->
+        <div class="flex items-center justify-end gap-1.5 sm:gap-2 pointer-events-auto flex-wrap">
+            <div class="glass-panel rounded-2xl px-3 py-1.5 sm:px-3.5 sm:py-2 flex items-center gap-1.5 shadow-lg">
+                <span class="text-base sm:text-lg">🐝</span>
+                <span id="flies-display" class="text-base sm:text-xl font-bold text-amber-400">0</span>
+            </div>
+            <div class="glass-panel rounded-2xl px-2.5 py-1.5 sm:px-3 sm:py-2 flex items-center gap-1.5 shadow-lg border border-emerald-400/30">
+                <span class="text-sm sm:text-base">👅</span>
+                <span id="tongue-charges-hud" class="text-xs sm:text-sm font-extrabold text-emerald-300">5 / 5</span>
+            </div>
+            <button id="camera-toggle-btn" class="glass-panel rounded-2xl px-2.5 py-1.5 sm:px-3 sm:py-2 text-xs font-bold text-emerald-300 hover:bg-white/10 btn-bounce cursor-pointer shadow-lg">
+                🎥 <span id="camera-mode-label">1. Dinamik</span>
+            </button>
+            <button id="pause-btn" class="glass-panel rounded-2xl w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center text-base font-bold hover:bg-white/10 btn-bounce cursor-pointer shadow-lg">
+                ⏸️
+            </button>
+        </div>
+
+        <!-- Orta Satır: Bölge, Yükseklik & Portal/Kombo İlerlemesi -->
+        <div class="flex items-stretch justify-end gap-2 flex-wrap">
+            <!-- Portal & Kombo İlerlemesi -->
+            <div class="hidden sm:block glass-panel rounded-2xl px-3.5 py-2 text-right shadow-lg min-w-[195px]">
+                <div class="flex justify-between text-[11px] font-bold text-slate-300 mb-1">
+                    <span>🌀 Sonraki Bölge</span>
+                    <span id="next-portal-text" class="text-cyan-300">10.000 m</span>
+                </div>
+                <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                    <div id="portal-progress-bar" class="h-full bg-gradient-to-r from-emerald-400 to-cyan-400 w-0 transition-all duration-200"></div>
+                </div>
+                <div class="flex justify-between text-[10px] font-bold text-amber-300 mt-1.5">
+                    <span>🔥 Sinek Kombo</span>
+                    <span id="combo-text">1x (0/5)</span>
+                </div>
+                <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-0.5">
+                    <div id="combo-bar" class="h-full bg-gradient-to-r from-amber-400 to-orange-500 w-0 transition-all duration-200"></div>
+                </div>
+            </div>
+
+            <!-- Bölge & Yükseklik Kartı -->
+            <div class="glass-panel rounded-2xl px-3.5 py-2 shadow-lg text-right">
+                <div class="text-[11px] uppercase tracking-wider text-emerald-300 font-bold" id="biome-badge">🌿 Sisli Sazlıklar</div>
+                <div class="flex items-baseline justify-end gap-1.5 mt-0.5">
+                    <span id="score-display" class="text-xl sm:text-2xl font-bold text-white">0 m</span>
+                    <span class="text-[11px] text-slate-300 font-medium">yükseklik</span>
+                </div>
+                <!-- Zaman Modu Geri Sayım Sayacı -->
+                <div id="time-mode-hud" class="hidden mt-1.5 pt-1 border-t border-white/15 flex items-center justify-end gap-1.5 text-xs font-extrabold text-amber-300">
+                    <span>⏱️ Süre:</span>
+                    <span id="time-mode-timer" class="text-sm text-white">02:00</span>
+                    <span class="px-1.5 py-0.5 rounded bg-amber-400/20 border border-amber-400/40 text-[10px] text-amber-300">2x 🐝 ÖDÜL</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Alt Satır: Aktif Güçlendirme Rozetleri & Süper Zıplama Şarjı -->
+        <div class="flex flex-col items-end gap-1.5">
+            <div class="flex justify-end gap-1.5 text-[11px] font-bold flex-wrap">
+                <span id="buff-shield" class="hidden glass-panel px-2.5 py-1 rounded-xl text-sky-300 border border-sky-400/40">🛡️ Kalkan</span>
+                <span id="buff-magnet" class="hidden glass-panel px-2.5 py-1 rounded-xl text-purple-300 border border-purple-400/40">🧲 Mıknatıs</span>
+                <span id="buff-bubble" class="hidden glass-panel px-2.5 py-1 rounded-xl text-teal-300 border border-teal-400/40">🫧 Kurtarma Balonu</span>
+                <span id="buff-slowmo" class="hidden glass-panel px-2.5 py-1 rounded-xl text-amber-300 border border-amber-400/40">⏳ Ağır Çekim</span>
+            </div>
+
+            <!-- Süper Zıplama Şarj Çubuğu -->
+            <div id="super-jump-charge-hud" class="hidden glass-panel rounded-xl px-3 py-1.5 border border-amber-400/50 min-w-[170px]">
+                <div class="flex justify-between text-[10px] font-extrabold text-amber-300 mb-1">
+                    <span>⚡ Süper Zıplama</span>
+                    <span id="super-jump-charge-pct">0%</span>
+                </div>
+                <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                    <div id="super-jump-charge-bar" class="h-full bg-gradient-to-r from-amber-400 to-rose-500 w-0"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Başlangıç Ekranı (Ana Menü) -->
+    <div id="start-screen" class="fixed inset-0 flex items-center justify-center p-4 z-30 bg-slate-950/55 backdrop-blur-sm">
+        <div class="glass-panel legendary-glow max-w-md w-full rounded-3xl p-6 sm:p-8 text-center shadow-2xl border border-emerald-400/30 relative overflow-hidden">
+            <div class="absolute -top-20 -left-20 w-44 h-44 bg-emerald-500/20 rounded-full blur-3xl pointer-events-none"></div>
+            <div class="absolute -bottom-20 -right-20 w-44 h-44 bg-amber-500/20 rounded-full blur-3xl pointer-events-none"></div>
+            <div class="inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-gradient-to-br from-emerald-400 via-teal-500 to-amber-400 text-4xl shadow-xl shadow-emerald-500/40 mb-4 animate-float border-2 border-white/30">
+                🐸
+            </div>
+            <div class="text-[10px] uppercase tracking-[0.25em] text-amber-300 font-extrabold mb-1">✦ Ultra Efsanevi Sürüm ✦</div>
+            <h1 class="title-glow text-3xl sm:text-4xl font-bold bg-gradient-to-r from-emerald-300 via-teal-200 to-amber-300 bg-clip-text text-transparent">
+                3D Kurbağa Macerası
+            </h1>
+            <p class="text-slate-300 text-sm mt-2 leading-relaxed">
+                5 farklı büyülü dünyadan geçerek Gökyüzü Tapınağı'na tırman! Altın sinekleri topla, trambolin mantarlardan sek ve böceklere dikkat et.
+            </p>
+
+            <!-- Mini Bilgi Kartları -->
+            <div class="grid grid-cols-3 gap-2 my-6 text-xs">
+                <div class="bg-slate-900/60 rounded-2xl p-3 border border-white/10">
+                    <div class="text-xl mb-1">🚀</div>
+                    <div class="font-semibold text-rose-300">3D Roket</div>
+                    <div class="text-slate-400 text-[10px]">Haritadan Topla!</div>
+                </div>
+                <div class="bg-slate-900/60 rounded-2xl p-3 border border-white/10">
+                    <div class="text-xl mb-1">🫧</div>
+                    <div class="font-semibold text-cyan-300">Kurtarma Balonu</div>
+                    <div class="text-slate-400 text-[10px]">Düşüşten Kurtarır</div>
+                </div>
+                <div class="bg-slate-900/60 rounded-2xl p-3 border border-white/10">
+                    <div class="text-xl mb-1">🌿</div>
+                    <div class="font-semibold text-emerald-300">Ezme Sarmaşığı</div>
+                    <div class="text-slate-400 text-[10px]">Altına Dal Açar</div>
+                </div>
+            </div>
+
+            <!-- Rekor Bilgisi -->
+            <div class="mb-4 flex items-center justify-center gap-2 flex-wrap">
+                <div class="text-xs font-semibold text-slate-300 bg-white/5 py-2 px-3.5 rounded-xl border border-white/10">
+                    🏆 Rekor: <span id="best-score-menu" class="text-amber-400 font-bold">0 m</span>
+                </div>
+                <div class="text-xs font-semibold text-slate-300 bg-white/5 py-2 px-3.5 rounded-xl border border-white/10">
+                    🐝 Cüzdan: <span id="wallet-menu" class="text-amber-400 font-bold">0</span>
+                </div>
+            </div>
+
+            <!-- Günün Kurbağa Esprisi Kartı -->
+            <div class="mb-4 bg-gradient-to-r from-emerald-950/80 to-teal-950/80 border border-emerald-400/25 rounded-2xl p-3 text-left shadow-inner">
+                <div class="flex items-center justify-between text-[10px] uppercase tracking-wider font-bold text-emerald-300 mb-1">
+                    <span>💬 Günün Kurbağa Esprisi</span>
+                    <span id="daily-joke-date" class="text-slate-400"></span>
+                </div>
+                <p id="daily-joke-text" class="text-xs sm:text-sm text-slate-100 leading-snug font-medium"></p>
+            </div>
+
+            <div class="grid grid-cols-4 gap-2">
+                <button id="start-btn" class="col-span-2 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold text-sm sm:text-base shadow-xl shadow-emerald-500/30 btn-bounce cursor-pointer">
+                    MACERAYA BAŞLA
+                </button>
+                <button id="open-market-btn" class="col-span-1 py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-bold text-xs sm:text-sm shadow-xl shadow-amber-500/25 btn-bounce cursor-pointer flex flex-col items-center justify-center leading-tight">
+                    <span>🛒 Market</span>
+                    <span class="text-[10px] font-extrabold opacity-80">50 Kurbağa</span>
+                </button>
+                <button id="open-wheel-btn" class="col-span-1 py-3.5 rounded-2xl bg-gradient-to-r from-fuchsia-500 to-purple-600 hover:from-fuchsia-400 hover:to-purple-500 text-white font-bold text-xs sm:text-sm shadow-xl shadow-purple-500/25 btn-bounce cursor-pointer flex flex-col items-center justify-center leading-tight relative">
+                    <span id="wheel-badge" class="hidden absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-rose-500 text-[10px] font-extrabold flex items-center justify-center animate-bounce">!</span>
+                    <span>🎡 Çark</span>
+                    <span id="wheel-btn-sub" class="text-[10px] font-bold text-fuchsia-100">Günlük</span>
+                </button>
+            </div>
+
+            <!-- Zaman Modu (2 Dakika - 2x Altın Sinek) Butonu -->
+            <button id="time-mode-btn" class="w-full mt-2 py-3 px-4 rounded-2xl bg-gradient-to-r from-amber-500 via-yellow-400 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-xl shadow-amber-500/25 btn-bounce cursor-pointer flex items-center justify-center gap-2">
+                <span id="time-mode-btn-title">⏱️ ZAMAN MODU (02:00)</span>
+                <span id="time-mode-btn-badge" class="px-2 py-0.5 rounded-lg bg-slate-950/20 text-[11px] font-black">Giriş: 5 🐝 (2x Ödül)</span>
+            </button>
+
+            <!-- Cüzdan Boşsa Ücretsiz 10 Sinek Desteği -->
+            <button id="free-emergency-flies-btn" class="hidden w-full mt-2 py-2 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/40 font-bold text-xs btn-bounce cursor-pointer">
+                🎁 Cüzdanın Boş! Ücretsiz +10 🐝 Al
+            </button>
+
+            <div class="grid grid-cols-2 gap-2 mt-2">
+                <button id="open-story-btn" class="py-2.5 px-3 rounded-2xl bg-slate-800/90 hover:bg-slate-700 text-cyan-300 border border-cyan-400/25 font-bold text-xs sm:text-sm shadow-lg btn-bounce cursor-pointer flex items-center justify-center gap-1.5">
+                    <span>📖</span>
+                    <span>10 Sayfalık Hikaye</span>
+                </button>
+                <button id="open-quests-btn" class="py-2.5 px-3 rounded-2xl bg-slate-800/90 hover:bg-slate-700 text-amber-300 border border-amber-400/25 font-bold text-xs sm:text-sm shadow-lg btn-bounce cursor-pointer flex items-center justify-center gap-1.5">
+                    <span>📜</span>
+                    <span>Günlük 10 Görev & Rozet</span>
+                </button>
+            </div>
+
+            <button id="open-leaderboard-btn" class="w-full mt-2 py-2.5 px-3 rounded-2xl bg-slate-800/90 hover:bg-slate-700 text-yellow-300 border border-yellow-400/25 font-bold text-xs sm:text-sm shadow-lg btn-bounce cursor-pointer flex items-center justify-center gap-1.5">
+                <span>🏆</span>
+                <span>Dünya Sıralaması (Liderlik Tablosu)</span>
+            </button>
+
+            <p class="text-[11px] text-slate-400 mt-3 leading-relaxed">
+                PC: <b>A/D</b> Hareket &nbsp;|&nbsp; <b>W / ↑</b> Dil Kancası &nbsp;|&nbsp; <b>S / ↓</b> Zemin Ezme &nbsp;|&nbsp; <b>C</b> Kamera
+            </p>
+        </div>
+    </div>
+
+    <!-- 10 Sayfalık Animasyonlu Hikaye Kitabı Modalı -->
+    <div id="story-screen" class="hidden fixed inset-0 flex items-center justify-center p-4 z-40 bg-slate-950/90 backdrop-blur-md">
+        <div class="glass-panel max-w-lg w-full rounded-3xl p-6 sm:p-7 text-center shadow-2xl border border-cyan-400/30 relative overflow-hidden">
+            <button id="close-story-btn" class="absolute top-4 right-4 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white w-9 h-9 rounded-xl font-bold border border-white/10 btn-bounce cursor-pointer z-10">
+                ✕
+            </button>
+
+            <div class="text-[11px] uppercase tracking-widest text-cyan-300 font-extrabold mb-2">
+                📖 Altın Nilüfer Efsanesi • Sayfa <span id="story-page-num">1</span> / 10
+            </div>
+
+            <!-- Animasyonlu Sahne Alanı -->
+            <div id="story-stage" class="relative w-full h-44 rounded-2xl bg-gradient-to-b from-slate-900 to-emerald-950 border border-white/15 overflow-hidden flex flex-col items-center justify-center my-3 shadow-inner transition-all duration-500">
+                <div id="story-bg-glow" class="absolute inset-0 opacity-40 bg-radial from-emerald-400/30 to-transparent animate-pulse"></div>
+                <div id="story-emoji-main" class="text-6xl animate-float z-10 drop-shadow-2xl transition-transform duration-500">🐸</div>
+                <div id="story-emoji-sub" class="text-2xl mt-2 z-10 tracking-widest opacity-90">🌿 ✨ 🪷</div>
+            </div>
+
+            <h3 id="story-title" class="text-xl sm:text-2xl font-bold text-white mt-2">1. Bölüm: Sisli Sazlıkların Çağrısı</h3>
+            <p id="story-text" class="text-xs sm:text-sm text-slate-200 mt-2.5 leading-relaxed min-h-[76px] transition-opacity duration-300">
+                Yüzyıllar boyunca Sisli Sazlıklar'a huzur veren Altın Nilüfer Tohumu, gökyüzündeki Bulut Tapınağı'na kaçırıldı. Küçük Ağaç Kurbağası, bataklığı kurtarmak için ilk sıçrayışını yapmaya karar verdi!
+            </p>
+
+            <!-- Sayfa Noktaları -->
+            <div id="story-dots" class="flex justify-center gap-1.5 my-4"></div>
+
+            <!-- Sayfa Geçiş Butonları -->
+            <div class="grid grid-cols-2 gap-3 mt-2">
+                <button id="story-prev-btn" class="py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm border border-white/10 btn-bounce cursor-pointer">
+                    ◀ Önceki Sayfa
+                </button>
+                <button id="story-next-btn" class="py-3 rounded-2xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-extrabold text-sm shadow-lg btn-bounce cursor-pointer">
+                    Sonraki Sayfa ▶
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Günlük Görev & Rozetler Modalı -->
+    <div id="quests-screen" class="hidden fixed inset-0 flex items-center justify-center p-4 z-40 bg-slate-950/85 backdrop-blur-md">
+        <div class="glass-panel max-w-lg w-full max-h-[88vh] flex flex-col rounded-3xl p-5 sm:p-6 shadow-2xl border border-white/20 relative">
+            <button id="close-quests-btn" class="absolute top-4 right-4 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white w-9 h-9 rounded-xl font-bold border border-white/10 btn-bounce cursor-pointer">
+                ✕
+            </button>
+            <h2 class="text-2xl font-bold text-amber-300">📜 Günlük 10 Görev & İstatistikler</h2>
+            <p class="text-xs text-slate-300 mt-1">Her gün yenilenen 10 görevi tamamla, ödülleri topla!</p>
+
+            <!-- Kariyer İstatistikleri Özeti -->
+            <div class="grid grid-cols-3 gap-2 mt-3 bg-slate-900/80 border border-white/10 rounded-2xl p-2.5 text-center text-xs">
+                <div>
+                    <div class="text-slate-400 text-[10px]">Toplam Oyun</div>
+                    <div id="stat-games-played" class="font-extrabold text-white">0</div>
+                </div>
+                <div>
+                    <div class="text-slate-400 text-[10px]">Ezilen Böcek</div>
+                    <div id="stat-bugs-crushed" class="font-extrabold text-rose-400">0</div>
+                </div>
+                <div>
+                    <div class="text-slate-400 text-[10px]">Toplam Mesafe</div>
+                    <div id="stat-total-meters" class="font-extrabold text-emerald-400">0 m</div>
+                </div>
+            </div>
+
+            <!-- Günlük 10 Görev Listesi -->
+            <div id="daily-quests-list" class="mt-3 space-y-2 overflow-y-auto pr-1 flex-1"></div>
+
+            <!-- Rozetler -->
+            <div class="mt-3 pt-3 border-t border-white/10">
+                <div class="text-xs font-bold text-slate-300 mb-2">🏅 Macera Rozetleri</div>
+                <div id="badges-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Günlük Çarkıfelek Modalı -->
+    <div id="wheel-screen" class="hidden fixed inset-0 flex items-center justify-center p-4 z-40 bg-slate-950/85 backdrop-blur-md">
+        <div class="glass-panel max-w-md w-full rounded-3xl p-6 text-center shadow-2xl border border-white/20 relative">
+            <button id="close-wheel-btn" class="absolute top-4 right-4 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white w-9 h-9 rounded-xl font-bold border border-white/10 btn-bounce cursor-pointer">
+                ✕
+            </button>
+
+            <h2 class="text-2xl font-bold bg-gradient-to-r from-amber-300 via-fuchsia-300 to-emerald-300 bg-clip-text text-transparent">
+                🎡 Günlük Şans Çarkı
+            </h2>
+            <p class="text-xs text-slate-300 mt-1">Her gün 1 ücretsiz çevirme hakkı ile altın sinek veya sürpriz kurbağa kazan!</p>
+
+            <!-- Çark ve İbre -->
+            <div class="relative w-64 h-64 mx-auto my-6 flex items-center justify-center">
+                <!-- Üst İbre -->
+                <div class="absolute -top-3 left-1/2 -translate-x-1/2 z-20 drop-shadow-lg">
+                    <div class="w-0 h-0 border-l-[12px] border-l-transparent border-r-[12px] border-r-transparent border-t-[22px] border-t-amber-400"></div>
+                </div>
+                <!-- Dönen Çark Canvas -->
+                <canvas id="wheel-canvas" width="256" height="256" class="w-64 h-64 rounded-full shadow-2xl border-4 border-amber-400/70"></canvas>
+                <!-- Orta Göbek -->
+                <div class="absolute w-12 h-12 rounded-full bg-slate-900 border-4 border-amber-400 flex items-center justify-center text-lg shadow-lg z-10">
+                    🐸
+                </div>
+            </div>
+
+            <!-- Ödül Bildirim Alanı -->
+            <div id="wheel-result-box" class="hidden mb-4 bg-emerald-950/80 border border-emerald-400/40 rounded-2xl p-3 text-sm font-bold text-emerald-300">
+            </div>
+
+            <button id="spin-wheel-btn" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 hover:from-amber-300 hover:to-rose-400 text-slate-950 font-extrabold text-base shadow-xl shadow-orange-500/30 btn-bounce cursor-pointer">
+                🎡 ÇARKI ÇEVİR (ÜCRETSİZ)
+            </button>
+            <p id="wheel-status-text" class="text-[11px] text-slate-400 mt-2.5">Bugünkü ücretsiz hakkın hazır!</p>
+        </div>
+    </div>
+
+    <!-- Kurbağa Marketi Modalı (Tam 50 Kurbağa) -->
+    <div id="market-screen" class="hidden fixed inset-0 flex items-center justify-center p-3 sm:p-6 z-40 bg-slate-950/85 backdrop-blur-md">
+        <div class="glass-panel max-w-3xl w-full max-h-[90vh] rounded-3xl p-4 sm:p-6 flex flex-col shadow-2xl border border-white/20">
+            <!-- Üst Başlık -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-2xl shadow-lg">
+                        🐸
+                    </div>
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-bold text-white">Kurbağa Marketi</h2>
+                        <p class="text-xs text-slate-300">Toplam <span id="unlocked-count" class="text-emerald-400 font-bold">1</span> / 50 Kurbağa Açık</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2.5">
+                    <div class="bg-slate-900/90 border border-amber-400/30 px-3.5 py-2 rounded-2xl flex items-center gap-1.5">
+                        <span class="text-base">🐝</span>
+                        <span id="market-wallet" class="font-bold text-amber-400 text-base">0</span>
+                    </div>
+                    <button id="close-market-btn" class="bg-slate-800 hover:bg-slate-700 text-white px-4 py-2 rounded-2xl text-sm font-bold border border-white/15 btn-bounce cursor-pointer">
+                        ✕ Kapat
+                    </button>
+                </div>
+            </div>
+
+            <!-- Filtre Sekmeleri -->
+            <div class="flex gap-2 py-3 overflow-x-auto text-xs font-bold">
+                <button data-filter="ALL" class="market-filter-btn px-3.5 py-1.5 rounded-xl bg-emerald-500 text-slate-950 cursor-pointer">Tümü (50 Kurbağa)</button>
+                <button data-filter="UPGRADES" class="market-filter-btn px-3.5 py-1.5 rounded-xl bg-slate-800 text-amber-300 hover:bg-slate-700 cursor-pointer">⚡ Özellikler</button>
+                <button data-filter="TRAILS" class="market-filter-btn px-3.5 py-1.5 rounded-xl bg-slate-800 text-cyan-300 hover:bg-slate-700 cursor-pointer">🌈 Zıplama İzleri</button>
+                <button data-filter="SPECIAL" class="market-filter-btn px-3.5 py-1.5 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">Özel Taçlı Kurbağalar</button>
+                <button data-filter="OWNED" class="market-filter-btn px-3.5 py-1.5 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">Sahip Olunanlar</button>
+            </div>
+
+            <!-- Karakter / Özellik Izgarası -->
+            <div id="market-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 overflow-y-auto pr-1 py-1 flex-1">
+                <!-- JS ile dinamik doldurulur -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Duraklatma (Pause) Ekranı -->
+    <div id="pause-screen" class="hidden fixed inset-0 flex items-center justify-center p-4 z-30 bg-slate-950/75 backdrop-blur-md">
+        <div class="glass-panel max-w-sm w-full rounded-3xl p-6 sm:p-8 text-center shadow-2xl border border-white/20">
+            <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-amber-500/20 border border-amber-400/40 text-3xl mb-3">
+                ⏸️
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-bold text-white">Oyun Durduruldu</h2>
+            <p class="text-slate-300 text-sm mt-1">Maceraya kaldığın yerden devam edebilirsin.</p>
+
+            <div class="bg-slate-900/70 rounded-2xl p-3.5 my-5 border border-white/10 flex justify-around">
+                <div>
+                    <div class="text-[11px] text-slate-400">Mevcut Yükseklik</div>
+                    <div id="pause-score" class="text-xl font-bold text-emerald-400">0 m</div>
+                </div>
+                <div class="w-px bg-white/10"></div>
+                <div>
+                    <div class="text-[11px] text-slate-400">Toplanan Sinek</div>
+                    <div id="pause-flies" class="text-xl font-bold text-amber-400">0 🐝</div>
+                </div>
+            </div>
+
+            <!-- Devam Et ve Ana Sayfaya Dön Butonları Yan Yana -->
+            <div class="grid grid-cols-2 gap-3">
+                <button id="resume-btn" class="py-3.5 px-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold text-sm sm:text-base shadow-lg shadow-emerald-500/25 btn-bounce cursor-pointer">
+                    ▶ Devam Et
+                </button>
+                <button id="pause-home-btn" class="py-3.5 px-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white border border-white/15 font-bold text-sm sm:text-base shadow-lg btn-bounce cursor-pointer">
+                    🏠 Ana Sayfa
+                </button>
+            </div>
+
+            <button id="pause-restart-btn" class="w-full mt-3 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 font-semibold text-xs border border-white/10 btn-bounce cursor-pointer">
+                ↻ Bölümü Yeniden Başlat
+            </button>
+        </div>
+    </div>
+
+    <!-- Dünya Sıralaması (Liderlik Tablosu) Modalı -->
+    <div id="leaderboard-screen" class="hidden fixed inset-0 flex items-center justify-center p-4 z-40 bg-slate-950/85 backdrop-blur-md">
+        <div class="glass-panel max-w-md w-full rounded-3xl p-5 sm:p-6 shadow-2xl border border-yellow-400/30 relative">
+            <button id="close-leaderboard-btn" class="absolute top-4 right-4 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white w-9 h-9 rounded-xl font-bold border border-white/10 btn-bounce cursor-pointer">
+                ✕
+            </button>
+            <h2 class="text-2xl font-bold text-yellow-300">🏆 Dünya Sıralaması</h2>
+            <p class="text-xs text-slate-300 mt-1">Bataklık ve Gökyüzü Tapınağı efsaneleriyle rekorunu kıyasla!</p>
+            <div id="leaderboard-list" class="mt-4 space-y-2 max-h-[60vh] overflow-y-auto pr-1"></div>
+        </div>
+    </div>
+
+    <!-- Gökyüzü Tapınağı Final Zafer Ekranı (50.000 m) -->
+    <div id="victory-screen" class="hidden fixed inset-0 flex items-center justify-center p-4 z-40 bg-slate-950/85 backdrop-blur-md">
+        <div class="glass-panel max-w-md w-full rounded-3xl p-6 sm:p-8 text-center shadow-2xl border border-amber-400/50">
+            <div class="text-5xl mb-3 animate-bounce">🏆👑☁️</div>
+            <div class="text-xs uppercase tracking-widest text-amber-300 font-extrabold">Gökyüzü Tapınağı Tamamlandı!</div>
+            <h2 class="text-3xl font-bold bg-gradient-to-r from-amber-300 via-yellow-200 to-emerald-300 bg-clip-text text-transparent mt-1">
+                Efsanevi Zafer!
+            </h2>
+            <p class="text-slate-200 text-sm mt-2 leading-relaxed">
+                50.000 metre yüksekliğindeki Gökyüzü Tapınağı'nın kanatlı platformlarını aştın ve Altın Nilüfer'in büyük ödülünü kazandın!
+            </p>
+            <div class="my-5 bg-amber-950/60 border border-amber-400/40 rounded-2xl p-4">
+                <div class="text-xs text-amber-200 font-bold">Büyük Tapınak Ödülü</div>
+                <div class="text-2xl sm:text-3xl font-extrabold text-amber-400 mt-1">+1.000.000.000 🐝</div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <button id="victory-continue-btn" class="py-3.5 px-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold text-sm shadow-lg btn-bounce cursor-pointer">
+                    🚀 Sonsuz Devam Et
+                </button>
+                <button id="victory-home-btn" class="py-3.5 px-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white border border-white/15 font-bold text-sm shadow-lg btn-bounce cursor-pointer">
+                    🏠 Ana Sayfa
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bölge Geçiş Bildirimi (Banner) -->
+    <div id="zone-banner" class="pointer-events-none fixed top-24 left-1/2 -translate-x-1/2 z-20 opacity-0 transition-opacity duration-500">
+        <div class="glass-panel px-6 py-2.5 rounded-2xl border border-cyan-400/40 text-center shadow-xl">
+            <div class="text-[10px] uppercase tracking-widest text-cyan-300 font-bold">Yeni Bölgeye Ulaşıldı</div>
+            <div id="zone-banner-title" class="text-lg sm:text-xl font-extrabold text-white">🔮 Neon Bölge</div>
+        </div>
+    </div>
+
+    <!-- Boyut Portalı Sinematik Geçişi -->
+    <div id="portal-cinematic-overlay" class="hidden pointer-events-none fixed inset-0 z-20 flex items-center justify-center bg-cyan-500/15 backdrop-blur-[2px]">
+        <div class="glass-panel px-8 py-4 rounded-3xl border-2 border-cyan-300/60 text-center shadow-2xl animate-pulse">
+            <div class="text-xs uppercase tracking-widest text-cyan-200 font-extrabold">🌀 Boyut Geçidi Açıldı</div>
+            <div id="portal-cinematic-title" class="text-2xl sm:text-3xl font-black text-white mt-1">🔮 Neon Bölge</div>
+        </div>
+    </div>
+
+    <!-- Kamera Modu ve Aksiyon Bildirimleri -->
+    <div id="camera-toast" class="pointer-events-none fixed top-44 right-4 z-20 opacity-0 transition-opacity duration-300">
+        <div class="glass-panel px-3.5 py-1.5 rounded-xl border border-emerald-400/30 text-xs font-bold text-emerald-300">
+            🎥 Kamera: <span id="camera-toast-name">Dinamik 3D</span>
+        </div>
+    </div>
+
+    <div id="action-toast" class="pointer-events-none fixed bottom-28 left-1/2 -translate-x-1/2 z-20 opacity-0 transition-opacity duration-300 w-max max-w-[90vw]">
+        <div class="glass-panel px-4 py-2 rounded-2xl border border-amber-400/40 text-xs sm:text-sm font-bold text-amber-200 shadow-lg text-center">
+            <span id="action-toast-text"></span>
+        </div>
+    </div>
+
+    <!-- Rakip Sözleri Kartı (Sol Üst) -->
+    <div id="rival-taunt-box" class="pointer-events-none fixed top-24 left-4 z-20 opacity-0 -translate-x-4 transition-all duration-300 max-w-[260px]">
+        <div class="glass-panel p-3 rounded-2xl border border-rose-400/40 shadow-xl flex items-start gap-2.5">
+            <span id="rival-emoji" class="text-2xl leading-none">🦀</span>
+            <div>
+                <div id="rival-name" class="text-[11px] font-extrabold text-rose-300">Kıskaç Kral Yengeç</div>
+                <p id="rival-quote" class="text-xs text-slate-100 leading-snug mt-0.5 italic">"İnanılmaz bir sıçrayış!"</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Oyun Bitti Ekranı -->
+    <div id="gameover-screen" class="hidden fixed inset-0 flex items-center justify-center p-4 z-30 bg-slate-950/75 backdrop-blur-md">
+        <div class="glass-panel max-w-sm w-full rounded-3xl p-6 sm:p-8 text-center shadow-2xl border border-white/20">
+            <div class="text-5xl mb-3">💫</div>
+            <h2 class="text-3xl font-bold text-white">Düştün!</h2>
+            <p id="gameover-reason" class="text-slate-300 text-sm mt-1">Bataklığın derinliklerine yuvarlandın.</p>
+
+            <!-- Rakip Alay Sözü Kartı -->
+            <div class="mt-3 bg-gradient-to-r from-rose-950/80 to-orange-950/80 border border-rose-400/40 rounded-2xl p-2.5 shadow-inner flex items-center justify-center gap-2">
+                <span id="gameover-rival-emoji" class="text-xl">🦀</span>
+                <p id="gameover-rival-laugh" class="text-xs sm:text-sm text-rose-200 font-extrabold">
+                    "Haha düştü!"
+                </p>
+            </div>
+
+            <!-- Teselli ve Moral Sözü Kartı -->
+            <div class="mt-2.5 bg-gradient-to-r from-emerald-950/75 to-teal-950/75 border border-emerald-400/30 rounded-2xl p-3 shadow-inner">
+                <div class="text-[10px] uppercase tracking-wider font-extrabold text-emerald-300 mb-0.5">💚 Bataklık Bilgesinden Teselli</div>
+                <p id="gameover-comfort" class="text-xs sm:text-sm text-emerald-100 font-medium leading-snug italic">
+                    "En usta kurbağa bile zirveye çıkmadan önce defalarca nilüferden kaymıştır!"
+                </p>
+            </div>
+
+            <div class="bg-slate-900/70 rounded-2xl p-4 my-5 border border-white/10 space-y-3">
+                <div class="flex justify-between items-center">
+                    <span class="text-slate-400 text-sm">Ulaşılan Yükseklik</span>
+                    <span id="final-score" class="text-2xl font-bold text-emerald-400">0 m</span>
+                </div>
+                <div class="flex justify-between items-center border-t border-white/10 pt-2">
+                    <span class="text-slate-400 text-sm">En Yüksek Rekor</span>
+                    <span id="final-best" class="text-lg font-bold text-amber-400">0 m</span>
+                </div>
+                <div class="flex justify-between items-center border-t border-white/10 pt-2">
+                    <span class="text-slate-400 text-sm">Toplanan Sinek</span>
+                    <span id="final-flies" class="text-lg font-bold text-amber-300">0 🐝</span>
+                </div>
+            </div>
+
+            <button id="revive-btn" class="w-full mb-3 py-3.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-sm sm:text-base shadow-xl shadow-emerald-500/30 btn-bounce cursor-pointer flex items-center justify-center gap-2">
+                <span>💚 Kaldığın Yerden Devam Et</span>
+                <span class="px-2 py-0.5 rounded-lg bg-slate-950/20 text-xs font-black">10 🐝</span>
+            </button>
+
+            <div class="grid grid-cols-2 gap-3">
+                <button id="restart-btn" class="py-3.5 px-3 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-bold text-sm sm:text-base shadow-xl shadow-orange-500/30 btn-bounce cursor-pointer">
+                    ↻ Tekrar Oyna
+                </button>
+                <button id="gameover-home-btn" class="py-3.5 px-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white border border-white/15 font-bold text-sm sm:text-base shadow-lg btn-bounce cursor-pointer">
+                    🏠 Ana Sayfa
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobil Dokunmatik Görsel İpuçları (Sadece Dokunmatik Ekranlarda) -->
+    <div id="touch-controls" class="hidden fixed bottom-4 left-4 right-4 flex flex-col items-center gap-2.5 pointer-events-none z-10">
+        <!-- Üst Sıra: Sol ve Sağ Hareket Butonları -->
+        <div class="w-full max-w-xs flex justify-between items-center pointer-events-auto">
+            <button id="mobile-left-btn" class="w-16 h-16 rounded-2xl glass-panel border-2 border-white/30 flex items-center justify-center text-2xl text-white shadow-lg active:scale-90 active:bg-white/20">
+                ◀
+            </button>
+            <button id="mobile-right-btn" class="w-16 h-16 rounded-2xl glass-panel border-2 border-white/30 flex items-center justify-center text-2xl text-white shadow-lg active:scale-90 active:bg-white/20">
+                ▶
+            </button>
+        </div>
+        <!-- Alt Sıra: Kanca ve Ezme Butonları -->
+        <div class="flex gap-3 pointer-events-auto">
+            <button id="mobile-tongue-btn" class="w-16 h-14 rounded-2xl glass-panel border border-emerald-400/50 flex flex-col items-center justify-center text-emerald-300 shadow-lg active:scale-90">
+                <span class="text-base leading-none">👅</span>
+                <span class="text-[9px] font-bold mt-0.5">Kanca (<span id="mobile-tongue-count">5</span>)</span>
+            </button>
+            <button id="mobile-slam-btn" class="w-16 h-14 rounded-2xl glass-panel border border-amber-400/50 flex flex-col items-center justify-center text-amber-300 shadow-lg active:scale-90">
+                <span class="text-base leading-none">⬇️</span>
+                <span class="text-[9px] font-bold mt-0.5">Ezme</span>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- SES EFEKT SENTEZLEYİCİ (Tone.js) ---
+        let audioReady = false;
+        let synth, polySynth;
+
+        function initAudio() {
+            if (audioReady) return;
+            try {
+                Tone.start();
+                synth = new Tone.Synth({
+                    oscillator: { type: 'sine' },
+                    envelope: { attack: 0.01, decay: 0.12, sustain: 0.05, release: 0.2 }
+                }).toDestination();
+                polySynth = new Tone.PolySynth(Tone.Synth).toDestination();
+                polySynth.volume.value = -8;
+                audioReady = true;
+            } catch (e) {
+                console.warn("Ses başlatılamadı:", e);
+            }
+        }
+
+        function playSound(type) {
+            if (!audioReady) return;
+            try {
+                const now = Tone.now();
+                if (type === 'jump') {
+                    synth.triggerAttackRelease('C4', '16n', now);
+                    synth.frequency.rampTo('G4', 0.08, now);
+                } else if (type === 'spring') {
+                    synth.triggerAttackRelease('E4', '8n', now);
+                    synth.frequency.rampTo('E5', 0.15, now);
+                } else if (type === 'fly') {
+                    polySynth.triggerAttackRelease(['G5', 'B5'], '32n', now);
+                } else if (type === 'rocket') {
+                    polySynth.triggerAttackRelease(['C4', 'E4', 'G4', 'C5'], '8n', now);
+                } else if (type === 'break') {
+                    synth.triggerAttackRelease('A2', '16n', now);
+                } else if (type === 'enemy') {
+                    synth.triggerAttackRelease('F4', '16n', now);
+                    synth.frequency.rampTo('C5', 0.1, now);
+                } else if (type === 'gameover') {
+                    polySynth.triggerAttackRelease(['E4', 'D4', 'C4', 'A3'], '8n', now);
+                }
+            } catch (e) {}
+        }
+
+        // --- THREE.JS SAHNE KURULUMU ---
+        const canvas = document.getElementById('game-canvas');
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 100);
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+        // Işıklandırma
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.68);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0xfffbeb, 0.9);
+        dirLight.position.set(8, 20, 12);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 1024;
+        const rimLight = new THREE.DirectionalLight(0x34d399, 0.55);
+        rimLight.position.set(-10, 5, -10);
+        scene.add(rimLight);
+
+        const frogPointLight = new THREE.PointLight(0x34d399, 1.1, 9);
+        scene.add(frogPointLight);
+
+        // --- 5 BÖLGE (BİYOM) TANIMLARI ---
+        const BIOMES = [
+            { name: '🌿 Yeşil Bataklık', minScore: 0, bg: 0x06201a, fog: 0x06201a, platMain: 0x10b981, platTop: 0x6ee7b7, accent: 0x34d399 },
+            { name: '🔮 Neon Bölge', minScore: 10000, bg: 0x0f0c29, fog: 0x0f0c29, platMain: 0x06b6d4, platTop: 0x67e8f9, accent: 0x22d3ee },
+            { name: '🌋 Magma Kaplıcaları', minScore: 20000, bg: 0x2a0808, fog: 0x2a0808, platMain: 0xea580c, platTop: 0xfdba74, accent: 0xf97316 },
+            { name: '⚡ Kristal Fırtına Vadisi', minScore: 30000, bg: 0x1e1035, fog: 0x1e1035, platMain: 0x9333ea, platTop: 0xe9d5ff, accent: 0xc084fc },
+            { name: '☁️ Gökyüzü Tapınağı (Son)', minScore: 40000, bg: 0x0c192c, fog: 0x0c192c, platMain: 0x818cf8, platTop: 0xe0e7ff, accent: 0xa5b4fc }
+        ];
+        const TEMPLE_FINISH_SCORE = 50000;
+        const TEMPLE_REWARD_FLIES = 1000000000;
+
+        scene.background = new THREE.Color(BIOMES[0].bg);
+        scene.fog = new THREE.FogExp2(BIOMES[0].fog, 0.022);
+
+        // --- KALICI VERİLER VE YÜKSELTME TANIMLARI ---
+        let bestScore = parseInt(localStorage.getItem('frog3d_best') || '0', 10);
+        let totalFliesBank = parseInt(localStorage.getItem('frog3d_wallet') || '0', 10);
+        let unlockedChars = JSON.parse(localStorage.getItem('frog3d_unlocked') || '["frog_1"]');
+        let selectedCharId = localStorage.getItem('frog3d_selected') || 'frog_1';
+        let frogUpgrades = JSON.parse(localStorage.getItem('frog3d_upgrades') || '{}');
+        let totalGamesPlayed = parseInt(localStorage.getItem('frog3d_games_played') || '0', 10);
+        let totalMetersClimbed = parseInt(localStorage.getItem('frog3d_total_meters') || '0', 10);
+        let unlockedTrails = JSON.parse(localStorage.getItem('frog3d_trails') || '["default"]');
+        let selectedTrailId = localStorage.getItem('frog3d_selected_trail') || 'default';
+
+        const TRAIL_DEFS = [
+            { id: 'default', name: 'Doğal Kurbağa İzi', emoji: '🌿', price: 0, colors: null },
+            { id: 'emerald_fire', name: 'Zümrüt Ateşi İzi', emoji: '💚', price: 120, colors: [0x10b981, 0x34d399, 0xa7f3d0] },
+            { id: 'gold_stardust', name: 'Altın Yıldız Tozu', emoji: '✨', price: 220, colors: [0xfbbf24, 0xf59e0b, 0xfef08a] },
+            { id: 'rainbow', name: 'Gökkuşağı Işığı İzi', emoji: '🌈', price: 350, colors: [0xf43f5e, 0xf59e0b, 0x10b981, 0x38bdf8, 0xc084fc] },
+            { id: 'cosmic_plasma', name: 'Kozmik Plazma İzi', emoji: '🔮', price: 500, colors: [0xc026d3, 0x7e22ce, 0x22d3ee] }
+        ];
+
+        function updateTimeModeButtonUI() {
+            const btn = document.getElementById('time-mode-btn');
+            const titleEl = document.getElementById('time-mode-btn-title');
+            const badgeEl = document.getElementById('time-mode-btn-badge');
+            const freeBtn = document.getElementById('free-emergency-flies-btn');
+            if (freeBtn) {
+                freeBtn.classList.toggle('hidden', totalFliesBank > 0);
+            }
+            if (!btn || !titleEl || !badgeEl) return;
+
+            titleEl.textContent = '⏱️ ZAMAN MODU (02:00)';
+            badgeEl.textContent = 'Giriş: 5 🐝 (2x Ödül)';
+            btn.classList.toggle('opacity-65', totalFliesBank < 5);
+        }
+
+        const UPGRADE_DEFS = [
+            { id: 'tongueMax', emoji: '👅', name: 'Ekstra Kanca Hakkı', desc: 'Her oyuna +1 ekstra Dil Kancası hakkıyla başla.', basePrice: 80, stepPrice: 60, maxLevel: 5 },
+            { id: 'jumpPower', emoji: '🦘', name: 'Süper Zıplama Gücü', desc: 'Standart sıçrama yüksekliğini kalıcı olarak artırır.', basePrice: 70, stepPrice: 55, maxLevel: 5 },
+            { id: 'moveSpeed', emoji: '⚡', name: 'Çevik Adımlar', desc: 'Sağa ve sola yatay hareket hızını artırır.', basePrice: 65, stepPrice: 50, maxLevel: 5 },
+            { id: 'magnetDuration', emoji: '🧲', name: 'Güçlü Mıknatıs', desc: 'Altın sinek mıknatısının süresini +2 sn uzatır.', basePrice: 90, stepPrice: 65, maxLevel: 5 },
+            { id: 'rocketBoost', emoji: '🚀', name: 'Turbo Roket', desc: 'Haritadan toplanan roketlerin uçuş süresini uzatır.', basePrice: 100, stepPrice: 75, maxLevel: 5 },
+            { id: 'flyBonus', emoji: '💰', name: 'Altın Sinek Bereketi', desc: 'Yakalanan sineklerden ekstra bonus sinek şansı verir.', basePrice: 110, stepPrice: 80, maxLevel: 4 },
+            { id: 'doubleJump', emoji: '🪽', name: 'Havada Çift Zıplama', desc: 'Havadayken Boşluk (Space) ile 1 kez ekstra zıpla.', basePrice: 250, stepPrice: 0, maxLevel: 1 },
+            { id: 'startShield', emoji: '🛡️', name: 'Başlangıç Kalkanı', desc: 'Her oyuna aktif Enerji Kalkanı ile başla.', basePrice: 300, stepPrice: 0, maxLevel: 1 }
+        ];
+
+        // --- 50 FARKLI 3D KURBAĞA KATALOĞU ---
+        const FROG_NAMES = [
+            "Klasik Ağaç Kurbağası", "Zümrüt Bataklık Kurbağası", "Mavi Zehirli Ok Kurbağası", "Altın Nilüfer Kurbağası", "Kızıl Yakut Kurbağası",
+            "Gölge Ninja Kurbağası", "Buzul Kristal Kurbağası", "Magma Ateş Kurbağası", "Siber Neon Kurbağası", "Mor Büyücü Kurbağası",
+            "Pembe Kiraz Kurbağası", "Turuncu Mandalin Kurbağası", "Gümüş Şövalye Kurbağası", "Denizatı Mercan Kurbağası", "Gece Yarısı Kurbağası",
+            "Limonata Kurbağası", "Lavanta Rüyası Kurbağası", "Orman Muhafızı Kurbağası", "Çöl Akrebi Kurbağası", "Kutup Ayısı Kurbağası",
+            "Elektrik Fırtına Kurbağası", "Zehirli Mantar Kurbağası", "Bambu Ustası Kurbağası", "Samuray Kurbağası", "Korsan Kaptan Kurbağası",
+            "Astronot Kurbağası", "Uzaylı Mars Kurbağası", "Robot Mecha Kurbağası", "Altın Firavun Kurbağası", "Viking Savaşçı Kurbağası",
+            "Biyolüminesans Kurbağa", "Gökkuşağı Bukalemun Kurbağa", "Obsidyen Kaya Kurbağası", "Bulut Meleği Kurbağası", "Safir Prens Kurbağa",
+            "Ametist Kraliçe Kurbağa", "Yeşim İmparator Kurbağa", "Plazma Enerji Kurbağası", "Karanlık Madde Kurbağası", "Güneş Tanrısı Kurbağası",
+            "Ay Işığı Kurbağası", "Yıldız Tozu Kurbağası", "Galaksi Gezgini Kurbağa", "Zaman Yolcusu Kurbağa", "Ejderha Pulu Kurbağa",
+            "Anka Kuşu Kurbağası", "Elmas Kral Kurbağa", "Efsanevi Titan Kurbağa", "Kozmik Tanrı Kurbağa", "Yüce Nilüfer İmparatoru"
+        ];
+
+        const CHARACTERS = FROG_NAMES.map((name, idx) => {
+            const hue = (idx * 137.508) % 360;
+            const bodyColor = idx === 0 ? 0x22c55e : new THREE.Color(`hsl(${hue}, 78%, 46%)`).getHex();
+            const bellyColor = idx === 0 ? 0xbef264 : new THREE.Color(`hsl(${(hue + 25) % 360}, 85%, 76%)`).getHex();
+            const spotColor = new THREE.Color(`hsl(${(hue + 180) % 360}, 85%, 35%)`).getHex();
+            const price = idx === 0 ? 0 : Math.round((idx * 35 + Math.pow(idx, 1.45) * 12) / 5) * 5;
+            const crown = idx >= 30 || idx % 7 === 3;
+
+            // Her kurbağaya özgü özel yetenek belirleme
+            const traitPool = [
+                { type: 'jump', val: 0.08 + (idx % 5) * 0.02, label: `🦘 +%${Math.round((0.08 + (idx % 5) * 0.02) * 100)} Zıplama Gücü` },
+                { type: 'speed', val: 0.12 + (idx % 4) * 0.03, label: `⚡ +%${Math.round((0.12 + (idx % 4) * 0.03) * 100)} Yatay Hız` },
+                { type: 'tongue', val: 1 + (idx % 3), label: `👅 +${1 + (idx % 3)} Ekstra Kanca Hakkı` },
+                { type: 'flyMulti', val: 2, label: `🐝 2x Altın Sinek Kazancı` },
+                { type: 'shield', val: 1, label: `🛡️ Kalkan ile Başlangıç` },
+                { type: 'magnet', val: 3.5 + (idx % 3), label: `🧲 +${3.5 + (idx % 3)} sn Mıknatıs Süresi` },
+                { type: 'rocket', val: 1.0 + (idx % 3) * 0.4, label: `🚀 +${(1.0 + (idx % 3) * 0.4).toFixed(1)} sn Roket Süresi` },
+                { type: 'doubleJump', val: 1, label: `🪽 Doğuştan Çift Zıplama` },
+                { type: 'lowGrav', val: 0.86, label: `☁️ Hafif Yerçekimi Süzülüşü` },
+                { type: 'allRounder', val: 1, label: `👑 Tüm Güçler +12% & Kalkan` }
+            ];
+
+            let trait;
+            if (idx === 0) {
+                trait = { type: 'balanced', val: 0.04, label: '🌿 Dengeli Bataklık Çevikliği (+%4)' };
+            } else if (idx >= 47) {
+                trait = { type: 'allRounder', val: 1, label: '👑 Efsanevi Güç: +15% Hız/Zıplama & Kalkan' };
+            } else {
+                trait = traitPool[idx % traitPool.length];
+            }
+
+            return { id: `frog_${idx + 1}`, index: idx + 1, name, bodyColor, bellyColor, spotColor, price, crown, trait };
+        });
+
+        function getActiveCharacter() {
+            return CHARACTERS.find(c => c.id === selectedCharId) || CHARACTERS[0];
+        }
+        function getMaxTongueCharges() {
+            const c = getActiveCharacter();
+            const charBonus = c.trait.type === 'tongue' ? c.trait.val : (c.trait.type === 'allRounder' ? 2 : 0);
+            return 5 + (frogUpgrades.tongueMax || 0) + charBonus;
+        }
+
+        function getEffectiveJumpVelocity() {
+            const c = getActiveCharacter();
+            const charMult = c.trait.type === 'jump' ? c.trait.val : (c.trait.type === 'allRounder' ? 0.14 : (c.trait.type === 'balanced' ? 0.04 : 0));
+            return JUMP_VELOCITY * (1 + (frogUpgrades.jumpPower || 0) * 0.06 + charMult);
+        }
+
+        function getEffectiveMoveSpeed() {
+            const c = getActiveCharacter();
+            const charMult = c.trait.type === 'speed' ? c.trait.val : (c.trait.type === 'allRounder' ? 0.14 : (c.trait.type === 'balanced' ? 0.04 : 0));
+            return MOVE_SPEED * (1 + (frogUpgrades.moveSpeed || 0) * 0.08 + charMult);
+        }
+
+        function getEffectiveMagnetDuration() {
+            const c = getActiveCharacter();
+            const charBonus = c.trait.type === 'magnet' ? c.trait.val : (c.trait.type === 'allRounder' ? 2.5 : 0);
+            return 9.0 + (frogUpgrades.magnetDuration || 0) * 2.0 + charBonus;
+        }
+
+        function getEffectiveRocketDuration() {
+            const c = getActiveCharacter();
+            const charBonus = c.trait.type === 'rocket' ? c.trait.val : (c.trait.type === 'allRounder' ? 1.0 : 0);
+            return 3.2 + (frogUpgrades.rocketBoost || 0) * 0.5 + charBonus;
+        }
+
+        function hasDoubleJumpAbility() {
+            const c = getActiveCharacter();
+            return (frogUpgrades.doubleJump || 0) > 0 || c.trait.type === 'doubleJump' || c.trait.type === 'allRounder';
+        }
+
+        // --- OYUN SABİTLERİ VE DURUMU ---
+        const GRAVITY = -34;
+        const JUMP_VELOCITY = 16.2;
+        const SPRING_VELOCITY = 25.5;
+        const MOVE_SPEED = 11.5;
+        const WORLD_HALF_WIDTH = 5.4;
+
+        let gameState = 'MENU';
+        let gameMode = 'NORMAL'; // 'NORMAL' veya 'TIME_ATTACK'
+        let timeModeRemaining = 120;
+        let score = 0;
+        let fliesCollected = 0;
+        let comboCount = 0;
+        let flyMultiplier = 1;
+        let rocketTimer = 0;
+        let currentBiomeIndex = 0;
+        let highestPlatformY = 0;
+        let maxCamY = 2.0;
+        let cameraMode = 0;
+
+        const CAMERA_MODES = [
+            { short: '1. Dinamik', name: 'Dinamik 3D' },
+            { short: '2. Klasik', name: 'Klasik Düz Açı' },
+            { short: '3. Kuşbakışı', name: 'Tepeden Bakış' },
+            { short: '4. Yakın', name: 'Kurbağa Gözü' },
+            { short: '5. Sinematik', name: 'Sinematik Yan' }
+        ];
+
+        const player = {
+            x: 0,
+            y: 1.2,
+            z: 0,
+            vx: 0,
+            vy: JUMP_VELOCITY,
+            scaleY: 1,
+            scaleXZ: 1
+        };
+
+        // 10 Yeni Özellik Durum Değişkenleri
+        let shieldActive = false;
+        let bubbleRescueActive = false;
+        let slowMoTimer = 0;
+        let safetyVineCooldown = 0;
+        let magnetTimer = 0;
+        let tongueCharges = getMaxTongueCharges();
+        let tongueCooldown = 0;
+        let tongueLine = null;
+        let tongueTimer = 0;
+        let canAirJump = false;
+        let isGroundSlamming = false;
+        let slamHoldTimer = 0;
+        let isChargingSuperJump = false;
+        const SUPER_JUMP_CHARGE_TIME = 0.55;
+        let portalTransitionTimer = 0;
+        let spawnedPortalBiomes = new Set();
+        let templeCompleted = false;
+        let screenShakeTimer = 0;
+        let screenShakeIntensity = 0;
+        let trailTimer = 0;
+        let nextRivalMilestone = 500;
+        let sessionCrushStreak = 0;
+        let rivalToastTimeout = null;
+
+        let platforms = [];
+        let flies = [];
+        let enemies = [];
+        let powerups = [];
+        let chests = [];
+        let miniBosses = [];
+        let spawnedBossBiomes = new Set();
+        let lightnings = [];
+        let lightningSpawnTimer = 4.0;
+        let portals = [];
+        let windRings = [];
+        let burstParticles = [];
+        let shockwaves = [];
+        let trailParticles = [];
+        let envProps = [];
+        let bgParticles = null;
+        let comboFireTimer = 0;
+        const frogGroup = new THREE.Group();
+        scene.add(frogGroup);
+        let characterVisualGroup = new THREE.Group();
+        frogGroup.add(characterVisualGroup);
+        let leftLeg = null;
+        let rightLeg = null;
+        let leftPupilMesh = null;
+        let rightPupilMesh = null;
+        let shieldSphereMesh = null;
+
+        function createFrogSkinTexture(bodyHex, spotHex) {
+            const c = document.createElement('canvas');
+            c.width = 256;
+            c.height = 256;
+            const ctx = c.getContext('2d');
+
+            const baseCol = new THREE.Color(bodyHex);
+            const darkCol = baseCol.clone().multiplyScalar(0.72);
+            const lightCol = baseCol.clone().lerp(new THREE.Color(0xffffff), 0.22);
+
+            const grad = ctx.createLinearGradient(0, 0, 0, 256);
+            grad.addColorStop(0, `#${lightCol.getHexString()}`);
+            grad.addColorStop(0.55, `#${baseCol.getHexString()}`);
+            grad.addColorStop(1, `#${darkCol.getHexString()}`);
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 256, 256);
+
+            // Doğal sırt benekleri
+            const spCol = new THREE.Color(spotHex);
+            ctx.fillStyle = `rgba(${Math.round(spCol.r * 255)}, ${Math.round(spCol.g * 255)}, ${Math.round(spCol.b * 255)}, 0.48)`;
+            const spots = [
+                [64, 58, 16], [192, 62, 15], [128, 42, 13],
+                [85, 110, 20], [170, 115, 19], [128, 145, 17],
+                [52, 155, 14], [204, 158, 14], [95, 195, 16], [160, 198, 15]
+            ];
+            spots.forEach(([x, y, r]) => {
+                ctx.beginPath();
+                ctx.ellipse(x, y, r, r * 0.78, 0.2, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // Mikro deri gözenekleri
+            ctx.fillStyle = 'rgba(255,255,255,0.08)';
+            for (let i = 0; i < 140; i++) {
+                ctx.fillRect((i * 47) % 256, (i * 83) % 256, 2, 2);
+            }
+
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            return tex;
+        }
+
+        function buildCharacterModel(charId) {
+            const charData = CHARACTERS.find(c => c.id === charId) || CHARACTERS[0];
+            while (characterVisualGroup.children.length > 0) {
+                characterVisualGroup.remove(characterVisualGroup.children[0]);
+            }
+
+            const skinTex = createFrogSkinTexture(charData.bodyColor, charData.spotColor);
+            const bodyMat = new THREE.MeshStandardMaterial({
+                map: skinTex,
+                bumpMap: skinTex,
+                bumpScale: 0.03,
+                roughness: 0.28,
+                metalness: 0.08
+            });
+            const bellyMat = new THREE.MeshStandardMaterial({ color: charData.bellyColor, roughness: 0.45 });
+            const eyeWhiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.15 });
+            const pupilMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1 });
+
+            // Ana Gövde
+            const body = new THREE.Mesh(new THREE.SphereGeometry(0.52, 24, 20), bodyMat);
+            body.scale.set(1.08, 0.88, 0.96);
+            body.castShadow = true;
+            characterVisualGroup.add(body);
+
+            // Karın Bölgesi
+            const belly = new THREE.Mesh(new THREE.SphereGeometry(0.44, 20, 16), bellyMat);
+            belly.position.set(0, -0.08, 0.22);
+            belly.scale.set(0.95, 0.78, 0.72);
+            characterVisualGroup.add(belly);
+
+            // Yanak Keseleri ve Gülümseme
+            const cheekMat = new THREE.MeshStandardMaterial({ color: 0xfb7185, roughness: 0.4, transparent: true, opacity: 0.65 });
+            [-0.36, 0.36].forEach(cx => {
+                const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 12), cheekMat);
+                cheek.position.set(cx, 0.03, 0.42);
+                cheek.scale.set(1.1, 0.7, 0.5);
+                characterVisualGroup.add(cheek);
+            });
+
+            const smile = new THREE.Mesh(
+                new THREE.TorusGeometry(0.18, 0.02, 8, 20, Math.PI),
+                new THREE.MeshBasicMaterial({ color: 0x064e3b })
+            );
+            smile.position.set(0, 0.04, 0.48);
+            smile.rotation.z = Math.PI;
+            characterVisualGroup.add(smile);
+
+            // İri Kurbağa Gözleri
+            [-0.25, 0.25].forEach((ex, idx) => {
+                const socket = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 16), bodyMat);
+                socket.position.set(ex, 0.42, 0.24);
+                characterVisualGroup.add(socket);
+
+                const eye = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 16), eyeWhiteMat);
+                eye.position.set(ex, 0.45, 0.31);
+                characterVisualGroup.add(eye);
+
+                const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 12), pupilMat);
+                pupil.position.set(ex, 0.46, 0.43);
+                characterVisualGroup.add(pupil);
+                if (idx === 0) leftPupilMesh = pupil;
+                else rightPupilMesh = pupil;
+            });
+
+            // Ön Kollar
+            [-0.46, 0.46].forEach(ax => {
+                const arm = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 12), bodyMat);
+                arm.position.set(ax, -0.14, 0.28);
+                arm.scale.set(0.8, 1.3, 0.9);
+                characterVisualGroup.add(arm);
+            });
+
+            // Arka Zıplama Bacakları
+            const legGeo = new THREE.SphereGeometry(0.19, 14, 14);
+            leftLeg = new THREE.Mesh(legGeo, bodyMat);
+            leftLeg.position.set(-0.46, -0.28, -0.06);
+            leftLeg.scale.set(0.85, 1.25, 1.2);
+            characterVisualGroup.add(leftLeg);
+
+            rightLeg = new THREE.Mesh(legGeo, bodyMat);
+            rightLeg.position.set(0.46, -0.28, -0.06);
+            rightLeg.scale.set(0.85, 1.25, 1.2);
+            characterVisualGroup.add(rightLeg);
+
+            // Özel Altın Taç Detayı
+            if (charData.crown) {
+                const crownMesh = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.2, 0.15, 0.16, 6),
+                    new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xb45309, emissiveIntensity: 0.35, metalness: 0.7, roughness: 0.2 })
+                );
+                crownMesh.position.set(0, 0.58, 0.08);
+                characterVisualGroup.add(crownMesh);
+            }
+
+            // Enerji Kalkanı Küresi
+            shieldSphereMesh = new THREE.Mesh(
+                new THREE.SphereGeometry(0.76, 20, 20),
+                new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.24, wireframe: false })
+            );
+            shieldSphereMesh.visible = false;
+            characterVisualGroup.add(shieldSphereMesh);
+        }
+
+        buildCharacterModel(selectedCharId);
+
+        // --- ARKA PLAN PARÇACIKLARI (ATEŞBÖCEKLERİ / YILDIZLAR) ---
+        function createBackgroundParticles() {
+            const count = 260;
+            const geo = new THREE.BufferGeometry();
+            const pos = new Float32Array(count * 3);
+            for (let i = 0; i < count; i++) {
+                pos[i * 3] = (Math.random() - 0.5) * 26;
+                pos[i * 3 + 1] = Math.random() * 45 - 5;
+                pos[i * 3 + 2] = (Math.random() - 0.5) * 18 - 4;
+            }
+            geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+            const mat = new THREE.PointsMaterial({ color: 0x6ee7b7, size: 0.16, transparent: true, opacity: 0.72 });
+            bgParticles = new THREE.Points(geo, mat);
+            scene.add(bgParticles);
+
+            // Arka Plan Dekoratif 3D Kristal/Nilüfer Halkaları
+            for (let i = 0; i < 16; i++) {
+                const prop = new THREE.Mesh(
+                    new THREE.OctahedronGeometry(0.55 + Math.random() * 0.65, 0),
+                    new THREE.MeshStandardMaterial({
+                        color: 0x34d399,
+                        emissive: 0x10b981,
+                        emissiveIntensity: 0.35,
+                        transparent: true,
+                        opacity: 0.28,
+                        wireframe: i % 2 === 0
+                    })
+                );
+                prop.position.set((Math.random() - 0.5) * 18, i * 4.5 - 5, -5.5 - Math.random() * 5);
+                scene.add(prop);
+                envProps.push({ mesh: prop, baseY: prop.position.y, rotSpd: (Math.random() - 0.5) * 1.5 });
+            }
+        }
+        createBackgroundParticles();
+
+        function triggerScreenShake(intensity = 0.28, duration = 0.22) {
+            screenShakeIntensity = Math.max(screenShakeIntensity, intensity);
+            screenShakeTimer = Math.max(screenShakeTimer, duration);
+        }
+
+        function spawnShockwave(x, y, colorHex = 0x34d399) {
+            const ring = new THREE.Mesh(
+                new THREE.RingGeometry(0.25, 0.42, 24),
+                new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.85, side: THREE.DoubleSide })
+            );
+            ring.rotation.x = Math.PI / 2;
+            ring.position.set(x, y + 0.18, 0);
+            scene.add(ring);
+            shockwaves.push({ mesh: ring, life: 0.42 });
+        }
+
+        function showFloatingPopup(worldX, worldY, text, colorClass = 'text-amber-300') {
+            const vec = new THREE.Vector3(worldX, worldY + 0.8, 0);
+            vec.project(camera);
+            const sx = (vec.x * 0.5 + 0.5) * window.innerWidth;
+            const sy = (-(vec.y * 0.5) + 0.5) * window.innerHeight;
+            const div = document.createElement('div');
+            div.className = `floating-popup text-sm sm:text-base ${colorClass}`;
+            div.style.left = `${Math.max(40, Math.min(window.innerWidth - 40, sx))}px`;
+            div.style.top = `${Math.max(40, Math.min(window.innerHeight - 40, sy))}px`;
+            div.textContent = text;
+            document.body.appendChild(div);
+            setTimeout(() => div.remove(), 860);
+        }
+
+        // --- PLATFORM, SİNEK, DÜŞMAN, GÜÇLENDİRME VE PORTAL OLUŞTURMA ---
+        function clearWorldEntities() {
+            platforms.forEach(p => scene.remove(p.mesh));
+            flies.forEach(f => scene.remove(f.mesh));
+            enemies.forEach(e => scene.remove(e.mesh));
+            powerups.forEach(pw => scene.remove(pw.mesh));
+            chests.forEach(ch => scene.remove(ch.mesh));
+            miniBosses.forEach(mb => scene.remove(mb.mesh));
+            lightnings.forEach(lt => { scene.remove(lt.warnMesh); if (lt.boltMesh) scene.remove(lt.boltMesh); });
+            portals.forEach(pt => scene.remove(pt.mesh));
+            windRings.forEach(w => scene.remove(w.mesh));
+            burstParticles.forEach(b => scene.remove(b.mesh));
+            shockwaves.forEach(s => scene.remove(s.mesh));
+            trailParticles.forEach(t => scene.remove(t.mesh));
+            if (tongueLine) { scene.remove(tongueLine); tongueLine = null; }
+            platforms = [];
+            flies = [];
+            enemies = [];
+            powerups = [];
+            chests = [];
+            miniBosses = [];
+            lightnings = [];
+            portals = [];
+            windRings = [];
+            burstParticles = [];
+            shockwaves = [];
+            trailParticles = [];
+        }
+
+        function spawnPlatform(y, forceNormal = false) {
+            const biome = BIOMES[currentBiomeIndex];
+            let type = 'normal';
+            if (!forceNormal) {
+                const r = Math.random();
+                if (currentBiomeIndex === 4) {
+                    type = r < 0.45 ? 'winged' : (r < 0.72 ? 'cloud' : 'normal');
+                } else if (r < 0.16) {
+                    type = 'moving';
+                } else if (r < 0.27) {
+                    type = 'fragile';
+                } else if (currentBiomeIndex >= 1 && r < 0.34) {
+                    type = 'cloud';
+                }
+            }
+
+            const width = type === 'fragile' ? 1.85 : 2.15;
+            const group = new THREE.Group();
+
+            let mainColor = biome.platMain;
+            let topColor = biome.platTop;
+            if (type === 'moving') {
+                mainColor = currentBiomeIndex === 3 ? 0x7e22ce : 0x0284c7;
+                topColor = currentBiomeIndex === 3 ? 0xf3e8ff : 0x7dd3fc;
+            } else if (type === 'fragile') {
+                mainColor = 0x92400e;
+                topColor = 0xd97706;
+            } else if (type === 'cloud' || type === 'winged') {
+                mainColor = 0xe2e8f0;
+                topColor = 0xffffff;
+            }
+
+            const baseMat = new THREE.MeshStandardMaterial({
+                color: mainColor,
+                roughness: 0.5,
+                transparent: type === 'cloud',
+                opacity: type === 'cloud' ? 0.85 : 1
+            });
+            const topMat = new THREE.MeshStandardMaterial({
+                color: topColor,
+                roughness: 0.35,
+                transparent: type === 'cloud',
+                opacity: type === 'cloud' ? 0.9 : 1
+            });
+
+            const baseMesh = new THREE.Mesh(new THREE.BoxGeometry(width, 0.28, 1.1), baseMat);
+            baseMesh.receiveShadow = true;
+            group.add(baseMesh);
+
+            const topMesh = new THREE.Mesh(new THREE.BoxGeometry(width + 0.06, 0.1, 1.16), topMat);
+            topMesh.position.y = 0.14;
+            group.add(topMesh);
+
+            // Gökyüzü Tapınağı Kanatlı Platformlar (3D Çırpınan Kanatlar)
+            let leftWing = null;
+            let rightWing = null;
+            if (type === 'winged') {
+                const wingMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 0.25, roughness: 0.3 });
+                leftWing = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.08, 0.75), wingMat);
+                leftWing.position.set(-width * 0.5 - 0.28, 0.12, 0);
+                group.add(leftWing);
+
+                rightWing = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.08, 0.75), wingMat);
+                rightWing.position.set(width * 0.5 + 0.28, 0.12, 0);
+                group.add(rightWing);
+            }
+
+            // Magma Bölgesi Mini Volkanlar
+            let hasVolcano = false;
+            if (!forceNormal && currentBiomeIndex === 2 && type === 'normal' && Math.random() < 0.28) {
+                hasVolcano = true;
+                const cone = new THREE.Mesh(
+                    new THREE.ConeGeometry(0.36, 0.38, 12),
+                    new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.8 })
+                );
+                cone.position.y = 0.35;
+                group.add(cone);
+
+                const lavaRim = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.14, 0.18, 0.08, 12),
+                    new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf97316, emissiveIntensity: 0.9 })
+                );
+                lavaRim.position.y = 0.53;
+                group.add(lavaRim);
+            }
+
+            // Trambolin Mantar (Volkan yoksa)
+            let hasSpring = false;
+            if (!forceNormal && !hasVolcano && type === 'normal' && Math.random() < 0.13) {
+                hasSpring = true;
+                const stalk = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.11, 0.15, 0.24, 10),
+                    new THREE.MeshStandardMaterial({ color: 0xfef3c7 })
+                );
+                stalk.position.y = 0.28;
+                group.add(stalk);
+
+                const cap = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.32, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55),
+                    new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0x9f1239, emissiveIntensity: 0.25 })
+                );
+                cap.position.y = 0.34;
+                group.add(cap);
+            }
+
+            const x = forceNormal ? 0 : (Math.random() - 0.5) * (WORLD_HALF_WIDTH * 1.75);
+            group.position.set(x, y, 0);
+            scene.add(group);
+
+            const moveSpd = currentBiomeIndex === 3 ? 3.5 : (type === 'winged' ? 2.1 : 2.6);
+            platforms.push({
+                mesh: group,
+                baseMat,
+                topMat,
+                leftWing,
+                rightWing,
+                x,
+                y,
+                width,
+                type,
+                hasSpring,
+                hasVolcano,
+                broken: false,
+                vx: (type === 'moving' || type === 'winged') ? (Math.random() < 0.5 ? moveSpd : -moveSpd) : 0,
+                phase: Math.random() * Math.PI * 2
+            });
+
+            // Altın Sinek (Zaman modunda 2 kat daha sık çıkar, %12 ihtimalle +5 değerinde Kral Sinek olur)
+            const flySpawnChance = gameMode === 'TIME_ATTACK' ? 0.58 : 0.28;
+            if (!forceNormal && Math.random() < flySpawnChance) {
+                const isKingFly = Math.random() < 0.12;
+                const flyGroup = new THREE.Group();
+                const fBody = new THREE.Mesh(
+                    new THREE.SphereGeometry(isKingFly ? 0.29 : 0.2, 12, 12),
+                    new THREE.MeshStandardMaterial({
+                        color: isKingFly ? 0xf43f5e : 0xfbbf24,
+                        emissive: isKingFly ? 0xf59e0b : 0xd97706,
+                        emissiveIntensity: isKingFly ? 0.85 : 0.5
+                    })
+                );
+                flyGroup.add(fBody);
+
+                if (isKingFly) {
+                    const crown = new THREE.Mesh(
+                        new THREE.ConeGeometry(0.16, 0.2, 6),
+                        new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfacc15, emissiveIntensity: 0.7 })
+                    );
+                    crown.position.y = 0.34;
+                    flyGroup.add(crown);
+                }
+
+                const wingMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75 });
+                [-0.22, 0.22].forEach(wx => {
+                    const wing = new THREE.Mesh(new THREE.SphereGeometry(isKingFly ? 0.19 : 0.14, 8, 8), wingMat);
+                    wing.scale.set(1.3, 0.2, 0.8);
+                    wing.position.set(wx, 0.1, 0);
+                    flyGroup.add(wing);
+                });
+
+                const fx = x + (Math.random() - 0.5) * 0.8;
+                const fy = y + 0.75;
+                flyGroup.position.set(fx, fy, 0);
+                scene.add(flyGroup);
+                flies.push({ mesh: flyGroup, x: fx, y: fy, value: isKingFly ? 5 : 1, isKing: isKingFly, phase: Math.random() * Math.PI * 2 });
+            }
+
+            // Rüzgâr Akımı Halkası (Kurbağayı yukarı doğru süzerek yükseltir)
+            if (!forceNormal && y > 24 && Math.random() < 0.065) {
+                const wx = (Math.random() - 0.5) * (WORLD_HALF_WIDTH * 1.3);
+                const wy = y + 1.3;
+                const wMesh = new THREE.Mesh(
+                    new THREE.TorusGeometry(0.68, 0.06, 10, 24),
+                    new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.65 })
+                );
+                wMesh.rotation.x = Math.PI / 2;
+                wMesh.position.set(wx, wy, 0);
+                scene.add(wMesh);
+                windRings.push({ mesh: wMesh, x: wx, y: wy, used: false });
+            }
+
+            // Gizli 3D Hazine Sandığı (Nadir platformlarda çıkar: +25 Sinek, Roket veya Kalkan verir)
+            if (!forceNormal && y > 14 && type === 'normal' && !hasSpring && !hasVolcano && Math.random() < 0.045) {
+                const chestGroup = new THREE.Group();
+                const box = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.62, 0.42, 0.44),
+                    new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.4 })
+                );
+                const lid = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.22, 0.22, 0.62, 10, 1, false, 0, Math.PI),
+                    new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.35 })
+                );
+                lid.rotation.z = Math.PI / 2;
+                lid.position.y = 0.21;
+                const band = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.66, 0.45, 0.1),
+                    new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xd97706, emissiveIntensity: 0.4, metalness: 0.6 })
+                );
+                chestGroup.add(box, lid, band);
+                chestGroup.position.set(x, y + 0.42, 0);
+                scene.add(chestGroup);
+                chests.push({ mesh: chestGroup, x, y: y + 0.42, opened: false });
+            }
+
+            // Zırhlı Böcek Düşmanı
+            if (!forceNormal && y > 10 && Math.random() < 0.14) {
+                const enemyGroup = new THREE.Group();
+                const shell = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.38, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.6),
+                    new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.3, metalness: 0.2 })
+                );
+                shell.position.y = 0.05;
+                enemyGroup.add(shell);
+
+                const head = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.2, 12, 12),
+                    new THREE.MeshStandardMaterial({ color: 0x1e293b })
+                );
+                head.position.set(0, 0.08, 0.32);
+                enemyGroup.add(head);
+
+                [-0.12, 0.12].forEach(sx => {
+                    const spike = new THREE.Mesh(
+                        new THREE.ConeGeometry(0.06, 0.22, 8),
+                        new THREE.MeshStandardMaterial({ color: 0xfacc15 })
+                    );
+                    spike.position.set(sx, 0.38, 0);
+                    enemyGroup.add(spike);
+                });
+
+                const ex = (Math.random() - 0.5) * (WORLD_HALF_WIDTH * 1.2);
+                const ey = y + 0.95;
+                enemyGroup.position.set(ex, ey, 0);
+                scene.add(enemyGroup);
+                enemies.push({
+                    mesh: enemyGroup,
+                    baseX: ex,
+                    x: ex,
+                    y: ey,
+                    range: 1.2 + Math.random() * 1.4,
+                    phase: Math.random() * Math.PI * 2
+                });
+            }
+
+            // Kalkan, Mıknatıs, Roket, Kurtarma Balonu veya Zaman Yavaşlatıcı Güçlendirmesi
+            if (!forceNormal && y > 16 && Math.random() < 0.085) {
+                const roll = Math.random();
+                let kind = 'shield';
+                if (roll < 0.28) kind = 'rocket';
+                else if (roll < 0.50) kind = 'bubble';
+                else if (roll < 0.70) kind = 'slowmo';
+                else if (roll < 0.85) kind = 'magnet';
+
+                let pwMesh;
+                if (kind === 'rocket') {
+                    const rGroup = new THREE.Group();
+                    const rBody = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.16, 0.2, 0.55, 12),
+                        new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xe11d48, emissiveIntensity: 0.45 })
+                    );
+                    const rNose = new THREE.Mesh(
+                        new THREE.ConeGeometry(0.17, 0.26, 12),
+                        new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xd97706, emissiveIntensity: 0.4 })
+                    );
+                    rNose.position.y = 0.4;
+                    rGroup.add(rBody, rNose);
+                    pwMesh = rGroup;
+                } else {
+                    const colorMap = {
+                        shield: { c: 0x38bdf8, e: 0x0284c7 },
+                        magnet: { c: 0xc084fc, e: 0x7e22ce },
+                        bubble: { c: 0x2dd4bf, e: 0x0d9488 },
+                        slowmo: { c: 0xfbbf24, e: 0xd97706 }
+                    };
+                    const col = colorMap[kind];
+                    pwMesh = new THREE.Mesh(
+                        kind === 'bubble' ? new THREE.SphereGeometry(0.32, 16, 16) : new THREE.OctahedronGeometry(0.32, 0),
+                        new THREE.MeshStandardMaterial({
+                            color: col.c,
+                            emissive: col.e,
+                            emissiveIntensity: 0.6,
+                            transparent: kind === 'bubble',
+                            opacity: kind === 'bubble' ? 0.75 : 1
+                        })
+                    );
+                }
+
+                const px = (Math.random() - 0.5) * (WORLD_HALF_WIDTH * 1.4);
+                const py = y + 1.1;
+                pwMesh.position.set(px, py, 0);
+                scene.add(pwMesh);
+                powerups.push({ mesh: pwMesh, x: px, y: py, kind });
+            }
+        }
+
+        function spawnBiomePortal(y, biomeIdx) {
+            if (spawnedPortalBiomes.has(biomeIdx)) return;
+            spawnedPortalBiomes.add(biomeIdx);
+
+            const portalGroup = new THREE.Group();
+            const torus = new THREE.Mesh(
+                new THREE.TorusGeometry(1.45, 0.18, 16, 36),
+                new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0xc026d3, emissiveIntensity: 0.8 })
+            );
+            portalGroup.add(torus);
+
+            const core = new THREE.Mesh(
+                new THREE.CircleGeometry(1.32, 32),
+                new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.42, side: THREE.DoubleSide })
+            );
+            portalGroup.add(core);
+
+            portalGroup.position.set(0, y, 0);
+            scene.add(portalGroup);
+            portals.push({ mesh: portalGroup, torus, y, biomeIdx, triggered: false });
+        }
+
+        function spawnMiniBoss(y, biomeIdx) {
+            if (spawnedBossBiomes.has(biomeIdx)) return;
+            spawnedBossBiomes.add(biomeIdx);
+
+            const bossNames = ['', '🦀 Dev Bataklık Yengeci', '🔮 Siber Ahtapot Muhafızı', '🌋 Magma Kaya Ejderi', '⚡ Fırtına Titanı'];
+            const bossColors = [0xdc2626, 0xef4444, 0x06b6d4, 0xf97316, 0xa855f7];
+            const bossGroup = new THREE.Group();
+
+            const core = new THREE.Mesh(
+                new THREE.DodecahedronGeometry(0.85, 1),
+                new THREE.MeshStandardMaterial({ color: bossColors[biomeIdx] || 0xef4444, emissive: bossColors[biomeIdx] || 0x991b1b, emissiveIntensity: 0.35, roughness: 0.25 })
+            );
+            bossGroup.add(core);
+
+            [-0.3, 0.3].forEach(ex => {
+                const eye = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.18, 12, 12),
+                    new THREE.MeshBasicMaterial({ color: 0xfef08a })
+                );
+                eye.position.set(ex, 0.22, 0.72);
+                bossGroup.add(eye);
+            });
+
+            const crown = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.38, 0.28, 0.25, 6),
+                new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.7, roughness: 0.2 })
+            );
+            crown.position.y = 0.88;
+            bossGroup.add(crown);
+
+            bossGroup.position.set(0, y, 0);
+            scene.add(bossGroup);
+            miniBosses.push({
+                mesh: bossGroup,
+                x: 0,
+                y,
+                hp: 3,
+                name: bossNames[biomeIdx] || 'Bölge Muhafızı',
+                phase: 0,
+                invuln: 0
+            });
+            showActionToast(`⚔️ ${bossNames[biomeIdx] || 'Bölge Muhafızı'} ortaya çıktı! Kafasına 3 kez zıpla!`);
+        }
+
+        function spawnBurst(x, y, colorHex, count = 12) {
+            const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+            const geo = new THREE.SphereGeometry(0.11, 6, 6);
+            for (let i = 0; i < count; i++) {
+                const m = new THREE.Mesh(geo, mat);
+                m.position.set(x, y, 0);
+                scene.add(m);
+                const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+                const spd = 2.5 + Math.random() * 4.5;
+                burstParticles.push({
+                    mesh: m,
+                    vx: Math.cos(ang) * spd,
+                    vy: Math.sin(ang) * spd,
+                    life: 0.55
+                });
+            }
+        }
+
+        // --- BİLDİRİM VE GÖREV YARDIMCILARI ---
+        let toastTimeout = null;
+        function showActionToast(msg) {
+            const el = document.getElementById('action-toast');
+            document.getElementById('action-toast-text').textContent = msg;
+            el.classList.remove('opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => el.classList.add('opacity-0'), 1800);
+        }
+
+        const RIVALS = [
+            { emoji: '🦀', name: 'Kıskaç Kral Yengeç' },
+            { emoji: '🦉', name: 'Fırtına Baykuşu' },
+            { emoji: '🦎', name: 'Gölge Bukalemun' },
+            { emoji: '🐢', name: 'Obsidyen Kaplumbağa' },
+            { emoji: '🦅', name: 'Bulut Şahini' }
+        ];
+
+        const RIVAL_QUOTES = {
+            milestone: [
+                "Olamaz! Bu hızla giderse gökyüzü rekorumuzu paramparça edecek!",
+                "Küçük kurbağaya bak sen, rüzgârı bile geride bıraktı!",
+                "Durdurun şunu! Gökyüzü Tapınağı'na bu kadar kolay çıkamaz!",
+                "İnanılmaz bir sıçrayış! Bütün bataklık şu an seni konuşuyor!"
+            ],
+            combo: [
+                "Hiçbir altın sineği kaçırmıyor, gözleri şahin gibi keskin!",
+                "Bu nasıl bir kombo serisi?! Puanları süpürdü resmen!",
+                "Bize tek bir altın sinek bile bırakmayacak mısın?!"
+            ],
+            crush: [
+                "Zırhlı muhafızlarımızı tek hamlede ezip geçiyor, çok tehlikeli!",
+                "Böcek ordumuz bu kurbağanın hızına yetişemiyor!",
+                "Tam bir akrobat! Havada süzülüşüne hayran kalmamak elde değil!"
+            ]
+        };
+
+        function triggerRivalTaunt(category = 'milestone') {
+            const box = document.getElementById('rival-taunt-box');
+            if (!box) return;
+            const rival = RIVALS[Math.floor(Math.random() * RIVALS.length)];
+            const pool = RIVAL_QUOTES[category] || RIVAL_QUOTES.milestone;
+            const quote = pool[Math.floor(Math.random() * pool.length)];
+
+            document.getElementById('rival-emoji').textContent = rival.emoji;
+            document.getElementById('rival-name').textContent = rival.name;
+            document.getElementById('rival-quote').textContent = `"${quote}"`;
+
+            box.classList.remove('opacity-0', '-translate-x-4');
+            clearTimeout(rivalToastTimeout);
+            rivalToastTimeout = setTimeout(() => {
+                box.classList.add('opacity-0', '-translate-x-4');
+            }, 3000);
+        }
+
+        const todayStr = new Date().toISOString().slice(0, 10);
+        const DAILY_QUEST_TEMPLATES = [
+            { id: 'flies_15', type: 'flies', desc: '15 Altın Sinek topla', target: 15, reward: 60 },
+            { id: 'flies_40', type: 'flies', desc: '40 Altın Sinek topla', target: 40, reward: 140 },
+            { id: 'score_500', type: 'score', desc: 'Tek oyunda 500 m yüksekliğe ulaş', target: 500, reward: 80 },
+            { id: 'score_2500', type: 'score', desc: 'Tek oyunda 2.500 m yüksekliğe ulaş', target: 2500, reward: 200 },
+            { id: 'bugs_3', type: 'bugs', desc: '3 Zırhlı Böcek ez', target: 3, reward: 75 },
+            { id: 'bugs_10', type: 'bugs', desc: '10 Zırhlı Böcek ez', target: 10, reward: 180 },
+            { id: 'tongue_5', type: 'tongue', desc: 'Dil Kancasını 5 kez kullan', target: 5, reward: 70 },
+            { id: 'super_3', type: 'super', desc: '3 kez Süper Zıplama yap', target: 3, reward: 90 },
+            { id: 'games_3', type: 'games', desc: '3 kez maceraya atıl', target: 3, reward: 85 },
+            { id: 'king_1', type: 'king', desc: '1 Gökkuşağı Kral Sineği yakala', target: 1, reward: 150 }
+        ];
+
+        let questState = JSON.parse(localStorage.getItem('frog3d_quests10') || 'null');
+        if (!questState || questState.date !== todayStr) {
+            questState = {
+                date: todayStr,
+                items: DAILY_QUEST_TEMPLATES.map(t => ({ ...t, progress: 0, claimed: false }))
+            };
+            localStorage.setItem('frog3d_quests10', JSON.stringify(questState));
+        }
+
+        function advanceDailyQuest(type, amount = 1, isMax = false) {
+            let changed = false;
+            questState.items.forEach(q => {
+                if (q.type === type && !q.claimed) {
+                    const nextVal = isMax ? Math.max(q.progress, amount) : q.progress + amount;
+                    if (nextVal !== q.progress) {
+                        q.progress = Math.min(q.target, nextVal);
+                        changed = true;
+                    }
+                }
+            });
+            if (changed) {
+                localStorage.setItem('frog3d_quests10', JSON.stringify(questState));
+            }
+        }
+
+        let badgesUnlocked = JSON.parse(localStorage.getItem('frog3d_badges') || '{}');
+        let bugsCrushedTotal = parseInt(localStorage.getItem('frog3d_bugs') || '0', 10);
+
+        function checkBadges() {
+            if (score >= 500) badgesUnlocked.climber = true;
+            if (bugsCrushedTotal >= 10) badgesUnlocked.hunter = true;
+            if (currentBiomeIndex >= 1) badgesUnlocked.traveler = true;
+            if (unlockedChars.length >= 5) badgesUnlocked.collector = true;
+            localStorage.setItem('frog3d_badges', JSON.stringify(badgesUnlocked));
+        }
+
+        // --- OYUNU BAŞLATMA VE SIFIRLAMA ---
+        function startGame(mode = 'NORMAL') {
+            if (mode === 'TIME_ATTACK') {
+                if (totalFliesBank < 5) {
+                    initAudio();
+                    playSound('break');
+                    showActionToast('🔒 Zaman Moduna girmek için 5 🐝 gerekli!');
+                    return;
+                }
+                totalFliesBank -= 5;
+                localStorage.setItem('frog3d_wallet', totalFliesBank.toString());
+                document.getElementById('wallet-menu').textContent = totalFliesBank.toLocaleString('tr-TR');
+                updateTimeModeButtonUI();
+            }
+
+            initAudio();
+            clearWorldEntities();
+
+            totalGamesPlayed++;
+            localStorage.setItem('frog3d_games_played', totalGamesPlayed.toString());
+            advanceDailyQuest('games', 1);
+
+            gameMode = mode;
+            timeModeRemaining = 120;
+            const activeChar = getActiveCharacter();
+
+            score = 0;
+            fliesCollected = 0;
+            comboCount = 0;
+            flyMultiplier = 1;
+            rocketTimer = 0;
+            currentBiomeIndex = 0;
+            highestPlatformY = 0;
+            maxCamY = 2.0;
+            shieldActive = (frogUpgrades.startShield || 0) > 0 || activeChar.trait.type === 'shield' || activeChar.trait.type === 'allRounder';
+            bubbleRescueActive = false;
+            slowMoTimer = 0;
+            safetyVineCooldown = 0;
+            magnetTimer = 0;
+            tongueCharges = getMaxTongueCharges();
+            tongueCooldown = 0;
+            tongueTimer = 0;
+            canAirJump = hasDoubleJumpAbility();
+            isGroundSlamming = false;
+            slamHoldTimer = 0;
+            isChargingSuperJump = false;
+            portalTransitionTimer = 0;
+            spawnedPortalBiomes.clear();
+            spawnedBossBiomes.clear();
+            lightningSpawnTimer = 4.0;
+            templeCompleted = false;
+            nextRivalMilestone = 500;
+            sessionCrushStreak = 0;
+            comboFireTimer = 0;
+
+            player.x = 0;
+            player.y = 1.2;
+            player.z = 0;
+            player.vx = 0;
+            player.vy = getEffectiveJumpVelocity();
+            player.scaleY = 1;
+            player.scaleXZ = 1;
+
+            frogGroup.position.set(0, 1.2, 0);
+            frogGroup.rotation.set(0, 0, 0);
+            camera.position.set(0, 2.0, 11.2);
+
+            scene.background.setHex(BIOMES[0].bg);
+            scene.fog.color.setHex(BIOMES[0].fog);
+            if (bgParticles) bgParticles.material.color.setHex(BIOMES[0].accent);
+            envProps.forEach(ep => {
+                ep.mesh.material.color.setHex(BIOMES[0].accent);
+                ep.mesh.material.emissive.setHex(BIOMES[0].platMain);
+            });
+
+            // Başlangıç platformu ve ilk katmanlar
+            spawnPlatform(0, true);
+            for (let y = 2.4; y <= 36; y += 2.4) {
+                spawnPlatform(y, false);
+                highestPlatformY = y;
+            }
+
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('gameover-screen').classList.add('hidden');
+            document.getElementById('pause-screen').classList.add('hidden');
+            document.getElementById('victory-screen').classList.add('hidden');
+            document.getElementById('hud').classList.remove('hidden');
+            document.getElementById('time-mode-hud').classList.toggle('hidden', gameMode !== 'TIME_ATTACK');
+
+            gameState = 'PLAYING';
+            updateHUD();
+            if (gameMode === 'TIME_ATTACK') {
+                showActionToast("⏱️ 5 🐝 ödendi! 2 dakikada topladığın sineklerin 2 KATI senin!");
+            } else {
+                showActionToast(`${activeChar.name}: ${activeChar.trait.label}`);
+            }
+            playSound('jump');
+        }
+
+        const COMFORT_QUOTES = [
+            "En usta kurbağa bile zirveye çıkmadan önce defalarca nilüferden kaymıştır, pes etmek yok!",
+            "Her düşüş yeni bir sıçrayışın başlangıcıdır; altın sinekler seni zirvede bekliyor!",
+            "Bataklığın rüzgârı sert esebilir ama senin zıplama gücün hepsinden daha yüksek!",
+            "Bugün biraz kaydın ama bir sonraki denemede Gökyüzü Tapınağı'na çok daha yaklaşacaksın!"
+        ];
+
+        function triggerGameOver(reasonText, isTimeUp = false) {
+            if (gameState === 'GAMEOVER') return;
+            gameState = 'GAMEOVER';
+            playSound('gameover');
+
+            // Zaman Modunda yalnızca 2 dakikalık süreyi tamamlayanlar sineklerin 2 katını alır; ölünce sinek kazanılmaz
+            const earnedFlies = gameMode === 'TIME_ATTACK'
+                ? (isTimeUp ? fliesCollected * 2 : 0)
+                : fliesCollected;
+
+            totalFliesBank += earnedFlies;
+            localStorage.setItem('frog3d_wallet', totalFliesBank.toString());
+            document.getElementById('wallet-menu').textContent = totalFliesBank;
+            updateTimeModeButtonUI();
+
+            if (score > bestScore) {
+                bestScore = score;
+                localStorage.setItem('frog3d_best', bestScore.toString());
+                document.getElementById('best-score-menu').textContent = `${bestScore} m`;
+            }
+
+            totalMetersClimbed += score;
+            localStorage.setItem('frog3d_total_meters', totalMetersClimbed.toString());
+            advanceDailyQuest('score', score, true);
+
+            checkBadges();
+
+            const titleEl = document.querySelector('#gameover-screen h2');
+            if (titleEl) titleEl.textContent = isTimeUp ? "⏱️ Süre Doldu!" : "Düştün!";
+
+            const randomRival = RIVALS[Math.floor(Math.random() * RIVALS.length)];
+            const laughLines = [
+                `"Haha düştü! ${randomRival.name} kahkahalara boğuldu!"`,
+                `"Haha düştü! Zirve sandığın kadar kolay değilmiş küçük kurbağa!"`,
+                `"Haha düştü! Yine nilüferden kaydın!"`
+            ];
+            document.getElementById('gameover-rival-emoji').textContent = randomRival.emoji;
+            document.getElementById('gameover-rival-laugh').textContent = gameMode === 'TIME_ATTACK'
+                ? (isTimeUp
+                    ? `"Vay canına! 2 dakikada ${fliesCollected} sinek toplayıp x2 ile ${earnedFlies} 🐝 kaptı!"`
+                    : `"Haha düştü! Süreli modda öldüğün için ${fliesCollected} sineğin hepsi uçup gitti!"`)
+                : laughLines[Math.floor(Math.random() * laughLines.length)];
+
+            const randomComfort = COMFORT_QUOTES[Math.floor(Math.random() * COMFORT_QUOTES.length)];
+            document.getElementById('gameover-comfort').textContent = `"${randomComfort}"`;
+            document.getElementById('gameover-reason').textContent = reasonText;
+            document.getElementById('final-score').textContent = `${score} m`;
+            document.getElementById('final-best').textContent = `${bestScore} m`;
+            document.getElementById('final-flies').textContent = gameMode === 'TIME_ATTACK'
+                ? (isTimeUp
+                    ? `${fliesCollected} x2 = +${earnedFlies} 🐝 (Cüzdan: ${totalFliesBank})`
+                    : `0 🐝 (Süreli modda öldüğün için kaybedildi!)`)
+                : `+${earnedFlies} 🐝 (Cüzdan: ${totalFliesBank})`;
+            fliesCollected = 0;
+
+            const reviveBtn = document.getElementById('revive-btn');
+            if (gameMode === 'TIME_ATTACK') {
+                reviveBtn.disabled = true;
+                reviveBtn.classList.add('hidden');
+            } else if (totalFliesBank >= 10) {
+                reviveBtn.disabled = false;
+                reviveBtn.classList.remove('hidden', 'opacity-45', 'cursor-not-allowed');
+            } else {
+                reviveBtn.disabled = true;
+                reviveBtn.classList.remove('hidden');
+                reviveBtn.classList.add('opacity-45', 'cursor-not-allowed');
+            }
+
+            document.getElementById('hud').classList.add('hidden');
+            document.getElementById('gameover-screen').classList.remove('hidden');
+        }
+
+        function continueWithFlies() {
+            if (gameMode === 'TIME_ATTACK' || gameState !== 'GAMEOVER' || totalFliesBank < 10) return;
+            initAudio();
+
+            totalFliesBank -= 10;
+            localStorage.setItem('frog3d_wallet', totalFliesBank.toString());
+            document.getElementById('wallet-menu').textContent = totalFliesBank;
+
+            const safeY = Math.max(2.0, maxCamY - 1.5);
+            spawnPlatform(safeY - 1.1, true);
+
+            player.x = 0;
+            player.y = safeY;
+            player.vx = 0;
+            player.vy = getEffectiveJumpVelocity() * 1.15;
+            shieldActive = true;
+            isGroundSlamming = false;
+            slamHoldTimer = 0;
+            isChargingSuperJump = false;
+
+            frogGroup.position.set(0, safeY, 0);
+            frogGroup.rotation.set(0, 0, 0);
+
+            document.getElementById('gameover-screen').classList.add('hidden');
+            document.getElementById('hud').classList.remove('hidden');
+            gameState = 'PLAYING';
+            updateHUD();
+            spawnBurst(0, safeY, 0x34d399, 18);
+            showActionToast("💚 10 🐝 ile Kaldığın Yerden Devam Ettin! (+Kalkan)");
+            playSound('spring');
+        }
+
+        function updateHUD() {
+            document.getElementById('score-display').textContent = `${score} m`;
+            document.getElementById('flies-display').textContent = fliesCollected;
+            const maxCharges = getMaxTongueCharges();
+            document.getElementById('tongue-charges-hud').textContent = `${tongueCharges} / ${maxCharges}`;
+            const mobCount = document.getElementById('mobile-tongue-count');
+            if (mobCount) mobCount.textContent = tongueCharges;
+
+            const curBiome = BIOMES[currentBiomeIndex];
+            document.getElementById('biome-badge').textContent = curBiome.name;
+
+            const nextBiome = BIOMES[currentBiomeIndex + 1];
+            const nextGoal = nextBiome ? nextBiome.minScore : TEMPLE_FINISH_SCORE;
+            const prevGoal = curBiome.minScore;
+            const pct = Math.min(100, Math.max(0, ((score - prevGoal) / (nextGoal - prevGoal)) * 100));
+            document.getElementById('next-portal-text').textContent = `${nextGoal.toLocaleString('tr-TR')} m`;
+            document.getElementById('portal-progress-bar').style.width = `${pct}%`;
+
+            document.getElementById('combo-text').textContent = `${flyMultiplier}x (${comboCount}/5)`;
+            document.getElementById('combo-bar').style.width = `${(comboCount / 5) * 100}%`;
+
+            document.getElementById('buff-shield').classList.toggle('hidden', !shieldActive);
+            document.getElementById('buff-magnet').classList.toggle('hidden', magnetTimer <= 0);
+            document.getElementById('buff-bubble').classList.toggle('hidden', !bubbleRescueActive);
+            document.getElementById('buff-slowmo').classList.toggle('hidden', slowMoTimer <= 0);
+            if (shieldSphereMesh) shieldSphereMesh.visible = shieldActive;
+
+            if (gameMode === 'TIME_ATTACK') {
+                const mins = Math.floor(Math.max(0, timeModeRemaining) / 60);
+                const secs = Math.floor(Math.max(0, timeModeRemaining) % 60);
+                document.getElementById('time-mode-timer').textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            }
+        }
+
+        // --- ÖZEL YETENEKLER: DİL KANCASI, ZEMİN EZME, ŞARJLI SÜPER ZIPLAMA & ÇİFT ZIPLAMA ---
+        function activateTongueHook() {
+            if (gameState !== 'PLAYING') return;
+            if (tongueCharges <= 0) {
+                showActionToast("👅 Dil Kancası hakkın bitti!");
+                return;
+            }
+            if (tongueCooldown > 0) return;
+
+            let bestTarget = null;
+            let bestDist = 9.5;
+            platforms.forEach(p => {
+                if (p.broken || p.y <= player.y + 0.5) return;
+                const d = Math.hypot(p.x - player.x, p.y - player.y);
+                if (d < bestDist) {
+                    bestDist = d;
+                    bestTarget = p;
+                }
+            });
+
+            if (!bestTarget) {
+                showActionToast("👅 Yakında tutunacak platform yok!");
+                return;
+            }
+
+            tongueCharges--;
+            tongueCooldown = 0.45;
+            tongueTimer = 0.22;
+            advanceDailyQuest('tongue', 1);
+
+            if (tongueLine) scene.remove(tongueLine);
+            const pts = [
+                new THREE.Vector3(player.x, player.y + 0.2, 0.2),
+                new THREE.Vector3(bestTarget.x, bestTarget.y + 0.15, 0.2)
+            ];
+            tongueLine = new THREE.Line(
+                new THREE.BufferGeometry().setFromPoints(pts),
+                new THREE.LineBasicMaterial({ color: 0xf43f5e, linewidth: 3 })
+            );
+            scene.add(tongueLine);
+
+            player.vx = (bestTarget.x - player.x) * 4.5;
+            player.vy = Math.max(getEffectiveJumpVelocity() * 1.18, (bestTarget.y - player.y) * 3.4 + 8);
+            isGroundSlamming = false;
+            playSound('spring');
+            spawnShockwave(player.x, player.y, 0xf43f5e);
+            updateHUD();
+        }
+
+        function startSlamOrCharge() {
+            if (gameState !== 'PLAYING' || rocketTimer > 0) return;
+            if (!isChargingSuperJump && slamHoldTimer === 0) {
+                isChargingSuperJump = true;
+                slamHoldTimer = 0.01;
+            }
+        }
+
+        function releaseSlamOrSuperJump() {
+            if (gameState !== 'PLAYING') return;
+            const hudEl = document.getElementById('super-jump-charge-hud');
+            if (hudEl) hudEl.classList.add('hidden');
+
+            if (isChargingSuperJump && slamHoldTimer >= 0.22) {
+                const ratio = Math.min(1, slamHoldTimer / SUPER_JUMP_CHARGE_TIME);
+                const mult = 1.25 + ratio * 0.6;
+                player.vy = getEffectiveJumpVelocity() * mult;
+                player.scaleY = 1.38;
+                player.scaleXZ = 0.72;
+                isGroundSlamming = false;
+                playSound('spring');
+                spawnShockwave(player.x, player.y, 0xfbbf24);
+                spawnBurst(player.x, player.y, 0xfbbf24, 14);
+                advanceDailyQuest('super', 1);
+                showFloatingPopup(player.x, player.y, `⚡ Süper Zıplama %${Math.round(ratio * 100)}!`, 'text-amber-300');
+                if (ratio >= 0.95) triggerRivalTaunt('milestone');
+            } else if (isChargingSuperJump) {
+                isGroundSlamming = true;
+                player.vy = -26;
+                player.scaleY = 1.3;
+                player.scaleXZ = 0.76;
+                playSound('break');
+            }
+
+            isChargingSuperJump = false;
+            slamHoldTimer = 0;
+        }
+
+        function activateAirDoubleJump() {
+            if (gameState !== 'PLAYING' || !canAirJump || rocketTimer > 0) return;
+            canAirJump = false;
+            player.vy = getEffectiveJumpVelocity() * 0.95;
+            player.scaleY = 1.25;
+            player.scaleXZ = 0.8;
+            playSound('jump');
+            spawnShockwave(player.x, player.y, 0x38bdf8);
+            showFloatingPopup(player.x, player.y, '🪽 Çift Zıplama!', 'text-sky-300');
+        }
+
+        // --- KONTROLLER (KLAVYE & MOBİL DOKUNMATİK) ---
+        const keys = { left: false, right: false };
+
+        window.addEventListener('keydown', e => {
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+            if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+            if (e.code === 'ArrowUp' || e.code === 'KeyW') activateTongueHook();
+            if (e.code === 'ArrowDown' || e.code === 'KeyS') startSlamOrCharge();
+            if (e.code === 'Space') {
+                e.preventDefault();
+                activateAirDoubleJump();
+            }
+            if (e.code === 'KeyC') cycleCameraMode();
+            if (e.code === 'Escape' || e.code === 'KeyP') togglePause();
+        });
+
+        window.addEventListener('keyup', e => {
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+            if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+            if (e.code === 'ArrowDown' || e.code === 'KeyS') releaseSlamOrSuperJump();
+        });
+
+        // Dokunmatik Cihaz Desteği
+        if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
+            document.getElementById('touch-controls').classList.remove('hidden');
+        }
+
+        function bindHoldButton(btnId, onDown, onUp) {
+            const btn = document.getElementById(btnId);
+            if (!btn) return;
+            const start = e => { e.preventDefault(); onDown(); };
+            const end = e => { e.preventDefault(); onUp(); };
+            btn.addEventListener('touchstart', start, { passive: false });
+            btn.addEventListener('touchend', end, { passive: false });
+            btn.addEventListener('touchcancel', end, { passive: false });
+            btn.addEventListener('mousedown', start);
+            btn.addEventListener('mouseup', end);
+            btn.addEventListener('mouseleave', end);
+        }
+
+        bindHoldButton('mobile-left-btn', () => { keys.left = true; }, () => { keys.left = false; });
+        bindHoldButton('mobile-right-btn', () => { keys.right = true; }, () => { keys.right = false; });
+        bindHoldButton('mobile-slam-btn', () => startSlamOrCharge(), () => releaseSlamOrSuperJump());
+        document.getElementById('mobile-tongue-btn').addEventListener('click', activateTongueHook);
+
+        // --- DURAKLATMA VE KAMERA MODLARI ---
+        function togglePause() {
+            if (gameState === 'PLAYING') {
+                gameState = 'PAUSED';
+                document.getElementById('pause-score').textContent = `${score} m`;
+                document.getElementById('pause-flies').textContent = `${fliesCollected} 🐝`;
+                document.getElementById('pause-screen').classList.remove('hidden');
+            } else if (gameState === 'PAUSED') {
+                gameState = 'PLAYING';
+                document.getElementById('pause-screen').classList.add('hidden');
+                lastTime = performance.now();
+            }
+        }
+
+        let camToastTimeout = null;
+        function cycleCameraMode() {
+            cameraMode = (cameraMode + 1) % CAMERA_MODES.length;
+            const mode = CAMERA_MODES[cameraMode];
+            document.getElementById('camera-mode-label').textContent = mode.short;
+            document.getElementById('camera-toast-name').textContent = mode.name;
+            const toast = document.getElementById('camera-toast');
+            toast.classList.remove('opacity-0');
+            clearTimeout(camToastTimeout);
+            camToastTimeout = setTimeout(() => toast.classList.add('opacity-0'), 1400);
+        }
+
+        // --- ANA OYUN DÖNGÜSÜ (ANIMATE) ---
+        let lastTime = performance.now();
+        let elapsedTotal = 0;
+
+        function animate(now) {
+            requestAnimationFrame(animate);
+            const rawDt = Math.min(0.05, (now - lastTime) / 1000);
+            lastTime = now;
+            elapsedTotal += rawDt;
+
+            if (gameState === 'MENU') {
+                frogGroup.position.set(0, 1.3 + Math.sin(elapsedTotal * 3) * 0.15, 0);
+                frogGroup.rotation.y = Math.sin(elapsedTotal * 1.1) * 0.45;
+                camera.position.set(Math.sin(elapsedTotal * 0.5) * 1.8, 2.2, 8.8);
+                camera.lookAt(0, 1.3, 0);
+                renderer.render(scene, camera);
+                return;
+            }
+
+            if (gameState !== 'PLAYING') {
+                renderer.render(scene, camera);
+                return;
+            }
+
+            const dt = rawDt;
+            const worldTimeScale = slowMoTimer > 0 ? 0.5 : 1.0;
+
+            // Zaman Modu Geri Sayım Kontrolü
+            if (gameMode === 'TIME_ATTACK') {
+                timeModeRemaining -= dt;
+                if (timeModeRemaining <= 0) {
+                    timeModeRemaining = 0;
+                    updateHUD();
+                    triggerGameOver("2 dakikalık süreyi başarıyla tamamladın!", true);
+                    renderer.render(scene, camera);
+                    return;
+                }
+            }
+
+            // Süre Sayaçları
+            if (tongueCooldown > 0) tongueCooldown -= dt;
+            if (magnetTimer > 0) magnetTimer -= dt;
+            if (slowMoTimer > 0) slowMoTimer -= dt;
+            if (safetyVineCooldown > 0) safetyVineCooldown -= dt;
+            if (comboFireTimer > 0) {
+                comboFireTimer -= dt;
+                if (Math.random() < 0.45) spawnBurst(player.x, player.y - 0.2, 0xf59e0b, 1);
+            }
+            if (tongueTimer > 0) {
+                tongueTimer -= dt;
+                if (tongueTimer <= 0 && tongueLine) {
+                    scene.remove(tongueLine);
+                    tongueLine = null;
+                }
+            }
+
+            // Süper Zıplama Şarjı Güncelleme
+            if (isChargingSuperJump) {
+                slamHoldTimer = Math.min(SUPER_JUMP_CHARGE_TIME, slamHoldTimer + dt);
+                const pct = Math.round((slamHoldTimer / SUPER_JUMP_CHARGE_TIME) * 100);
+                const hudEl = document.getElementById('super-jump-charge-hud');
+                if (hudEl) {
+                    hudEl.classList.remove('hidden');
+                    document.getElementById('super-jump-charge-pct').textContent = `${pct}%`;
+                    document.getElementById('super-jump-charge-bar').style.width = `${pct}%`;
+                }
+                player.scaleY = 1 - (pct / 100) * 0.28;
+                player.scaleXZ = 1 + (pct / 100) * 0.24;
+            }
+
+            // Yatay Hareket
+            const moveSpd = getEffectiveMoveSpeed();
+            if (keys.left && !keys.right) player.vx = -moveSpd;
+            else if (keys.right && !keys.left) player.vx = moveSpd;
+            else player.vx *= Math.pow(0.001, dt);
+
+            player.x += player.vx * dt;
+            if (player.x < -WORLD_HALF_WIDTH) {
+                player.x = -WORLD_HALF_WIDTH;
+                player.vx = 0;
+            }
+            if (player.x > WORLD_HALF_WIDTH) {
+                player.x = WORLD_HALF_WIDTH;
+                player.vx = 0;
+            }
+
+            // Dikey Fizik & Roket Modu
+            const activeChar = getActiveCharacter();
+            const gravMult = activeChar.trait.type === 'lowGrav' ? activeChar.trait.val : 1.0;
+
+            if (rocketTimer > 0) {
+                rocketTimer -= dt;
+                player.vy = 29;
+                isGroundSlamming = false;
+                if (Math.random() < 0.65) spawnBurst(player.x, player.y - 0.5, 0xf97316, 2);
+            } else {
+                player.vy += GRAVITY * gravMult * dt;
+            }
+            player.y += player.vy * dt;
+
+            // Kurbağa Esneme & Animasyonları
+            player.scaleY += (1 - player.scaleY) * Math.min(1, dt * 10);
+            player.scaleXZ += (1 - player.scaleXZ) * Math.min(1, dt * 10);
+            frogGroup.position.set(player.x, player.y, 0);
+            frogGroup.scale.set(player.scaleXZ, player.scaleY, player.scaleXZ);
+            frogGroup.rotation.z = -player.vx * 0.025;
+            frogGroup.rotation.y = rocketTimer > 0 ? elapsedTotal * 12 : player.vx * 0.035;
+            frogPointLight.position.set(player.x, player.y + 0.5, 1.5);
+
+            if (leftLeg && rightLeg) {
+                const legStretch = player.vy > 0 ? -0.35 : 0.15;
+                leftLeg.rotation.x = legStretch;
+                rightLeg.rotation.x = legStretch;
+            }
+
+            // Hareket İzi (Trail)
+            trailTimer -= dt;
+            if (trailTimer <= 0 && (Math.abs(player.vy) > 8 || rocketTimer > 0)) {
+                trailTimer = 0.045;
+                const trailDef = TRAIL_DEFS.find(t => t.id === selectedTrailId) || TRAIL_DEFS[0];
+                let trailColor = rocketTimer > 0 ? 0xf97316 : activeChar.bodyColor;
+                if (rocketTimer <= 0 && trailDef.colors) {
+                    trailColor = trailDef.colors[Math.floor(elapsedTotal * 12) % trailDef.colors.length];
+                }
+                const tMesh = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.14, 8, 8),
+                    new THREE.MeshBasicMaterial({ color: trailColor, transparent: true, opacity: 0.5 })
+                );
+                tMesh.position.set(player.x, player.y - 0.2, -0.1);
+                scene.add(tMesh);
+                trailParticles.push({ mesh: tMesh, life: 0.28 });
+            }
+
+            // Platform Güncelleme & Çarpışma
+            for (let i = platforms.length - 1; i >= 0; i--) {
+                const p = platforms[i];
+                if (p.vx !== 0) {
+                    p.x += p.vx * dt * worldTimeScale;
+                    if (p.x > WORLD_HALF_WIDTH - p.width * 0.5 || p.x < -WORLD_HALF_WIDTH + p.width * 0.5) p.vx *= -1;
+                    p.mesh.position.x = p.x;
+                }
+                if (p.type === 'winged' && p.leftWing && p.rightWing) {
+                    const flap = Math.sin(elapsedTotal * 9 + p.phase) * 0.35;
+                    p.leftWing.rotation.z = flap;
+                    p.rightWing.rotation.z = -flap;
+                    p.mesh.position.y = p.y + Math.sin(elapsedTotal * 3 + p.phase) * 0.12;
+                }
+
+                // İniş Kontrolü
+                if (!p.broken && player.vy <= 0 &&
+                    Math.abs(player.x - p.x) <= p.width * 0.56 + 0.32 &&
+                    player.y - 0.42 <= p.y + 0.22 &&
+                    player.y - 0.42 >= p.y - 0.35) {
+
+                    if (p.type === 'fragile') {
+                        p.broken = true;
+                        scene.remove(p.mesh);
+                        spawnBurst(p.x, p.y, 0xd97706, 10);
+                        playSound('break');
+                        continue;
+                    }
+
+                    canAirJump = hasDoubleJumpAbility();
+                    player.scaleY = 0.72;
+                    player.scaleXZ = 1.26;
+
+                    if (p.hasVolcano) {
+                        player.vy = SPRING_VELOCITY * 1.25;
+                        playSound('rocket');
+                        triggerScreenShake(0.32, 0.25);
+                        spawnShockwave(p.x, p.y, 0xf97316);
+                        spawnBurst(p.x, p.y + 0.4, 0xf97316, 16);
+                        showFloatingPopup(p.x, p.y, '🌋 Volkan Patlaması!', 'text-orange-400');
+                    } else if (p.hasSpring) {
+                        player.vy = SPRING_VELOCITY;
+                        playSound('spring');
+                        spawnShockwave(p.x, p.y, 0xf43f5e);
+                        showFloatingPopup(p.x, p.y, '🍄 Süper Yay!', 'text-rose-400');
+                    } else if (isGroundSlamming) {
+                        player.vy = getEffectiveJumpVelocity() * 1.25;
+                        isGroundSlamming = false;
+                        playSound('spring');
+                        triggerScreenShake(0.24, 0.2);
+                        spawnShockwave(p.x, p.y, 0x34d399);
+                        if (safetyVineCooldown <= 0) {
+                            safetyVineCooldown = 4.0;
+                            spawnPlatform(p.y + 1.8, true);
+                            showFloatingPopup(p.x, p.y, '🌿 Güvenlik Sarmaşığı!', 'text-emerald-300');
+                        }
+                    } else {
+                        player.vy = getEffectiveJumpVelocity();
+                        playSound('jump');
+                        spawnShockwave(p.x, p.y, BIOMES[currentBiomeIndex].accent);
+                    }
+
+                    if (p.type === 'cloud') {
+                        p.broken = true;
+                        scene.remove(p.mesh);
+                        spawnBurst(p.x, p.y, 0xffffff, 8);
+                    }
+                }
+
+                if (p.y < maxCamY - 14) {
+                    scene.remove(p.mesh);
+                    platforms.splice(i, 1);
+                }
+            }
+
+            // Altın Sinekler
+            for (let i = flies.length - 1; i >= 0; i--) {
+                const f = flies[i];
+                f.mesh.position.y = f.y + Math.sin(elapsedTotal * 5 + f.phase) * 0.16;
+                f.mesh.rotation.y += dt * 3;
+
+                if (magnetTimer > 0) {
+                    const dist = Math.hypot(player.x - f.x, player.y - f.y);
+                    if (dist < 7.5) {
+                        f.x += (player.x - f.x) * Math.min(1, dt * 8);
+                        f.y += (player.y - f.y) * Math.min(1, dt * 8);
+                        f.mesh.position.set(f.x, f.y, 0);
+                    }
+                }
+
+                if (Math.hypot(player.x - f.x, player.y - f.y) < 0.85) {
+                    scene.remove(f.mesh);
+                    flies.splice(i, 1);
+
+                    comboCount++;
+                    if (comboCount >= 5) {
+                        comboCount = 0;
+                        flyMultiplier = Math.min(3, flyMultiplier + 1);
+                        comboFireTimer = 4.0;
+                        triggerRivalTaunt('combo');
+                    }
+
+                    // Normal modda her sinek 1 (Kral Sinek ise 5) sayılır; 2x ödül yalnızca Süreli Mod tamamlandığında verilir
+                    const gained = f.value || 1;
+                    fliesCollected += gained;
+
+                    advanceDailyQuest('flies', gained);
+                    if (f.isKing) advanceDailyQuest('king', 1);
+
+                    playSound('fly');
+                    spawnBurst(f.x, f.y, f.isKing ? 0xf43f5e : 0xfbbf24, f.isKing ? 16 : 10);
+                    showFloatingPopup(f.x, f.y, f.isKing ? `👑 +${gained} KRAL SİNEK!` : `+${gained} 🐝`, f.isKing ? 'text-rose-300' : 'text-amber-300');
+                } else if (f.y < maxCamY - 14) {
+                    scene.remove(f.mesh);
+                    flies.splice(i, 1);
+                }
+            }
+
+            // Rüzgâr Akımı Halkaları
+            for (let i = windRings.length - 1; i >= 0; i--) {
+                const w = windRings[i];
+                w.mesh.rotation.z += dt * 3.5;
+                if (!w.used && Math.hypot(player.x - w.x, player.y - w.y) < 0.95) {
+                    w.used = true;
+                    player.vy = Math.max(player.vy, getEffectiveJumpVelocity() * 1.32);
+                    playSound('spring');
+                    spawnShockwave(w.x, w.y, 0x67e8f9);
+                    showFloatingPopup(w.x, w.y, '🌪️ Rüzgâr Akımı!', 'text-cyan-300');
+                }
+                if (w.y < maxCamY - 14) {
+                    scene.remove(w.mesh);
+                    windRings.splice(i, 1);
+                }
+            }
+
+            // Gizli 3D Hazine Sandıkları
+            for (let i = chests.length - 1; i >= 0; i--) {
+                const ch = chests[i];
+                ch.mesh.rotation.y = Math.sin(elapsedTotal * 2 + i) * 0.25;
+                if (!ch.opened && Math.hypot(player.x - ch.x, player.y - ch.y) < 0.95) {
+                    ch.opened = true;
+                    scene.remove(ch.mesh);
+                    chests.splice(i, 1);
+                    playSound('rocket');
+                    spawnBurst(ch.x, ch.y, 0xfacc15, 18);
+                    const roll = Math.random();
+                    if (roll < 0.45) {
+                        fliesCollected += 25;
+                        showFloatingPopup(ch.x, ch.y, '🎁 Hazine: +25 🐝!', 'text-yellow-300');
+                    } else if (roll < 0.75) {
+                        rocketTimer = getEffectiveRocketDuration();
+                        showFloatingPopup(ch.x, ch.y, '🎁 Hazine: Süper Roket 🚀!', 'text-rose-300');
+                    } else {
+                        shieldActive = true;
+                        showFloatingPopup(ch.x, ch.y, '🎁 Hazine: Altın Kalkan 🛡️!', 'text-sky-300');
+                    }
+                    continue;
+                }
+                if (ch.y < maxCamY - 14) {
+                    scene.remove(ch.mesh);
+                    chests.splice(i, 1);
+                }
+            }
+
+            // Bölge Geçişi Mini Bossları
+            for (let i = miniBosses.length - 1; i >= 0; i--) {
+                const mb = miniBosses[i];
+                mb.phase += dt * 2.2;
+                if (mb.invuln > 0) mb.invuln -= dt;
+                mb.x = Math.sin(mb.phase) * (WORLD_HALF_WIDTH * 0.65);
+                mb.mesh.position.set(mb.x, mb.y + Math.sin(mb.phase * 2) * 0.25, 0);
+                mb.mesh.rotation.y += dt * 1.5;
+
+                const dx = Math.abs(player.x - mb.x);
+                const dy = player.y - mb.y;
+                if (dx < 1.15 && Math.abs(dy) < 1.05 && mb.invuln <= 0) {
+                    if (player.vy < 0 || dy > 0.2 || rocketTimer > 0 || isGroundSlamming) {
+                        mb.hp--;
+                        mb.invuln = 0.45;
+                        player.vy = getEffectiveJumpVelocity() * 1.25;
+                        isGroundSlamming = false;
+                        triggerScreenShake(0.32, 0.24);
+                        spawnBurst(mb.x, mb.y, 0xfacc15, 16);
+                        if (mb.hp <= 0) {
+                            scene.remove(mb.mesh);
+                            miniBosses.splice(i, 1);
+                            fliesCollected += 100;
+                            playSound('rocket');
+                            showFloatingPopup(mb.x, mb.y, '⚔️ BOSS YENİLDİ! +100 🐝', 'text-amber-300');
+                            triggerRivalTaunt('crush');
+                            continue;
+                        } else {
+                            playSound('enemy');
+                            showFloatingPopup(mb.x, mb.y, `⚔️ Vuruş! (${mb.hp} Can Kaldı)`, 'text-rose-300');
+                        }
+                    } else if (shieldActive) {
+                        shieldActive = false;
+                        mb.invuln = 0.8;
+                        player.vy = getEffectiveJumpVelocity();
+                        playSound('break');
+                        showActionToast('🛡️ Kalkanın Boss darbesini engelledi!');
+                    }
+                }
+                if (mb.y < maxCamY - 16) {
+                    scene.remove(mb.mesh);
+                    miniBosses.splice(i, 1);
+                }
+            }
+
+            // Kristal Fırtına Vadisi (4. Bölge) Şimşek Tehlikesi
+            if (currentBiomeIndex === 3) {
+                lightningSpawnTimer -= dt;
+                if (lightningSpawnTimer <= 0) {
+                    lightningSpawnTimer = 3.8 + Math.random() * 2.2;
+                    const lx = (Math.random() - 0.5) * (WORLD_HALF_WIDTH * 1.6);
+                    const warnMesh = new THREE.Mesh(
+                        new THREE.PlaneGeometry(0.45, 22),
+                        new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.22, side: THREE.DoubleSide })
+                    );
+                    warnMesh.position.set(lx, maxCamY + 2, -0.2);
+                    scene.add(warnMesh);
+                    lightnings.push({ x: lx, warnTimer: 1.15, strikeTimer: 0.25, warnMesh, boltMesh: null, struck: false });
+                }
+            }
+            for (let i = lightnings.length - 1; i >= 0; i--) {
+                const lt = lightnings[i];
+                if (lt.warnTimer > 0) {
+                    lt.warnTimer -= dt;
+                    lt.warnMesh.position.y = maxCamY + 2;
+                    lt.warnMesh.material.opacity = 0.15 + Math.sin(elapsedTotal * 25) * 0.12;
+                    if (lt.warnTimer <= 0) {
+                        scene.remove(lt.warnMesh);
+                        lt.boltMesh = new THREE.Mesh(
+                            new THREE.PlaneGeometry(0.32, 24),
+                            new THREE.MeshBasicMaterial({ color: 0xe9d5ff, transparent: true, opacity: 0.95, side: THREE.DoubleSide })
+                        );
+                        lt.boltMesh.position.set(lt.x, maxCamY + 2, 0.1);
+                        scene.add(lt.boltMesh);
+                        playSound('break');
+                        triggerScreenShake(0.22, 0.18);
+                    }
+                } else {
+                    lt.strikeTimer -= dt;
+                    if (lt.boltMesh) lt.boltMesh.position.y = maxCamY + 2;
+                    if (!lt.struck && Math.abs(player.x - lt.x) < 0.55 && rocketTimer <= 0) {
+                        lt.struck = true;
+                        if (shieldActive) {
+                            shieldActive = false;
+                            showActionToast('🛡️ Kalkanın şimşeği engelledi!');
+                        } else {
+                            triggerGameOver('Kristal Fırtına Vadisi şimşeğine yakalandın!');
+                            return;
+                        }
+                    }
+                    if (lt.strikeTimer <= 0) {
+                        if (lt.boltMesh) scene.remove(lt.boltMesh);
+                        lightnings.splice(i, 1);
+                    }
+                }
+            }
+
+            // Zırhlı Böcek Düşmanları
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                const e = enemies[i];
+                e.x = e.baseX + Math.sin(elapsedTotal * 2.2 * worldTimeScale + e.phase) * e.range;
+                e.mesh.position.x = e.x;
+
+                const dx = Math.abs(player.x - e.x);
+                const dy = player.y - e.y;
+
+                if (dx < 0.78 && Math.abs(dy) < 0.72) {
+                    if (rocketTimer > 0 || isGroundSlamming || (player.vy < 0 && dy > 0.12)) {
+                        scene.remove(e.mesh);
+                        enemies.splice(i, 1);
+                        player.vy = getEffectiveJumpVelocity() * 1.12;
+                        isGroundSlamming = false;
+                        bugsCrushedTotal++;
+                        sessionCrushStreak++;
+                        localStorage.setItem('frog3d_bugs', bugsCrushedTotal.toString());
+                        advanceDailyQuest('bugs', 1);
+                        playSound('enemy');
+                        triggerScreenShake(0.22, 0.18);
+                        spawnBurst(e.x, e.y, 0xef4444, 14);
+                        showFloatingPopup(e.x, e.y, '💥 Böcek Ezildi!', 'text-rose-400');
+                        if (sessionCrushStreak % 3 === 0) triggerRivalTaunt('crush');
+                        continue;
+                    } else if (shieldActive) {
+                        shieldActive = false;
+                        scene.remove(e.mesh);
+                        enemies.splice(i, 1);
+                        playSound('break');
+                        triggerScreenShake(0.26, 0.22);
+                        spawnBurst(e.x, e.y, 0x38bdf8, 16);
+                        showActionToast("🛡️ Enerji Kalkanı seni korudu!");
+                        continue;
+                    } else {
+                        triggerGameOver("Zırhlı bir böceğe çarptın!");
+                        return;
+                    }
+                }
+
+                if (e.y < maxCamY - 14) {
+                    scene.remove(e.mesh);
+                    enemies.splice(i, 1);
+                }
+            }
+
+            // Harita Güçlendirmeleri
+            for (let i = powerups.length - 1; i >= 0; i--) {
+                const pw = powerups[i];
+                pw.mesh.rotation.y += dt * 2.8;
+                pw.mesh.position.y = pw.y + Math.sin(elapsedTotal * 4 + i) * 0.15;
+
+                if (Math.hypot(player.x - pw.x, player.y - pw.y) < 0.9) {
+                    scene.remove(pw.mesh);
+                    powerups.splice(i, 1);
+                    playSound('rocket');
+                    spawnBurst(pw.x, pw.y, 0x38bdf8, 14);
+
+                    if (pw.kind === 'rocket') {
+                        rocketTimer = getEffectiveRocketDuration();
+                        showActionToast("🚀 3D Roket Ateşlendi!");
+                    } else if (pw.kind === 'shield') {
+                        shieldActive = true;
+                        showActionToast("🛡️ Enerji Kalkanı Aktif!");
+                    } else if (pw.kind === 'magnet') {
+                        magnetTimer = getEffectiveMagnetDuration();
+                        showActionToast("🧲 Altın Sinek Mıknatısı Aktif!");
+                    } else if (pw.kind === 'bubble') {
+                        bubbleRescueActive = true;
+                        showActionToast("🫧 Kurtarma Balonu Hazır!");
+                    } else if (pw.kind === 'slowmo') {
+                        slowMoTimer = 7.0;
+                        showActionToast("⏳ Zaman Yavaşlatıcı Aktif (7 sn)!");
+                    }
+                } else if (pw.y < maxCamY - 14) {
+                    scene.remove(pw.mesh);
+                    powerups.splice(i, 1);
+                }
+            }
+
+            // Boyut Portalları
+            for (let i = portals.length - 1; i >= 0; i--) {
+                const pt = portals[i];
+                pt.torus.rotation.z += dt * 2.5;
+                if (!pt.triggered && Math.abs(player.y - pt.y) < 1.6) {
+                    pt.triggered = true;
+                    const ov = document.getElementById('portal-cinematic-overlay');
+                    document.getElementById('portal-cinematic-title').textContent = BIOMES[pt.biomeIdx].name;
+                    ov.classList.remove('hidden');
+                    setTimeout(() => ov.classList.add('hidden'), 1800);
+                }
+                if (pt.y < maxCamY - 16) {
+                    scene.remove(pt.mesh);
+                    portals.splice(i, 1);
+                }
+            }
+
+            // Efekt Parçacıkları & Şok Dalgaları
+            for (let i = burstParticles.length - 1; i >= 0; i--) {
+                const b = burstParticles[i];
+                b.life -= dt;
+                b.mesh.position.x += b.vx * dt;
+                b.mesh.position.y += b.vy * dt;
+                b.mesh.scale.setScalar(Math.max(0.01, b.life * 1.8));
+                if (b.life <= 0) {
+                    scene.remove(b.mesh);
+                    burstParticles.splice(i, 1);
+                }
+            }
+            for (let i = shockwaves.length - 1; i >= 0; i--) {
+                const s = shockwaves[i];
+                s.life -= dt;
+                const sc = 1 + (0.42 - s.life) * 6;
+                s.mesh.scale.set(sc, sc, 1);
+                s.mesh.material.opacity = Math.max(0, s.life * 2);
+                if (s.life <= 0) {
+                    scene.remove(s.mesh);
+                    shockwaves.splice(i, 1);
+                }
+            }
+            for (let i = trailParticles.length - 1; i >= 0; i--) {
+                const t = trailParticles[i];
+                t.life -= dt;
+                t.mesh.material.opacity = Math.max(0, t.life * 1.5);
+                if (t.life <= 0) {
+                    scene.remove(t.mesh);
+                    trailParticles.splice(i, 1);
+                }
+            }
+
+            // Skor, Bölge Geçişleri ve Yeni Platform Üretimi
+            const currentMeters = Math.max(0, Math.floor(player.y * 12));
+            if (currentMeters > score) {
+                score = currentMeters;
+                if (score >= nextRivalMilestone) {
+                    triggerRivalTaunt('milestone');
+                    nextRivalMilestone += score < 5000 ? 1000 : 2500;
+                }
+            }
+
+            let targetBiome = 0;
+            for (let b = BIOMES.length - 1; b >= 0; b--) {
+                if (score >= BIOMES[b].minScore) {
+                    targetBiome = b;
+                    break;
+                }
+            }
+
+            if (targetBiome !== currentBiomeIndex) {
+                currentBiomeIndex = targetBiome;
+                const bData = BIOMES[currentBiomeIndex];
+                scene.background.setHex(bData.bg);
+                scene.fog.color.setHex(bData.fog);
+                if (bgParticles) bgParticles.material.color.setHex(bData.accent);
+                envProps.forEach(ep => {
+                    ep.mesh.material.color.setHex(bData.accent);
+                    ep.mesh.material.emissive.setHex(bData.platMain);
+                });
+                const zb = document.getElementById('zone-banner');
+                document.getElementById('zone-banner-title').textContent = bData.name;
+                zb.classList.remove('opacity-0');
+                setTimeout(() => zb.classList.add('opacity-0'), 2400);
+            }
+
+            const nextBiomeObj = BIOMES[currentBiomeIndex + 1];
+            if (nextBiomeObj && score >= nextBiomeObj.minScore - 350) {
+                spawnBiomePortal(nextBiomeObj.minScore / 12, currentBiomeIndex + 1);
+                spawnMiniBoss(nextBiomeObj.minScore / 12 + 2.2, currentBiomeIndex + 1);
+            }
+
+            // 50.000 m Gökyüzü Tapınağı Final Ödülü
+            if (!templeCompleted && score >= TEMPLE_FINISH_SCORE) {
+                templeCompleted = true;
+                totalFliesBank += TEMPLE_REWARD_FLIES;
+                localStorage.setItem('frog3d_wallet', totalFliesBank.toString());
+                document.getElementById('wallet-menu').textContent = totalFliesBank.toLocaleString('tr-TR');
+                gameState = 'PAUSED';
+                document.getElementById('victory-screen').classList.remove('hidden');
+                playSound('rocket');
+            }
+
+            while (highestPlatformY < maxCamY + 24) {
+                highestPlatformY += 2.35;
+                spawnPlatform(highestPlatformY, false);
+            }
+
+            // Kamera Takibi (Sadece Yukarı Tırmanır)
+            if (player.y + 1.4 > maxCamY) {
+                maxCamY = player.y + 1.4;
+            }
+
+            let shakeX = 0, shakeY = 0;
+            if (screenShakeTimer > 0) {
+                screenShakeTimer -= dt;
+                shakeX = (Math.random() - 0.5) * screenShakeIntensity;
+                shakeY = (Math.random() - 0.5) * screenShakeIntensity;
+            }
+
+            if (cameraMode === 0) {
+                camera.position.set(player.x * 0.25 + shakeX, maxCamY + shakeY, 11.2);
+                camera.lookAt(player.x * 0.15, maxCamY + 0.4, 0);
+            } else if (cameraMode === 1) {
+                camera.position.set(shakeX, maxCamY + shakeY, 12.2);
+                camera.lookAt(0, maxCamY, 0);
+            } else if (cameraMode === 2) {
+                camera.position.set(shakeX, maxCamY + 6.5 + shakeY, 9.5);
+                camera.lookAt(0, maxCamY - 0.5, 0);
+            } else if (cameraMode === 3) {
+                camera.position.set(player.x * 0.5 + shakeX, player.y + 0.8 + shakeY, 7.6);
+                camera.lookAt(player.x, player.y + 1.5, 0);
+            } else {
+                camera.position.set(4.2 + shakeX, maxCamY + 1.2 + shakeY, 10.2);
+                camera.lookAt(0, maxCamY + 0.3, 0);
+            }
+
+            // Arka Plan Dekorları
+            if (bgParticles) bgParticles.position.y = maxCamY * 0.65;
+            envProps.forEach(ep => {
+                ep.mesh.rotation.y += ep.rotSpd * dt;
+                if (ep.mesh.position.y < maxCamY - 18) {
+                    ep.mesh.position.y += 65;
+                }
+            });
+
+            // Boşluğa Düşme Kontrolü & Kurtarma Balonu
+            if (player.y < maxCamY - 9.8) {
+                if (bubbleRescueActive) {
+                    bubbleRescueActive = false;
+                    const rescueY = maxCamY + 1.2;
+                    spawnPlatform(rescueY - 1.0, true);
+                    player.x = 0;
+                    player.y = rescueY;
+                    player.vy = getEffectiveJumpVelocity() * 1.25;
+                    playSound('spring');
+                    spawnBurst(0, rescueY, 0x2dd4bf, 18);
+                    showActionToast("🫧 Kurtarma Balonu seni boşluktan kurtardı!");
+                } else {
+                    triggerGameOver("Bataklığın derinliklerine yuvarlandın.");
+                    return;
+                }
+            }
+
+            updateHUD();
+            renderer.render(scene, camera);
+        }
+
+        // --- MARKET, ÇARKIFELEK, HİKAYE VE GÖREV ARAYÜZLERİ ---
+        let currentMarketFilter = 'ALL';
+
+        function renderMarket() {
+            const grid = document.getElementById('market-grid');
+            document.getElementById('market-wallet').textContent = totalFliesBank.toLocaleString('tr-TR');
+            document.getElementById('unlocked-count').textContent = unlockedChars.length;
+            grid.innerHTML = '';
+
+            if (currentMarketFilter === 'UPGRADES') {
+                UPGRADE_DEFS.forEach(upg => {
+                    const lvl = frogUpgrades[upg.id] || 0;
+                    const isMax = lvl >= upg.maxLevel;
+                    const price = upg.basePrice + lvl * upg.stepPrice;
+                    const canAfford = !isMax && totalFliesBank >= price;
+
+                    const card = document.createElement('div');
+                    card.className = `rounded-2xl p-3.5 border flex flex-col justify-between transition-all ${
+                        isMax ? 'bg-emerald-950/50 border-emerald-400/50'
+                        : canAfford ? 'bg-amber-950/35 border-amber-400 shadow-lg shadow-amber-500/20'
+                        : 'bg-slate-900/60 border-slate-700/60 opacity-75'
+                    }`;
+                    card.innerHTML = `
+                        <div>
+                            <div class="flex justify-between items-center mb-1.5">
+                                <span class="text-2xl">${upg.emoji}</span>
+                                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-lg bg-white/10 text-slate-200">Sv. ${lvl}/${upg.maxLevel}</span>
+                            </div>
+                            <div class="font-bold text-xs sm:text-sm text-white">${upg.name}</div>
+                            <p class="text-[11px] text-slate-300 mt-1 leading-snug">${upg.desc}</p>
+                        </div>
+                        <button class="mt-3 w-full py-2 rounded-xl font-extrabold text-xs btn-bounce cursor-pointer ${
+                            isMax ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 cursor-default'
+                            : canAfford ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 shadow-md'
+                            : 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                        }">${isMax ? '✓ MAKSİMUM' : `🐝 ${price.toLocaleString('tr-TR')}`}</button>
+                    `;
+                    const btn = card.querySelector('button');
+                    if (canAfford) {
+                        btn.addEventListener('click', () => {
+                            totalFliesBank -= price;
+                            frogUpgrades[upg.id] = lvl + 1;
+                            localStorage.setItem('frog3d_wallet', totalFliesBank.toString());
+                            localStorage.setItem('frog3d_upgrades', JSON.stringify(frogUpgrades));
+                            document.getElementById('wallet-menu').textContent = totalFliesBank;
+                            playSound('fly');
+                            renderMarket();
+                        });
+                    }
+                    grid.appendChild(card);
+                });
+                return;
+            }
+
+            if (currentMarketFilter === 'TRAILS') {
+                TRAIL_DEFS.forEach(tr => {
+                    const owned = unlockedTrails.includes(tr.id);
+                    const selected = selectedTrailId === tr.id;
+                    const canAfford = !owned && totalFliesBank >= tr.price;
+
+                    const card = document.createElement('div');
+                    card.className = `rounded-2xl p-3.5 border flex flex-col justify-between transition-all ${
+                        selected ? 'bg-cyan-950/60 border-cyan-400 shadow-lg shadow-cyan-500/20'
+                        : owned ? 'bg-slate-900/80 border-white/15'
+                        : canAfford ? 'bg-amber-950/35 border-amber-400 shadow-lg'
+                        : 'bg-slate-900/50 border-slate-700/60 opacity-70'
+                    }`;
+                    card.innerHTML = `
+                        <div>
+                            <div class="text-2xl mb-1.5">${tr.emoji}</div>
+                            <div class="font-bold text-xs sm:text-sm text-white">${tr.name}</div>
+                            <p class="text-[11px] text-slate-300 mt-1">Zıplarken arkanda özel enerji izi bırakır.</p>
+                        </div>
+                        <button class="mt-3 w-full py-2 rounded-xl font-extrabold text-xs btn-bounce cursor-pointer ${
+                            selected ? 'bg-cyan-400 text-slate-950'
+                            : owned ? 'bg-slate-700 hover:bg-slate-600 text-white'
+                            : canAfford ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 shadow-md'
+                            : 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                        }">${selected ? '✓ Seçili' : owned ? 'Seç' : `🐝 ${tr.price}`}</button>
+                    `;
+                    const btn = card.querySelector('button');
+                    btn.addEventListener('click', () => {
+                        if (owned) {
+                            selectedTrailId = tr.id;
+                            localStorage.setItem('frog3d_selected_trail', selectedTrailId);
+                            playSound('jump');
+                            renderMarket();
+                        } else if (canAfford) {
+                            totalFliesBank -= tr.price;
+                            unlockedTrails.push(tr.id);
+                            selectedTrailId = tr.id;
+                            localStorage.setItem('frog3d_wallet', totalFliesBank.toString());
+                            localStorage.setItem('frog3d_trails', JSON.stringify(unlockedTrails));
+                            localStorage.setItem('frog3d_selected_trail', selectedTrailId);
+                            document.getElementById('wallet-menu').textContent = totalFliesBank.toLocaleString('tr-TR');
+                            playSound('fly');
+                            renderMarket();
+                        }
+                    });
+                    grid.appendChild(card);
+                });
+                return;
+            }
+
+            const list = CHARACTERS.filter(c => {
+                if (currentMarketFilter === 'SPECIAL') return c.crown;
+                if (currentMarketFilter === 'OWNED') return unlockedChars.includes(c.id);
+                return true;
+            });
+
+            list.forEach(c => {
+                const owned = unlockedChars.includes(c.id);
+                const selected = selectedCharId === c.id;
+                const canAfford = !owned && totalFliesBank >= c.price;
+                const hexStr = `#${c.bodyColor.toString(16).padStart(6, '0')}`;
+
+                const card = document.createElement('div');
+                card.className = `rounded-2xl p-3 border flex flex-col justify-between transition-all ${
+                    selected ? 'bg-emerald-950/60 border-emerald-400 shadow-lg shadow-emerald-500/20'
+                    : owned ? 'bg-slate-900/80 border-white/15'
+                    : canAfford ? 'bg-amber-950/35 border-amber-400 shadow-lg shadow-amber-500/25'
+                    : 'bg-slate-900/50 border-slate-700/60 opacity-70'
+                }`;
+
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="w-8 h-8 rounded-xl flex items-center justify-center text-lg shadow-inner" style="background:${hexStr}">🐸</span>
+                            ${c.crown ? '<span class="text-xs">👑</span>' : `<span class="text-[10px] text-slate-400">#${c.index}</span>`}
+                        </div>
+                        <div class="font-bold text-xs text-white leading-tight">${c.name}</div>
+                        <div class="text-[10px] text-emerald-300 mt-1 font-medium">${c.trait.label}</div>
+                    </div>
+                    <button class="mt-2.5 w-full py-1.5 rounded-xl font-extrabold text-[11px] btn-bounce cursor-pointer ${
+                        selected ? 'bg-emerald-500 text-slate-950'
+                        : owned ? 'bg-slate-700 hover:bg-slate-600 text-white'
+                        : canAfford ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 shadow-md'
+                        : 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                    }">${selected ? '✓ Seçili' : owned ? 'Seç' : `🐝 ${c.price.toLocaleString('tr-TR')}`}</button>
+                `;
+
+                const btn = card.querySelector('button');
+                btn.addEventListener('click', () => {
+                    if (owned) {
+                        selectedCharId = c.id;
+                        localStorage.setItem('frog3d_selected', selectedCharId);
+                        buildCharacterModel(selectedCharId);
+                        playSound('jump');
+                        renderMarket();
+                    } else if (canAfford) {
+                        totalFliesBank -= c.price;
+                        unlockedChars.push(c.id);
+                        selectedCharId = c.id;
+                        localStorage.setItem('frog3d_wallet', totalFliesBank.toString());
+                        localStorage.setItem('frog3d_unlocked', JSON.stringify(unlockedChars));
+                        localStorage.setItem('frog3d_selected', selectedCharId);
+                        document.getElementById('wallet-menu').textContent = totalFliesBank;
+                        buildCharacterModel(selectedCharId);
+                        checkBadges();
+                        playSound('fly');
+                        renderMarket();
+                    }
+                });
+
+                grid.appendChild(card);
+            });
+        }
+
+        // Günün Kurbağa Esprisi
+        const DAILY_JOKES = [
+            "Kurbağa neden telefonunu hiç sessize almaz? Çünkü her an 'vırak' mesajı bekliyor!",
+            "Nilüfer yaprağının üstündeki kurbağa bulutlara ne demiş? 'Biraz bekleyin, asansörsüz geliyorum!'",
+            "Sinekler kurbağalardan neden korkar? Çünkü dilleri Wi-Fi'dan bile hızlı çekiyor!"
+        ];
+        document.getElementById('daily-joke-date').textContent = todayStr;
+        document.getElementById('daily-joke-text').textContent = DAILY_JOKES[new Date().getDate() % DAILY_JOKES.length];
+        document.getElementById('best-score-menu').textContent = `${bestScore} m`;
+        document.getElementById('wallet-menu').textContent = totalFliesBank.toLocaleString('tr-TR');
+        updateTimeModeButtonUI();
+
+        // 10 Sayfalık Hikaye Kitabı
+        const STORY_PAGES = [
+            { title: "1. Bölüm: Sisli Sazlıkların Çağrısı", emoji: "🐸", sub: "🌿 ✨ 🪷", text: "Yüzyıllar boyunca Sisli Sazlıklar'a huzur veren Altın Nilüfer Tohumu, gökyüzündeki Bulut Tapınağı'na kaçırıldı. Küçük Ağaç Kurbağası ilk sıçrayışını yapmaya karar verdi!" },
+            { title: "2. Bölüm: Altın Sineklerin Sırrı", emoji: "🐝", sub: "✨ 🍯 💫", text: "Bataklığın bilge ateşböcekleri, altın sineklerin kurbağaya gökyüzü enerjisi verdiğini fısıldadı." },
+            { title: "3. Bölüm: Trambolin Mantarları", emoji: "🍄", sub: "🚀 ⬆️ 🌟", text: "Kızıl şapkalı dev mantarlar, üzerine basan cesur gezginleri bulutların ötesine fırlatıyordu." },
+            { title: "4. Bölüm: Zırhlı Böcek Muhafızlar", emoji: "🐞", sub: "🛡️ ⚔️ 💥", text: "Karanlık gölgelerin gönderdiği zırhlı böcekler yolları tutmuştu; ancak üstlerinden zıplayan bir kurbağa onları kolayca alt edebilirdi!" },
+            { title: "5. Bölüm: Neon Bölge'nin Işıkları", emoji: "🔮", sub: "💠 ⚡ 🌌", text: "10.000 metreyi aşan kurbağa, parlayan siber kristallerle dolu Neon Bölge'ye adım attı." },
+            { title: "6. Bölüm: Magma Kaplıcaları", emoji: "🌋", sub: "🔥 ☄️ 🧡", text: "20.000 metrede kızgın lavların arasından yükselen mini volkanlar kurbağayı daha da yükseğe taşıdı." },
+            { title: "7. Bölüm: Kristal Fırtına Vadisi", emoji: "⚡", sub: "💜 🌪️ 💎", text: "30.000 metrede hızla kayan mor kristal platformlar kurbağanın çevikliğini sınadı." },
+            { title: "8. Bölüm: Dil Kancası Ustalığı", emoji: "👅", sub: "🎯 🪝 ✨", text: "Uzak platformlara yetişmek için kurbağa kadim Dil Kancası tekniğinde ustalaştı." },
+            { title: "9. Bölüm: Gökyüzü Tapınağı", emoji: "☁️", sub: "🪽 🏛️ 👑", text: "40.000 metrede altın kanatlı beyaz platformlar süzülüyordu; Altın Nilüfer artık çok yakındı!" },
+            { title: "10. Bölüm: Efsanevi Zafer", emoji: "🏆", sub: "👑 🐝 🎉", text: "50.000 metreye ulaşan kahraman kurbağa Altın Nilüfer'i kurtardı ve 1.000.000.000 Altın Sinek ödülünün sahibi oldu!" }
+        ];
+        let storyIndex = 0;
+
+        function renderStoryPage() {
+            const p = STORY_PAGES[storyIndex];
+            document.getElementById('story-page-num').textContent = storyIndex + 1;
+            document.getElementById('story-emoji-main').textContent = p.emoji;
+            document.getElementById('story-emoji-sub').textContent = p.sub;
+            document.getElementById('story-title').textContent = p.title;
+            document.getElementById('story-text').textContent = p.text;
+
+            const dots = document.getElementById('story-dots');
+            dots.innerHTML = '';
+            STORY_PAGES.forEach((_, i) => {
+                const d = document.createElement('span');
+                d.className = `h-2 rounded-full transition-all ${i === storyIndex ? 'w-6 bg-cyan-400' : 'w-2 bg-slate-600'}`;
+                dots.appendChild(d);
+            });
+        }
+
+        // Günlük Şans Çarkı
+        const WHEEL_PRIZES = [
+            { label: '+50 🐝', flies: 50, color: '#10b981' },
+            { label: '+150 🐝', flies: 150, color: '#f59e0b' },
+            { label: '+25 🐝', flies: 25, color: '#3b82f6' },
+            { label: '+300 🐝', flies: 300, color: '#ec4899' },
+            { label: '+75 🐝', flies: 75, color: '#8b5cf6' },
+            { label: '+500 🐝', flies: 500, color: '#eab308' }
+        ];
+        let wheelAngle = 0;
+        let wheelSpinning = false;
+
+        function drawWheel() {
+            const wc = document.getElementById('wheel-canvas');
+            const ctx = wc.getContext('2d');
+            const cx = 128, cy = 128, r = 124;
+            const slice = (Math.PI * 2) / WHEEL_PRIZES.length;
+            ctx.clearRect(0, 0, 256, 256);
+
+            WHEEL_PRIZES.forEach((p, i) => {
+                const start = wheelAngle + i * slice;
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.arc(cx, cy, r, start, start + slice);
+                ctx.fillStyle = p.color;
+                ctx.fill();
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(start + slice / 2);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 14px Fredoka, sans-serif';
+                ctx.textAlign = 'right';
+                ctx.fillText(p.label, r - 16, 5);
+                ctx.restore();
+            });
+        }
+        drawWheel();
+
+        // Günlük Görev & Rozetler Render
+        function renderQuestsAndBadges() {
+            document.getElementById('stat-games-played').textContent = totalGamesPlayed.toLocaleString('tr-TR');
+            document.getElementById('stat-bugs-crushed').textContent = bugsCrushedTotal.toLocaleString('tr-TR');
+            document.getElementById('stat-total-meters').textContent = `${totalMetersClimbed.toLocaleString('tr-TR')} m`;
+
+            const listEl = document.getElementById('daily-quests-list');
+            listEl.innerHTML = '';
+
+            questState.items.forEach((q, idx) => {
+                const pct = Math.min(100, (q.progress / q.target) * 100);
+                const canClaim = q.progress >= q.target && !q.claimed;
+
+                const row = document.createElement('div');
+                row.className = `rounded-2xl p-3 border ${
+                    q.claimed ? 'bg-emerald-950/35 border-emerald-500/30 opacity-75'
+                    : canClaim ? 'bg-amber-950/45 border-amber-400 shadow-md'
+                    : 'bg-slate-900/75 border-white/10'
+                }`;
+                row.innerHTML = `
+                    <div class="flex justify-between items-center text-xs font-bold">
+                        <span class="text-white">${idx + 1}. ${q.desc}</span>
+                        <span class="text-amber-300">+${q.reward} 🐝</span>
+                    </div>
+                    <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-2">
+                        <div class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-300" style="width:${pct}%"></div>
+                    </div>
+                    <div class="flex justify-between items-center mt-1.5">
+                        <span class="text-[11px] text-slate-400">${q.progress.toLocaleString('tr-TR')} / ${q.target.toLocaleString('tr-TR')}</span>
+                        <button class="px-2.5 py-1 rounded-lg font-extrabold text-[11px] btn-bounce cursor-pointer ${
+                            q.claimed ? 'bg-emerald-500/20 text-emerald-300 cursor-default'
+                            : canClaim ? 'bg-emerald-500 text-slate-950'
+                            : 'hidden'
+                        }">${q.claimed ? '✓ Alındı' : 'Ödülü Al'}</button>
+                    </div>
+                `;
+                const btn = row.querySelector('button');
+                if (canClaim) {
+                    btn.addEventListener('click', () => {
+                        q.claimed = true;
+                        totalFliesBank += q.reward;
+                        localStorage.setItem('frog3d_quests10', JSON.stringify(questState));
+                        localStorage.setItem('frog3d_wallet', totalFliesBank.toString());
+                        document.getElementById('wallet-menu').textContent = totalFliesBank.toLocaleString('tr-TR');
+                        updateTimeModeButtonUI();
+                        playSound('fly');
+                        renderQuestsAndBadges();
+                    });
+                }
+                listEl.appendChild(row);
+            });
+
+            const badgesList = [
+                { id: 'climber', icon: '🏔️', title: 'Bulut Tırmanıcısı', desc: '500 m yüksekliğe ulaş' },
+                { id: 'hunter', icon: '🐞', title: 'Böcek Avcısı', desc: '10 zırhlı böcek ez' },
+                { id: 'traveler', icon: '🌀', title: 'Boyut Gezgini', desc: '2. bölgeye geçiş yap' },
+                { id: 'collector', icon: '👑', title: 'Kurbağa Koleksiyoneri', desc: '5 farklı kurbağa aç' }
+            ];
+            const bGrid = document.getElementById('badges-grid');
+            bGrid.innerHTML = '';
+            badgesList.forEach(b => {
+                const ok = !!badgesUnlocked[b.id];
+                const el = document.createElement('div');
+                el.className = `p-2.5 rounded-2xl border ${ok ? 'bg-amber-950/40 border-amber-400/50 text-white' : 'bg-slate-900/60 border-white/10 text-slate-500'}`;
+                el.innerHTML = `<div class="text-lg">${b.icon}</div><div class="font-bold mt-0.5">${b.title}</div><div class="text-[10px]">${b.desc}</div>`;
+                bGrid.appendChild(el);
+            });
+        }
+
+        // --- TÜM BUTON OLAY DİNLİYİCİLERİ ---
+        document.getElementById('start-btn').addEventListener('click', () => startGame('NORMAL'));
+        document.getElementById('time-mode-btn').addEventListener('click', () => startGame('TIME_ATTACK'));
+        document.getElementById('free-emergency-flies-btn').addEventListener('click', () => {
+            if (totalFliesBank > 0) return;
+            initAudio();
+            totalFliesBank += 10;
+            localStorage.setItem('frog3d_wallet', totalFliesBank.toString());
+            document.getElementById('wallet-menu').textContent = totalFliesBank.toLocaleString('tr-TR');
+            updateTimeModeButtonUI();
+            playSound('fly');
+            showActionToast('🎁 Ücretsiz +10 🐝 cüzdanına eklendi!');
+        });
+        document.getElementById('restart-btn').addEventListener('click', () => {
+            if (gameMode === 'TIME_ATTACK' && totalFliesBank < 5) {
+                showActionToast('🔒 Süreli mod için 5 🐝 kalmadı, Normal Mod başlatıldı!');
+                startGame('NORMAL');
+            } else {
+                startGame(gameMode);
+            }
+        });
+
+        function returnToMainMenu() {
+            clearWorldEntities();
+            gameState = 'MENU';
+            document.getElementById('hud').classList.add('hidden');
+            document.getElementById('pause-screen').classList.add('hidden');
+            document.getElementById('gameover-screen').classList.add('hidden');
+            document.getElementById('victory-screen').classList.add('hidden');
+            document.getElementById('start-screen').classList.remove('hidden');
+            document.getElementById('wallet-menu').textContent = totalFliesBank.toLocaleString('tr-TR');
+            document.getElementById('best-score-menu').textContent = `${bestScore} m`;
+            updateTimeModeButtonUI();
+        }
+
+        document.getElementById('revive-btn').addEventListener('click', continueWithFlies);
+        document.getElementById('pause-btn').addEventListener('click', togglePause);
+        document.getElementById('resume-btn').addEventListener('click', togglePause);
+        document.getElementById('pause-restart-btn').addEventListener('click', () => startGame(gameMode));
+        document.getElementById('pause-home-btn').addEventListener('click', returnToMainMenu);
+        document.getElementById('gameover-home-btn').addEventListener('click', returnToMainMenu);
+        document.getElementById('victory-home-btn').addEventListener('click', returnToMainMenu);
+        document.getElementById('victory-continue-btn').addEventListener('click', () => {
+            document.getElementById('victory-screen').classList.add('hidden');
+            gameState = 'PLAYING';
+            lastTime = performance.now();
+        });
+        document.getElementById('camera-toggle-btn').addEventListener('click', cycleCameraMode);
+
+        // Market Butonları
+        document.getElementById('open-market-btn').addEventListener('click', () => {
+            renderMarket();
+            document.getElementById('market-screen').classList.remove('hidden');
+        });
+        document.getElementById('close-market-btn').addEventListener('click', () => {
+            document.getElementById('market-screen').classList.add('hidden');
+            updateTimeModeButtonUI();
+        });
+        document.querySelectorAll('.market-filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                currentMarketFilter = btn.dataset.filter;
+                document.querySelectorAll('.market-filter-btn').forEach(b => {
+                    b.className = 'market-filter-btn px-3.5 py-1.5 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer';
+                });
+                btn.className = 'market-filter-btn px-3.5 py-1.5 rounded-xl bg-emerald-500 text-slate-950 cursor-pointer';
+                renderMarket();
+            });
+        });
+
+        // 10 Sayfalık Hikaye Kitabı Butonları
+        document.getElementById('open-story-btn').addEventListener('click', () => {
+            storyIndex = 0;
+            renderStoryPage();
+            document.getElementById('story-screen').classList.remove('hidden');
+        });
+        document.getElementById('close-story-btn').addEventListener('click', () => {
+            document.getElementById('story-screen').classList.add('hidden');
+        });
+        document.getElementById('story-prev-btn').addEventListener('click', () => {
+            storyIndex = (storyIndex - 1 + STORY_PAGES.length) % STORY_PAGES.length;
+            renderStoryPage();
+        });
+        document.getElementById('story-next-btn').addEventListener('click', () => {
+            storyIndex = (storyIndex + 1) % STORY_PAGES.length;
+            renderStoryPage();
+        });
+
+        // Günlük Görev & Rozet Butonları
+        document.getElementById('open-quests-btn').addEventListener('click', () => {
+            renderQuestsAndBadges();
+            document.getElementById('quests-screen').classList.remove('hidden');
+        });
+        document.getElementById('close-quests-btn').addEventListener('click', () => {
+            document.getElementById('quests-screen').classList.add('hidden');
+        });
+
+        // Dünya Sıralaması (Liderlik Tablosu) Butonları
+        document.getElementById('open-leaderboard-btn').addEventListener('click', () => {
+            const listEl = document.getElementById('leaderboard-list');
+            const rivalsBoard = [
+                { name: 'Yüce Nilüfer İmparatoru', emoji: '👑', score: 48500 },
+                { name: 'Bulut Şahini', emoji: '🦅', score: 35200 },
+                { name: 'Fırtına Baykuşu', emoji: '🦉', score: 24800 },
+                { name: 'Gölge Bukalemun', emoji: '🦎', score: 15400 },
+                { name: 'Kıskaç Kral Yengeç', emoji: '🦀', score: 7500 },
+                { name: 'Obsidyen Kaplumbağa', emoji: '🐢', score: 2500 },
+                { name: `Sen (${getActiveCharacter().name})`, emoji: '🐸', score: bestScore, isPlayer: true }
+            ].sort((a, b) => b.score - a.score);
+
+            listEl.innerHTML = '';
+            rivalsBoard.forEach((entry, i) => {
+                const row = document.createElement('div');
+                row.className = `flex items-center justify-between p-3 rounded-2xl border ${
+                    entry.isPlayer ? 'bg-emerald-950/60 border-emerald-400 text-white' : 'bg-slate-900/75 border-white/10 text-slate-200'
+                }`;
+                row.innerHTML = `
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-6 text-center font-extrabold text-amber-300">#${i + 1}</span>
+                        <span class="text-xl">${entry.emoji}</span>
+                        <span class="text-xs sm:text-sm font-bold">${entry.name}</span>
+                    </div>
+                    <span class="text-xs sm:text-sm font-extrabold text-emerald-300">${entry.score.toLocaleString('tr-TR')} m</span>
+                `;
+                listEl.appendChild(row);
+            });
+            document.getElementById('leaderboard-screen').classList.remove('hidden');
+        });
+        document.getElementById('close-leaderboard-btn').addEventListener('click', () => {
+            document.getElementById('leaderboard-screen').classList.add('hidden');
+        });
+
+        // Günlük Çarkıfelek Butonları
+        document.getElementById('open-wheel-btn').addEventListener('click', () => {
+            drawWheel();
+            document.getElementById('wheel-screen').classList.remove('hidden');
+        });
+        document.getElementById('close-wheel-btn').addEventListener('click', () => {
+            document.getElementById('wheel-screen').classList.add('hidden');
+        });
+        document.getElementById('spin-wheel-btn').addEventListener('click', () => {
+            if (wheelSpinning) return;
+            const lastSpin = localStorage.getItem('frog3d_last_spin');
+            if (lastSpin === todayStr) {
+                document.getElementById('wheel-status-text').textContent = "Bugünkü ücretsiz hakkını kullandın, yarın tekrar gel!";
+                return;
+            }
+            initAudio();
+            wheelSpinning = true;
+            const spinSpd = 14 + Math.random() * 6;
+            const startTime = performance.now();
+            const duration = 2600;
+
+            function spinStep(t) {
+                const p = Math.min(1, (t - startTime) / duration);
+                const ease = 1 - Math.pow(1 - p, 3);
+                wheelAngle = ease * spinSpd;
+                drawWheel();
+                if (p < 1) {
+                    requestAnimationFrame(spinStep);
+                } else {
+                    wheelSpinning = false;
+                    localStorage.setItem('frog3d_last_spin', todayStr);
+                    const slice = (Math.PI * 2) / WHEEL_PRIZES.length;
+                    const pointerAngle = (Math.PI * 1.5 - (wheelAngle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+                    const prizeIdx = Math.floor(pointerAngle / slice) % WHEEL_PRIZES.length;
+                    const prize = WHEEL_PRIZES[prizeIdx];
+
+                    totalFliesBank += prize.flies;
+                    localStorage.setItem('frog3d_wallet', totalFliesBank.toString());
+                    document.getElementById('wallet-menu').textContent = totalFliesBank.toLocaleString('tr-TR');
+
+                    const resBox = document.getElementById('wheel-result-box');
+                    resBox.textContent = `🎉 Tebrikler! ${prize.label} kazandın!`;
+                    resBox.classList.remove('hidden');
+                    document.getElementById('wheel-status-text').textContent = "Ödül cüzdanına eklendi!";
+                    playSound('rocket');
+                }
+            }
+            requestAnimationFrame(spinStep);
+        });
+
+        // Pencere Yeniden Boyutlandırma
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Animasyon Döngüsünü Başlat
+        requestAnimationFrame(animate);
+    </script>
+</body>
+</html>
