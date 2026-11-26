@@ -25,33 +25,36 @@
             background-image: 
                 radial-gradient(circle at 20% 20%, rgba(255, 0, 128, 0.15) 0%, transparent 40%),
                 radial-gradient(circle at 80% 80%, rgba(0, 243, 255, 0.15) 0%, transparent 40%);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            min-height: 100vh;
+            display: block;
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
             font-family: 'Rajdhani', sans-serif;
             overflow: hidden;
-            padding: 10px;
+            padding: 0;
+            margin: 0;
             color: #e0f7fa;
         }
 
-        /* Oyun Konteyneri - Siber Kasa Görünümü */
+        /* Çerçevesiz, Orijinal Boyutlu Oyun Alanı */
         #game-wrapper {
-            position: relative;
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
             width: 100%;
             max-width: 440px;
-            height: 75vh;
-            max-height: 720px;
-            min-height: 480px;
-            background-color: #090a16;
-            border-radius: 16px;
-            box-shadow: 
-                0 0 25px rgba(0, 243, 255, 0.35),
-                0 0 50px rgba(255, 0, 128, 0.2),
-                inset 0 0 25px rgba(0, 243, 255, 0.15);
+            height: 100vh;
+            height: 100dvh;
+            max-height: none;
+            min-height: 100%;
+            margin: 0;
+            background-color: transparent;
+            border-radius: 0;
+            box-shadow: none;
             overflow: hidden;
-            border: 2px solid #00f3ff;
+            border: none;
         }
 
         canvas {
@@ -66,13 +69,13 @@
             top: 0;
             left: 0;
             width: 100%;
-            padding: 12px 18px;
+            padding: 14px 20px;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            background: linear-gradient(180deg, rgba(9, 10, 22, 0.92) 0%, rgba(9, 10, 22, 0.6) 100%);
-            border-bottom: 1px solid rgba(0, 243, 255, 0.4);
-            box-shadow: 0 2px 15px rgba(0, 243, 255, 0.2);
+            background: linear-gradient(180deg, rgba(9, 10, 22, 0.88) 0%, rgba(9, 10, 22, 0.35) 100%);
+            border-bottom: 1px solid rgba(0, 243, 255, 0.3);
+            box-shadow: 0 2px 15px rgba(0, 243, 255, 0.15);
             z-index: 10;
             pointer-events: none;
         }
@@ -441,65 +444,67 @@
             text-transform: uppercase;
         }
 
-        .play-btn:hover {
-            transform: scale(1.05);
-            box-shadow: 0 0 25px rgba(0, 243, 255, 0.9);
-        }
-
-        .play-btn:active {
-            transform: scale(0.96);
-        }
-
-        /* Oyun Alanı Dışındaki Neon Kontrol Butonları */
+        /* Tam Ekran Üzerinde Yüzen Kontrol Butonları */
         #controls-bar {
+            position: fixed;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%);
             display: flex;
             justify-content: center;
             gap: 20px;
-            margin-top: 14px;
+            margin-top: 0;
+            padding: 0 16px;
             width: 100%;
-            max-width: 440px;
+            max-width: 520px;
+            z-index: 15;
+            pointer-events: none;
         }
 
         .ctrl-btn {
             flex: 1;
-            max-width: 165px;
+            max-width: 190px;
             padding: 13px 20px;
             font-family: 'Orbitron', sans-serif;
             font-size: 1.1rem;
             font-weight: 700;
             letter-spacing: 1.5px;
             color: #00f3ff;
-            background: linear-gradient(180deg, #11152c 0%, #090b1a 100%);
+            background: rgba(15, 20, 44, 0.78);
+            backdrop-filter: blur(4px);
             border: 2px solid #00f3ff;
             border-radius: 12px;
-            box-shadow: 0 0 12px rgba(0, 243, 255, 0.3);
+            box-shadow: 0 0 12px rgba(0, 243, 255, 0.35);
             cursor: pointer;
             display: flex;
             align-items: center;
             justify-content: center;
             gap: 8px;
-            transition: all 0.1s ease;
+            pointer-events: auto;
+        .play-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 
+                0 0 22px rgba(255, 0, 127, 0.9),
+                inset 0 0 12px rgba(255, 255, 255, 0.5);
         }
 
-        .ctrl-btn:active, .ctrl-btn.active {
-            background: rgba(0, 243, 255, 0.2);
-            box-shadow: 0 0 20px rgba(0, 243, 255, 0.8);
-            transform: translateY(2px);
-            color: #ffffff;
+        .play-btn:active {
+            transform: translateY(1px);
         }
 
         @media (max-height: 620px) {
             #game-wrapper {
-                height: 70vh;
+                height: 100vh;
+                height: 100dvh;
+                min-height: 100%;
             }
             h1 { font-size: 1.9rem; }
-            .ctrl-btn { padding: 10px 15px; }
         }
     </style>
 </head>
 <body>
 
-    <!-- Ana Oyun Çerçevesi -->
+    <!-- Çerçevesiz Oyun Alanı -->
     <div id="game-wrapper">
         <!-- Üst Skor Paneli -->
         <div id="hud">
@@ -590,18 +595,6 @@
         </div>
     </div>
 
-    <!-- Canvas Dışındaki Kontrol Butonları -->
-    <div id="controls-bar">
-        <button id="btn-left" class="ctrl-btn">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
-            SOL
-        </button>
-        <button id="btn-right" class="ctrl-btn">
-            SAĞ
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
-        </button>
-    </div>
-
     <script>
         /**
          * CYBER JUMP 2077
@@ -640,9 +633,6 @@
         const soundBtn = document.getElementById('sound-btn');
         const iconSoundOn = document.getElementById('icon-sound-on');
         const iconSoundOff = document.getElementById('icon-sound-off');
-
-        const btnLeft = document.getElementById('btn-left');
-        const btnRight = document.getElementById('btn-right');
 
         // --- Ses Sistemi (Tone.js - Synthwave / Elektronik Sesler) ---
         let soundEnabled = true;
@@ -1112,8 +1102,9 @@
         // Responsive Canvas Boyutlandırma
         function resizeCanvas() {
             if (!wrapper || !canvas) return;
-            canvas.width = wrapper.clientWidth;
-            canvas.height = wrapper.clientHeight;
+            const rect = wrapper.getBoundingClientRect();
+            canvas.width = Math.max(280, Math.floor(rect.width));
+            canvas.height = Math.max(320, Math.floor(rect.height));
             generateCitySkyline();
             if (gameState !== 'PLAYING') {
                 draw();
@@ -1123,19 +1114,42 @@
 
         // --- Girdi (Klavye & Dokunmatik & Butonlar & Jiroskop) Yönetimi ---
         const keys = { left: false, right: false };
+        const isMobileDevice = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || ('ontouchstart' in window && window.innerWidth <= 900);
         let gyroEnabled = false;
         let gyroTilt = 0; // -1 ile +1 arası normalize eğim değeri
         let gyroCalibratedGamma = null;
+        let gyroGotData = false;
+
+        function getEffectiveHorizontalTilt(e) {
+            let gamma = e.gamma;
+            let beta = e.beta;
+            if (gamma === null || gamma === undefined) return null;
+
+            // Ekran yatay (landscape) moddaysa ekseni çevir
+            const angle = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+            if (Math.abs(angle) === 90 && beta !== null && beta !== undefined) {
+                gamma = angle === 90 ? beta : -beta;
+            }
+            return gamma;
+        }
 
         function handleDeviceOrientation(e) {
-            if (!gyroEnabled || e.gamma === null || e.gamma === undefined) return;
-            // İlk okumayı nötr başlangıç açısı olarak kalibre et
+            if (!gyroEnabled) return;
+            const rawGamma = getEffectiveHorizontalTilt(e);
+            if (rawGamma === null) return;
+
+            gyroGotData = true;
             if (gyroCalibratedGamma === null) {
-                gyroCalibratedGamma = e.gamma;
+                gyroCalibratedGamma = rawGamma;
             }
-            const deltaGamma = e.gamma - gyroCalibratedGamma;
-            const deadzone = 2.5; // Küçük el titremelerini yoksay
-            const maxAngle = 24;  // Tam hız için gereken maksimum eğim açısı
+
+            let deltaGamma = rawGamma - gyroCalibratedGamma;
+            // Açı sarmalanmasını (-180 / +180) düzelt
+            if (deltaGamma > 180) deltaGamma -= 360;
+            if (deltaGamma < -180) deltaGamma += 360;
+
+            const deadzone = 1.2; // Çok küçük el titremelerini yoksay, anında tepki ver
+            const maxAngle = 16;  // Tam hız için gereken eğim açısı (daha hassas)
 
             if (Math.abs(deltaGamma) < deadzone) {
                 gyroTilt = 0;
@@ -1145,13 +1159,48 @@
             }
         }
 
+        // Bazı Android cihazlarda deviceorientation yerine devicemotion (ivmeölçer) veri gönderir
+        function handleDeviceMotion(e) {
+            if (!gyroEnabled || gyroGotData) return;
+            const acc = e.accelerationIncludingGravity;
+            if (!acc || acc.x === null || acc.x === undefined) return;
+
+            // Telefonu sağa eğince acc.x negatife veya pozitife gider (cihaza göre normalize)
+            const angle = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+            let rawX = Math.abs(angle) === 90 ? (acc.y || 0) : -acc.x;
+            if (angle === -90 || angle === 270) rawX = -rawX;
+
+            const deadzone = 0.35;
+            const maxG = 3.2;
+            if (Math.abs(rawX) < deadzone) {
+                gyroTilt = 0;
+            } else {
+                const adjusted = rawX > 0 ? rawX - deadzone : rawX + deadzone;
+                gyroTilt = Math.max(-1, Math.min(1, adjusted / maxG));
+            }
+        }
+
+        function attachSensorListeners() {
+            gyroGotData = false;
+            gyroCalibratedGamma = null;
+            window.addEventListener('deviceorientation', handleDeviceOrientation, true);
+            window.addEventListener('deviceorientationabsolute', handleDeviceOrientation, true);
+            window.addEventListener('devicemotion', handleDeviceMotion, true);
+        }
+
+        function detachSensorListeners() {
+            window.removeEventListener('deviceorientation', handleDeviceOrientation, true);
+            window.removeEventListener('deviceorientationabsolute', handleDeviceOrientation, true);
+            window.removeEventListener('devicemotion', handleDeviceMotion, true);
+        }
+
         async function toggleGyroscope(forceEnable = false) {
             if (gyroEnabled && !forceEnable) {
                 gyroEnabled = false;
                 gyroTilt = 0;
                 gyroCalibratedGamma = null;
-                window.removeEventListener('deviceorientation', handleDeviceOrientation);
-                hudGyroBtn.classList.remove('active');
+                detachSensorListeners();
+                if (hudGyroBtn) hudGyroBtn.classList.remove('active');
                 return;
             }
 
@@ -1163,29 +1212,39 @@
                         return;
                     }
                 }
+                if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+                    try { await DeviceMotionEvent.requestPermission(); } catch (err) {}
+                }
+
                 gyroEnabled = true;
-                gyroCalibratedGamma = null; // Açıldığında mevcut tutuş açısını sıfır noktası yap
-                window.addEventListener('deviceorientation', handleDeviceOrientation);
-                hudGyroBtn.classList.add('active');
+                attachSensorListeners();
+                if (hudGyroBtn) hudGyroBtn.classList.add('active');
                 playSound('buy');
             } catch (err) {
                 console.warn('Jiroskop başlatılamadı:', err);
             }
         }
 
-        hudGyroBtn.addEventListener('click', () => {
-            initAudio();
-            toggleGyroscope();
-        });
+        // Android / izin gerektirmeyen mobil tarayıcılarda sayfa açılır açılmaz jiroskopu hazırla
+        if (isMobileDevice && typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission !== 'function') {
+            gyroEnabled = true;
+            attachSensorListeners();
+            if (hudGyroBtn) hudGyroBtn.classList.add('active');
+        }
+
+        if (hudGyroBtn) {
+            hudGyroBtn.addEventListener('click', () => {
+                initAudio();
+                toggleGyroscope();
+            });
+        }
 
         window.addEventListener('keydown', (e) => {
             if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
                 keys.left = true;
-                btnLeft.classList.add('active');
             }
             if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
                 keys.right = true;
-                btnRight.classList.add('active');
             }
             if ((e.key === ' ' || e.key === 'Enter') && gameState !== 'PLAYING') {
                 initGame();
@@ -1195,35 +1254,11 @@
         window.addEventListener('keyup', (e) => {
             if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
                 keys.left = false;
-                btnLeft.classList.remove('active');
             }
             if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
                 keys.right = false;
-                btnRight.classList.remove('active');
             }
         });
-
-        // Harici Sol / Sağ Butonları
-        function bindButtonEvents(btn, dir) {
-            const press = (e) => {
-                e.preventDefault();
-                keys[dir] = true;
-                btn.classList.add('active');
-            };
-            const release = (e) => {
-                e.preventDefault();
-                keys[dir] = false;
-                btn.classList.remove('active');
-            };
-            btn.addEventListener('mousedown', press);
-            btn.addEventListener('mouseup', release);
-            btn.addEventListener('mouseleave', release);
-            btn.addEventListener('touchstart', press, { passive: false });
-            btn.addEventListener('touchend', release, { passive: false });
-            btn.addEventListener('touchcancel', release, { passive: false });
-        }
-        bindButtonEvents(btnLeft, 'left');
-        bindButtonEvents(btnRight, 'right');
 
         // Canvas üzerine doğrudan dokunarak yönlendirme
         canvas.addEventListener('touchstart', (e) => {
@@ -1322,8 +1357,13 @@
         // --- Oyunu Sıfırla ve Başlat ---
         function initGame() {
             initAudio();
+            // iOS cihazlarda "Sisteme Gir" butonuna dokunulduğunda izin gerektiren jiroskopu otomatik aktive et
+            if (isMobileDevice && !gyroEnabled && typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+                toggleGyroscope(true);
+            }
             if (gyroEnabled) {
                 gyroCalibratedGamma = null; // Her oyun başında tutuş açısını yeniden kalibre et
+                gyroTilt = 0;
             }
             score = 0;
             bgScrollY = 0;
@@ -1441,7 +1481,8 @@
             if (gameState !== 'PLAYING') return;
 
             const skinPerk = getEquippedSkin().perk || { type: 'none', value: 0 };
-            const speedMult = (activeEffects.hyperSpeed ? 1.3 : 1) * (skinPerk.type === 'speed' ? (1 + skinPerk.value) : 1);
+            const mobileBoost = isMobileDevice ? 1.55 : 1.0; // Mobilde çok daha hızlı ve seri manevra
+            const speedMult = (activeEffects.hyperSpeed ? 1.3 : 1) * (skinPerk.type === 'speed' ? (1 + skinPerk.value) : 1) * mobileBoost;
             const accel = MOVE_ACCEL * (activeEffects.zeroFriction ? 1.35 : 1) * speedMult;
             const maxSpeed = MAX_VX * speedMult;
             const frictionVal = activeEffects.zeroFriction ? 0.88 : FRICTION;
@@ -1456,11 +1497,14 @@
                 player.facing = 1;
             }
             if (!keys.left && !keys.right && gyroEnabled && Math.abs(gyroTilt) > 0.01) {
-                player.vx += accel * gyroTilt * 1.35;
+                // Doğrudan hedef hıza yaklaşarak gecikmesiz ve seri eğim kontrolü sağla
+                const targetVx = gyroTilt * maxSpeed * 1.15;
+                player.vx += (targetVx - player.vx) * 0.35;
                 player.facing = gyroTilt < 0 ? -1 : 1;
+            } else {
+                player.vx *= frictionVal;
             }
 
-            player.vx *= frictionVal;
             if (player.vx > maxSpeed) player.vx = maxSpeed;
             if (player.vx < -maxSpeed) player.vx = -maxSpeed;
             player.x += player.vx;
