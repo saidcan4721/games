@@ -21,10 +21,10 @@
             width: 100%;
             height: 100%;
             height: 100dvh;
-            background-color: #05050a;
+            background-color: #f1f5f9;
             background-image: 
-                radial-gradient(circle at 50% 0%, rgba(255, 0, 127, 0.14), transparent 60%),
-                radial-gradient(circle at 50% 100%, rgba(0, 243, 255, 0.14), transparent 60%);
+                radial-gradient(circle at 50% 0%, rgba(2, 132, 199, 0.12), transparent 60%),
+                radial-gradient(circle at 50% 100%, rgba(225, 29, 72, 0.10), transparent 60%);
             font-family: 'Rajdhani', sans-serif;
             display: flex;
             flex-direction: column;
@@ -32,7 +32,7 @@
             justify-content: flex-end;
             overflow: hidden;
             touch-action: none;
-            color: #e0f7fa;
+            color: #0f172a;
         }
 
         #game-wrapper {
@@ -41,7 +41,7 @@
             max-width: 440px;
             height: 100vh;
             height: 100dvh;
-            background: #090a14;
+            background: #ffffff;
             overflow: hidden;
         }
 
@@ -63,7 +63,7 @@
             justify-content: space-between;
             align-items: center;
             z-index: 10;
-            background: linear-gradient(180deg, rgba(5, 6, 15, 0.94) 0%, rgba(5, 6, 15, 0) 100%);
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 255, 255, 0) 100%);
         }
 
         .score-box {
@@ -80,23 +80,23 @@
             letter-spacing: 0.5px;
             padding: 4px 8px;
             border-radius: 6px;
-            background: rgba(10, 14, 28, 0.85);
-            border: 1px solid rgba(0, 243, 255, 0.35);
-            color: #00f3ff;
-            text-shadow: 0 0 8px rgba(0, 243, 255, 0.6);
+            background: rgba(255, 255, 255, 0.92);
+            border: 1px solid rgba(2, 132, 199, 0.35);
+            color: #0284c7;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
             white-space: nowrap;
         }
 
         .hud-badge.best {
-            border-color: rgba(255, 0, 127, 0.4);
-            color: #ff2a85;
-            text-shadow: 0 0 8px rgba(255, 0, 127, 0.6);
+            border-color: rgba(225, 29, 72, 0.4);
+            color: #e11d48;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
         }
 
         .hud-badge.coins {
-            border-color: rgba(252, 238, 10, 0.5);
-            color: #fcee0a;
-            text-shadow: 0 0 8px rgba(252, 238, 10, 0.6);
+            border-color: rgba(217, 119, 6, 0.45);
+            color: #d97706;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
         }
 
         .hud-actions {
@@ -107,16 +107,16 @@
 
         .hud-btn {
             pointer-events: auto;
-            background: rgba(12, 16, 32, 0.9);
-            border: 1px solid rgba(252, 238, 10, 0.6);
+            background: rgba(255, 255, 255, 0.95);
+            border: 1px solid rgba(217, 119, 6, 0.55);
             border-radius: 8px;
             padding: 5px 9px;
             font-family: 'Orbitron', sans-serif;
             font-size: 0.7rem;
             font-weight: 700;
-            color: #fcee0a;
+            color: #d97706;
             cursor: pointer;
-            box-shadow: 0 0 10px rgba(252, 238, 10, 0.25);
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
             transition: transform 0.1s;
         }
 
@@ -125,26 +125,28 @@
         }
 
         .hud-btn.gyro-off {
-            border-color: rgba(148, 163, 184, 0.45);
-            color: #94a3b8;
+            border-color: rgba(100, 116, 139, 0.4);
+            color: #64748b;
             box-shadow: none;
         }
 
         .hud-btn.gyro-on {
-            border-color: rgba(0, 243, 255, 0.8);
-            color: #00f3ff;
-            box-shadow: 0 0 12px rgba(0, 243, 255, 0.45);
+            border-color: rgba(2, 132, 199, 0.75);
+            color: #0284c7;
+            background: #e0f2fe;
+            box-shadow: 0 2px 8px rgba(2, 132, 199, 0.25);
         }
 
         #sound-btn {
             pointer-events: auto;
-            background: rgba(10, 14, 28, 0.85);
-            border: 1px solid rgba(0, 243, 255, 0.4);
+            background: rgba(255, 255, 255, 0.95);
+            border: 1px solid rgba(2, 132, 199, 0.35);
             border-radius: 8px;
             padding: 4px 8px;
             font-size: 0.95rem;
             cursor: pointer;
-            color: #00f3ff;
+            color: #0284c7;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
             transition: transform 0.1s;
         }
 
@@ -156,8 +158,8 @@
         .overlay {
             position: absolute;
             inset: 0;
-            background: rgba(7, 8, 18, 0.88);
-            backdrop-filter: blur(6px);
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(8px);
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -177,19 +179,18 @@
             font-size: 2.3rem;
             font-weight: 900;
             margin: 0 0 22px 0;
-            color: #00f3ff;
+            color: #0284c7;
             text-transform: uppercase;
             letter-spacing: 2px;
             text-shadow: 
-                2px 0 #ff007f,
-                -2px 0 #00f3ff,
-                0 0 18px rgba(0, 243, 255, 0.8);
+                2px 0 rgba(225, 29, 72, 0.35),
+                -2px 0 rgba(2, 132, 199, 0.35);
             line-height: 1.1;
         }
 
         .cyber-title span {
-            color: #ff007f;
-            text-shadow: 0 0 15px rgba(255, 0, 127, 0.9);
+            color: #e11d48;
+            text-shadow: 0 4px 14px rgba(225, 29, 72, 0.25);
         }
 
         .btn-row {
@@ -206,13 +207,13 @@
             font-weight: 700;
             letter-spacing: 1px;
             text-transform: uppercase;
-            color: #060710;
-            background: linear-gradient(90deg, #00f3ff, #00b8ff);
+            color: #ffffff;
+            background: linear-gradient(90deg, #0284c7, #0ea5e9);
             border: none;
             border-radius: 10px;
             padding: 13px 26px;
             cursor: pointer;
-            box-shadow: 0 0 18px rgba(0, 243, 255, 0.65);
+            box-shadow: 0 6px 18px rgba(2, 132, 199, 0.35);
             transition: transform 0.12s, box-shadow 0.12s;
         }
 
@@ -221,25 +222,25 @@
         }
 
         .cyber-btn.pink {
-            background: linear-gradient(90deg, #ff007f, #ff2a85);
+            background: linear-gradient(90deg, #e11d48, #f43f5e);
             color: #fff;
-            box-shadow: 0 0 18px rgba(255, 0, 127, 0.65);
+            box-shadow: 0 6px 18px rgba(225, 29, 72, 0.35);
         }
 
         .cyber-btn.gold {
-            background: linear-gradient(90deg, #fcee0a, #ffae00);
-            color: #090a14;
-            box-shadow: 0 0 18px rgba(252, 238, 10, 0.6);
+            background: linear-gradient(90deg, #f59e0b, #fbbf24);
+            color: #0f172a;
+            box-shadow: 0 6px 18px rgba(245, 158, 11, 0.35);
         }
 
         .final-stats {
-            background: rgba(14, 18, 36, 0.9);
-            border: 1px solid rgba(255, 0, 127, 0.45);
+            background: #f8fafc;
+            border: 1px solid rgba(225, 29, 72, 0.3);
             border-radius: 14px;
             padding: 14px 24px;
             margin-bottom: 18px;
             width: 85%;
-            box-shadow: 0 0 20px rgba(255, 0, 127, 0.2);
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
         }
 
         .final-stats p {
@@ -247,7 +248,7 @@
             font-family: 'Orbitron', sans-serif;
             font-size: 0.92rem;
             font-weight: 700;
-            color: #e0f7fa;
+            color: #0f172a;
         }
 
         /* Siber Market Paneli */
@@ -255,6 +256,7 @@
             justify-content: flex-start;
             padding-top: 52px;
             padding-bottom: 14px;
+            background: rgba(248, 250, 252, 0.96);
         }
 
         .market-header {
@@ -263,7 +265,7 @@
             justify-content: space-between;
             align-items: center;
             margin-bottom: 8px;
-            border-bottom: 1px solid rgba(0, 243, 255, 0.3);
+            border-bottom: 1px solid rgba(15, 23, 42, 0.12);
             padding-bottom: 6px;
         }
 
@@ -271,8 +273,7 @@
             font-family: 'Orbitron', sans-serif;
             font-size: 1.15rem;
             margin: 0;
-            color: #fcee0a;
-            text-shadow: 0 0 10px rgba(252, 238, 10, 0.6);
+            color: #d97706;
         }
 
         .market-tabs {
@@ -289,18 +290,18 @@
             font-weight: 700;
             padding: 7px 6px;
             border-radius: 8px;
-            border: 1px solid rgba(0, 243, 255, 0.3);
-            background: rgba(12, 16, 34, 0.85);
-            color: #94a3b8;
+            border: 1px solid rgba(2, 132, 199, 0.25);
+            background: #ffffff;
+            color: #64748b;
             cursor: pointer;
             transition: all 0.15s;
         }
 
         .tab-btn.active {
-            border-color: #00f3ff;
-            color: #060710;
-            background: linear-gradient(90deg, #00f3ff, #00b8ff);
-            box-shadow: 0 0 12px rgba(0, 243, 255, 0.5);
+            border-color: #0284c7;
+            color: #ffffff;
+            background: linear-gradient(90deg, #0284c7, #0ea5e9);
+            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
         }
 
         .market-search {
@@ -308,16 +309,16 @@
             margin-bottom: 8px;
             padding: 7px 10px;
             border-radius: 8px;
-            border: 1px solid rgba(0, 243, 255, 0.35);
-            background: rgba(10, 14, 28, 0.9);
-            color: #e0f7fa;
+            border: 1px solid rgba(15, 23, 42, 0.18);
+            background: #ffffff;
+            color: #0f172a;
             font-family: 'Rajdhani', sans-serif;
             font-size: 0.9rem;
             outline: none;
         }
 
         .market-search:focus {
-            border-color: #fcee0a;
+            border-color: #0284c7;
         }
 
         .market-scroll {
@@ -334,7 +335,7 @@
         }
 
         .market-scroll::-webkit-scrollbar-thumb {
-            background: rgba(0, 243, 255, 0.5);
+            background: rgba(2, 132, 199, 0.4);
             border-radius: 4px;
         }
 
@@ -342,17 +343,19 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            background: rgba(14, 19, 38, 0.92);
-            border: 1px solid rgba(0, 243, 255, 0.25);
+            background: #ffffff;
+            border: 1px solid rgba(15, 23, 42, 0.1);
             border-radius: 10px;
             padding: 8px 10px;
             margin-bottom: 7px;
             gap: 8px;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
         }
 
         .market-item.equipped {
-            border-color: #00ff88;
-            box-shadow: 0 0 10px rgba(0, 255, 136, 0.25);
+            border-color: #10b981;
+            background: #ecfdf5;
+            box-shadow: 0 2px 10px rgba(16, 185, 129, 0.15);
         }
 
         .item-preview {
@@ -364,7 +367,7 @@
             justify-content: center;
             font-size: 1rem;
             flex-shrink: 0;
-            border: 1px solid rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(15, 23, 42, 0.15);
         }
 
         .item-info {
@@ -376,7 +379,7 @@
             font-family: 'Orbitron', sans-serif;
             font-size: 0.72rem;
             font-weight: 700;
-            color: #fff;
+            color: #0f172a;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -384,7 +387,7 @@
 
         .item-desc {
             font-size: 0.78rem;
-            color: #94a3b8;
+            color: #475569;
             line-height: 1.15;
             margin-top: 2px;
         }
@@ -394,9 +397,9 @@
             font-family: 'Orbitron', sans-serif;
             font-size: 0.62rem;
             font-weight: 700;
-            color: #00ff88;
-            background: rgba(0, 255, 136, 0.12);
-            border: 1px solid rgba(0, 255, 136, 0.35);
+            color: #059669;
+            background: rgba(16, 185, 129, 0.12);
+            border: 1px solid rgba(16, 185, 129, 0.35);
             border-radius: 4px;
             padding: 1px 5px;
             margin-top: 3px;
@@ -410,19 +413,20 @@
             border-radius: 7px;
             border: none;
             cursor: pointer;
-            background: linear-gradient(90deg, #fcee0a, #ffae00);
-            color: #090a14;
+            background: linear-gradient(90deg, #f59e0b, #fbbf24);
+            color: #0f172a;
             white-space: nowrap;
             flex-shrink: 0;
         }
 
         .item-action.equip {
-            background: linear-gradient(90deg, #00f3ff, #00b8ff);
+            background: linear-gradient(90deg, #0284c7, #0ea5e9);
+            color: #ffffff;
         }
 
         .item-action.active {
-            background: #00ff88;
-            color: #05080f;
+            background: #10b981;
+            color: #ffffff;
             cursor: default;
         }
 
@@ -436,7 +440,7 @@
             bottom: 62px;
             left: 50%;
             transform: translateX(-50%);
-            background: rgba(255, 0, 127, 0.95);
+            background: #e11d48;
             color: #fff;
             font-family: 'Orbitron', sans-serif;
             font-size: 0.72rem;
@@ -483,9 +487,9 @@
         <div id="game-over-screen" class="overlay hidden">
             <h1 class="cyber-title" style="font-size: 2rem;">SİSTEM <span>ÇÖKTÜ</span></h1>
             <div class="final-stats">
-                <p>SKOR: <span id="final-score" style="color: #00f3ff;">0</span></p>
-                <p>REKOR: <span id="final-best" style="color: #ff2a85;">0</span></p>
-                <p>VERİ: <span id="earned-coins" style="color: #fcee0a;">+0 ◈</span></p>
+                <p>SKOR: <span id="final-score" style="color: #0284c7;">0</span></p>
+                <p>REKOR: <span id="final-best" style="color: #e11d48;">0</span></p>
+                <p>VERİ: <span id="earned-coins" style="color: #d97706;">+0 ◈</span></p>
             </div>
             <div class="btn-row">
                 <button id="restart-btn" class="cyber-btn pink">TEKRAR</button>
@@ -1076,9 +1080,9 @@
                     const row = document.createElement('div');
                     row.className = 'market-item';
                     row.innerHTML = `
-                        <div class="item-preview" style="background: rgba(252,238,10,0.12); border-color: rgba(252,238,10,0.4);">${b.icon}</div>
+                        <div class="item-preview" style="background: rgba(245,158,11,0.12); border-color: rgba(245,158,11,0.4);">${b.icon}</div>
                         <div class="item-info">
-                            <div class="item-name">${b.name} ${count > 0 ? `<span style="color:#00ff88;">(x${count})</span>` : ''}</div>
+                            <div class="item-name">${b.name} ${count > 0 ? `<span style="color:#059669;">(x${count})</span>` : ''}</div>
                             <div class="item-desc">${b.desc}</div>
                         </div>
                         <button class="item-action" data-type="booster" data-id="${b.id}" ${coins < b.price ? 'disabled' : ''}>◈ ${b.price}</button>
@@ -1103,11 +1107,11 @@
                     }
 
                     row.innerHTML = `
-                        <div class="item-preview" style="background: ${s.primary}22; border-color: ${s.primary};">
-                            <span style="display:inline-block;width:16px;height:16px;border-radius:4px;background:${s.primary};box-shadow:0 0 8px ${s.primary};"></span>
+                        <div class="item-preview" style="background: #f1f5f9; border-color: ${s.primary};">
+                            <span style="display:inline-block;width:16px;height:16px;border-radius:4px;background:${s.primary};border:1px solid rgba(15,23,42,0.2);"></span>
                         </div>
                         <div class="item-info">
-                            <div class="item-name" style="color:${s.primary};">${s.name}</div>
+                            <div class="item-name">${s.name}</div>
                             <div class="item-desc">${s.desc}</div>
                             <div class="item-perk">${s.perk.text}</div>
                         </div>
@@ -1593,25 +1597,25 @@
         function drawBackground() {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-            // Arka plan neon güneş / ay halesi
-            const sunGrad = ctx.createRadialGradient(canvas.width / 2, canvas.height * 0.25, 10, canvas.width / 2, canvas.height * 0.25, 160);
-            sunGrad.addColorStop(0, 'rgba(255, 0, 127, 0.22)');
-            sunGrad.addColorStop(0.6, 'rgba(184, 41, 255, 0.08)');
+            // Arka plan yumuşak güneş halesi
+            const sunGrad = ctx.createRadialGradient(canvas.width / 2, canvas.height * 0.25, 10, canvas.width / 2, canvas.height * 0.25, 180);
+            sunGrad.addColorStop(0, 'rgba(2, 132, 199, 0.14)');
+            sunGrad.addColorStop(0.6, 'rgba(225, 29, 72, 0.06)');
             sunGrad.addColorStop(1, 'transparent');
             ctx.fillStyle = sunGrad;
             ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-            // Şehir silüeti
+            // Aydınlık fütüristik şehir silüeti
             cityBuildings.forEach(b => {
                 const by = canvas.height - b.h;
-                ctx.fillStyle = '#070913';
+                ctx.fillStyle = '#e2e8f0';
                 ctx.fillRect(b.x, by, b.w, b.h);
-                ctx.strokeStyle = 'rgba(0, 243, 255, 0.14)';
+                ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
                 ctx.lineWidth = 1;
                 ctx.strokeRect(b.x, by, b.w, b.h);
 
                 b.windows.forEach(win => {
-                    ctx.fillStyle = win.color;
+                    ctx.fillStyle = 'rgba(2, 132, 199, 0.22)';
                     ctx.fillRect(b.x + win.x, by + win.y, 4, 6);
                 });
             });
@@ -1619,7 +1623,7 @@
             // Kayan perspektif siber ızgara çizgileri
             const gridSize = 40;
             const offsetY = (maxHeightReached * 0.35) % gridSize;
-            ctx.strokeStyle = 'rgba(0, 243, 255, 0.07)';
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
             ctx.lineWidth = 1;
 
             for (let x = 0; x < canvas.width; x += gridSize) {
@@ -1638,10 +1642,8 @@
             // Aktif güvenlik ağı göstergesi
             if (player.safetyNets > 0 && gameState === 'PLAYING') {
                 ctx.save();
-                ctx.strokeStyle = '#ff007f';
-                ctx.shadowColor = '#ff007f';
-                ctx.shadowBlur = 10;
-                ctx.lineWidth = 2;
+                ctx.strokeStyle = '#e11d48';
+                ctx.lineWidth = 2.5;
                 ctx.setLineDash([8, 6]);
                 ctx.beginPath();
                 ctx.moveTo(0, canvas.height - 6);
@@ -1654,12 +1656,13 @@
         function drawPlatform(p) {
             ctx.save();
 
-            let color = '#00f3ff';
-            if (p.type === 'moving') color = '#b829ff';
-            if (p.type === 'breakable') color = '#ff2a55';
+            let color = '#0284c7';
+            if (p.type === 'moving') color = '#9333ea';
+            if (p.type === 'breakable') color = '#e11d48';
 
-            ctx.shadowColor = color;
-            ctx.shadowBlur = 10;
+            ctx.shadowColor = 'rgba(15, 23, 42, 0.16)';
+            ctx.shadowBlur = 6;
+            ctx.shadowOffsetY = 2;
             ctx.fillStyle = color;
 
             if (p.broken) {
@@ -1680,20 +1683,21 @@
                 ctx.roundRect(p.x, p.y, p.width, p.height, 6);
                 ctx.fill();
 
-                // İç neon çekirdek çizgisi
-                ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+                // İç parlak çekirdek çizgisi
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
                 ctx.fillRect(p.x + 8, p.y + 3, p.width - 16, 2.5);
 
                 // Plazma İtici (Yay)
                 if (p.hasSpring) {
                     const sx = p.x + p.width / 2 - 9;
                     const sy = p.y - 8;
-                    ctx.shadowColor = '#fcee0a';
-                    ctx.shadowBlur = 12;
-                    ctx.fillStyle = '#fcee0a';
+                    ctx.fillStyle = '#f59e0b';
+                    ctx.strokeStyle = '#b45309';
+                    ctx.lineWidth = 1;
                     ctx.beginPath();
                     ctx.roundRect(sx, sy, 18, 8, 3);
                     ctx.fill();
+                    ctx.stroke();
                 }
             }
 
@@ -1775,11 +1779,11 @@
             }
 
             // Siber Robot Gövdesi
-            ctx.shadowColor = skin.primary;
-            ctx.shadowBlur = 12;
-            ctx.fillStyle = '#0d1326';
+            ctx.shadowColor = 'rgba(15, 23, 42, 0.2)';
+            ctx.shadowBlur = 8;
+            ctx.fillStyle = '#1e293b';
             ctx.strokeStyle = skin.primary;
-            ctx.lineWidth = 2.2;
+            ctx.lineWidth = 2.4;
             ctx.beginPath();
             ctx.roundRect(-player.width / 2, -player.height, player.width, player.height - 6, 8);
             ctx.fill();
@@ -1787,8 +1791,6 @@
 
             // Neon Vizör
             ctx.fillStyle = skin.visor;
-            ctx.shadowColor = skin.visor;
-            ctx.shadowBlur = 10;
             ctx.beginPath();
             ctx.roundRect(-4, -player.height + 8, player.width / 2 + 2, 9, 4);
             ctx.fill();
@@ -1800,7 +1802,7 @@
             ctx.fill();
 
             // Mekanik Ayaklar
-            ctx.fillStyle = skin.primary;
+            ctx.fillStyle = '#334155';
             ctx.fillRect(-11, -6, 8, 6);
             ctx.fillRect(3, -6, 8, 6);
 
@@ -1809,10 +1811,8 @@
             // Enerji Kalkanı Halesi
             if (player.shieldCount > 0) {
                 ctx.save();
-                ctx.strokeStyle = '#00f3ff';
-                ctx.shadowColor = '#00f3ff';
-                ctx.shadowBlur = 14;
-                ctx.lineWidth = 2;
+                ctx.strokeStyle = '#0284c7';
+                ctx.lineWidth = 2.2;
                 ctx.beginPath();
                 ctx.arc(player.x + player.width / 2, player.y + player.height / 2, player.width * 0.82, 0, Math.PI * 2);
                 ctx.stroke();
