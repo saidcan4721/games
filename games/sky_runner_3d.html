@@ -1,0 +1,1991 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sky Runner 3D</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            background: #38bdf8;
+        }
+        .font-game {
+            font-family: 'Fredoka', sans-serif;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 2px solid rgba(255, 255, 255, 0.95);
+            box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
+        }
+        .hud-pill {
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+        }
+        .btn-3d {
+            transition: transform 0.1s ease, filter 0.15s ease;
+        }
+        .btn-3d:active {
+            transform: scale(0.95);
+        }
+        @keyframes pulseFast {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.04); }
+        }
+        .animate-pulse-fast {
+            animation: pulseFast 1.6s infinite ease-in-out;
+        }
+        @keyframes nitroGlow {
+            0%, 100% { box-shadow: 0 0 12px rgba(6, 182, 212, 0.7); }
+            50% { box-shadow: 0 0 28px rgba(56, 189, 248, 1); }
+        }
+        .nitro-ready {
+            animation: nitroGlow 0.9s infinite ease-in-out;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(226, 232, 240, 0.5);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="relative w-full h-full overflow-hidden">
+
+    <!-- 3D Oyun Alanı -->
+    <div id="canvas-container" class="absolute inset-0 w-full h-full z-0"></div>
+
+    <!-- Arayüz Katmanı -->
+    <div id="ui-layer" class="absolute inset-0 z-10 pointer-events-none flex flex-col justify-between">
+
+        <!-- OYUN İÇİ ÜST HUD BARI -->
+        <div id="hud-overlay" class="hidden w-full p-3 sm:p-4 flex flex-wrap items-start justify-between gap-2">
+            <!-- Sol: Skor, Altın, Kalkan ve Nitro Barı -->
+            <div class="flex flex-col gap-1.5 pointer-events-auto">
+                <div class="flex items-center gap-2">
+                    <div class="hud-pill px-3.5 py-1.5 rounded-2xl text-white flex items-center gap-2">
+                        <span class="text-xs font-bold text-sky-300 uppercase">SKOR</span>
+                        <span id="hud-score" class="font-game text-lg sm:text-xl font-bold text-white">0</span>
+                    </div>
+                    <div class="hud-pill px-3.5 py-1.5 rounded-2xl text-amber-300 flex items-center gap-1.5">
+                        <span class="text-base">🪙</span>
+                        <span id="hud-coins" class="font-game text-lg sm:text-xl font-bold">0</span>
+                    </div>
+                    <div id="hud-shield-badge" class="hidden hud-pill px-3 py-1.5 rounded-2xl text-emerald-300 flex items-center gap-1 font-bold text-xs sm:text-sm">
+                        <span>🛡️</span>
+                        <span id="hud-shield-count">1</span>
+                    </div>
+                </div>
+
+                <!-- Nitro Enerji Göstergesi -->
+                <div class="hud-pill px-3 py-1.5 rounded-xl flex items-center gap-2 w-48 sm:w-56">
+                    <span class="text-xs font-extrabold text-cyan-300">⚡ NİTRO</span>
+                    <div class="flex-1 h-2.5 bg-slate-800 rounded-full overflow-hidden border border-cyan-500/30">
+                        <div id="hud-nitro-bar" class="h-full bg-gradient-to-r from-cyan-400 to-blue-500 transition-all duration-150" style="width: 0%;"></div>
+                    </div>
+                    <span id="hud-nitro-text" class="text-[11px] font-bold text-white">0%</span>
+                </div>
+
+                <!-- Aktif Güçlendirmeler & Araç Özelliği -->
+                <div id="active-powerups-bar" class="flex flex-wrap items-center gap-1.5">
+                    <span id="hud-trait-tag" class="bg-sky-600/85 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full shadow">🏎️ Çevik Manevra</span>
+                    <span id="powerup-magnet-tag" class="hidden bg-purple-600/90 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow">🧲 Mıknatıs</span>
+                    <span id="powerup-double-tag" class="hidden bg-orange-500/90 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow">✨ 2X Kazanç</span>
+                </div>
+            </div>
+
+            <!-- Orta: Kontrol Butonları (Ana Sayfa, Durdur, 5 Kamera Açısı, Ses) -->
+            <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
+                <button id="btn-home-hud" class="hud-pill hover:bg-slate-800 text-white px-3 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 btn-3d cursor-pointer">
+                    <span>🏠</span>
+                    <span class="hidden sm:inline">ANA SAYFA</span>
+                </button>
+                <button id="btn-pause-hud" class="hud-pill hover:bg-slate-800 text-amber-300 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 btn-3d cursor-pointer">
+                    <span>⏸️</span>
+                    <span class="hidden sm:inline">DURDUR</span>
+                </button>
+                <button id="btn-camera-hud" class="hud-pill hover:bg-sky-900 text-sky-300 border-sky-400/40 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 btn-3d cursor-pointer">
+                    <span>🎥</span>
+                    <span id="camera-mode-label">1. Klasik</span>
+                </button>
+                <button id="btn-sound-hud" class="hud-pill hover:bg-slate-800 text-emerald-300 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center btn-3d cursor-pointer" title="Sesi Aç / Kapat">
+                    🔊
+                </button>
+            </div>
+
+            <!-- Sağ: Kombo Göstergesi -->
+            <div class="flex flex-col items-end pointer-events-none">
+                <div id="hud-combo-pill" class="hidden hud-pill px-3.5 py-1.5 rounded-2xl text-yellow-300 font-game font-bold text-sm sm:text-base">
+                    🔥 COMBO x2
+                </div>
+            </div>
+        </div>
+
+        <!-- OYUN İÇİ ANLIK BİLDİRİM ŞERİDİ -->
+        <div id="toast-banner" class="hidden self-center bg-slate-900/85 text-white px-4 py-1.5 rounded-full font-game text-sm sm:text-base font-bold border border-white/25 shadow-lg transition-all">
+            ⚡ YAKIN GEÇİŞ! +75
+        </div>
+
+        <!-- MASAÜSTÜ & MOBİL KONTROL BUTONLARI -->
+        <div id="mobile-controls" class="hidden w-full p-4 flex items-end justify-between pointer-events-auto">
+            <div class="flex gap-2.5 sm:hidden">
+                <button id="btn-touch-left" class="w-14 h-14 rounded-2xl bg-slate-900/70 text-white text-2xl font-bold border border-white/25 active:bg-sky-600 flex items-center justify-center shadow-lg">◀</button>
+                <button id="btn-touch-right" class="w-14 h-14 rounded-2xl bg-slate-900/70 text-white text-2xl font-bold border border-white/25 active:bg-sky-600 flex items-center justify-center shadow-lg">▶</button>
+            </div>
+            <div class="hidden sm:block"></div>
+            <div class="flex items-center gap-3">
+                <button id="btn-trigger-nitro" class="px-4 h-14 sm:h-16 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-game text-sm sm:text-base font-bold border-2 border-cyan-200/70 shadow-xl flex items-center gap-1.5 btn-3d cursor-pointer opacity-75">
+                    <span>🔥</span>
+                    <span>NİTRO</span>
+                </button>
+                <button id="btn-touch-jump" class="sm:hidden w-14 h-14 rounded-2xl bg-emerald-500/85 text-white text-xl font-bold border border-white/30 active:bg-emerald-400 flex items-center justify-center shadow-lg">▲</button>
+            </div>
+        </div>
+
+        <!-- DURAKLATMA EKRANI -->
+        <div id="pause-menu" class="hidden absolute inset-0 flex items-center justify-center p-4 z-40 bg-slate-900/45 backdrop-blur-sm pointer-events-auto">
+            <div class="glass-panel w-full max-w-sm rounded-3xl p-6 text-center flex flex-col gap-4">
+                <div class="text-4xl">⏸️</div>
+                <h2 class="font-game text-2xl font-bold text-slate-800">OYUN DURAKLATILDI</h2>
+                <p class="text-xs font-medium text-slate-500">Hazır olduğunda maceraya kaldığın yerden devam edebilirsin.</p>
+                <button id="btn-resume-game" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-game text-lg font-bold shadow-lg btn-3d cursor-pointer">
+                    ▶ DEVAM ET
+                </button>
+                <button id="btn-pause-home" class="w-full py-3 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-game text-base font-bold btn-3d cursor-pointer">
+                    🏠 ANA SAYFAYA DÖN
+                </button>
+            </div>
+        </div>
+
+        <!-- ANA MENÜ EKRANI -->
+        <div id="main-menu" class="absolute inset-0 flex items-center justify-center p-4 z-30 bg-slate-900/20 backdrop-blur-[2px] pointer-events-auto">
+            <div class="glass-panel w-full max-w-md rounded-3xl p-5 sm:p-6 text-slate-800 flex flex-col gap-3 max-h-[95vh] overflow-y-auto">
+                <!-- Üst Bilgi: Rekor, Şans Çarkı, Ses ve Toplam Altın -->
+                <div class="flex items-center justify-between gap-1.5">
+                    <div class="bg-slate-100 px-3 py-1.5 rounded-2xl border border-slate-200 flex items-center gap-1.5">
+                        <span class="text-base">🏆</span>
+                        <div>
+                            <div class="text-[9px] font-bold text-slate-400 uppercase">EN YÜKSEK</div>
+                            <div id="menu-best-score" class="font-game font-bold text-xs sm:text-sm text-slate-800">0</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button id="btn-open-wheel" class="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-400 hover:to-pink-400 text-white px-2.5 py-2 rounded-2xl font-game font-bold text-xs shadow flex items-center gap-1 btn-3d cursor-pointer">
+                            <span>🎡</span>
+                            <span>ÇARK</span>
+                        </button>
+                        <button id="btn-sound-menu" class="bg-slate-100 hover:bg-slate-200 border border-slate-200 w-9 h-9 rounded-2xl flex items-center justify-center text-base btn-3d cursor-pointer" title="Sesi Aç / Kapat">
+                            🔊
+                        </button>
+                    </div>
+                    <div class="bg-amber-50 px-3 py-1.5 rounded-2xl border border-amber-200 flex items-center gap-1.5">
+                        <span class="text-base">🪙</span>
+                        <div>
+                            <div class="text-[9px] font-bold text-amber-500 uppercase">CÜZDAN</div>
+                            <div id="menu-total-coins" class="font-game font-bold text-xs sm:text-sm text-amber-700">0</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Oyun Logosu ve Başlık -->
+                <div class="text-center">
+                    <div class="w-14 h-14 mx-auto mb-1.5 rounded-2xl bg-gradient-to-tr from-orange-500 via-amber-400 to-yellow-300 shadow-lg shadow-amber-500/30 flex items-center justify-center text-3xl border-2 border-white">
+                        🚀
+                    </div>
+                    <h1 class="font-game text-2xl sm:text-3xl font-bold bg-gradient-to-r from-sky-600 to-indigo-600 bg-clip-text text-transparent">
+                        SKY RUNNER 3D
+                    </h1>
+                    <p id="selected-char-badge" class="text-xs font-bold text-slate-600 mt-0.5">
+                        Seçili: <span class="text-sky-600">Klasik Spor Araba</span>
+                    </p>
+                    <p id="selected-char-trait" class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-3 py-0.5 inline-block mt-1">
+                        ⚡ Özel Güç: +%20 Hızlı Şerit & +15 Yakın Geçiş
+                    </p>
+                </div>
+
+                <!-- 3 Farklı Harita / Tema Seçimi -->
+                <div class="bg-slate-100/90 p-1.5 rounded-2xl border border-slate-200/80 grid grid-cols-3 gap-1.5">
+                    <button data-theme="day" class="theme-btn py-1.5 px-2 rounded-xl text-xs font-bold bg-white text-sky-600 shadow cursor-pointer transition">
+                        ☀️ Gündüz
+                    </button>
+                    <button data-theme="sunset" class="theme-btn py-1.5 px-2 rounded-xl text-xs font-bold text-slate-500 hover:text-slate-700 cursor-pointer transition">
+                        🌅 Gün Batımı
+                    </button>
+                    <button data-theme="night" class="theme-btn py-1.5 px-2 rounded-xl text-xs font-bold text-slate-500 hover:text-slate-700 cursor-pointer transition">
+                        🌙 Gece
+                    </button>
+                </div>
+
+                <!-- Günlük Görevler Paneli -->
+                <div class="bg-slate-50/90 rounded-2xl p-3 border border-slate-200/80">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-slate-600">🎯 Günlük Görevler</span>
+                        <span class="text-[11px] font-semibold text-sky-600">Ödülleri Topla!</span>
+                    </div>
+                    <div id="quests-container" class="flex flex-col gap-1.5"></div>
+                </div>
+
+                <!-- Ana Butonlar -->
+                <div class="flex flex-col gap-2">
+                    <button id="btn-start-game" class="w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-game text-xl font-bold shadow-lg shadow-emerald-500/30 btn-3d cursor-pointer animate-pulse-fast">
+                        ▶ OYUNA BAŞLA
+                    </button>
+                    <button id="btn-open-shop" class="w-full py-2.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white font-game text-base font-bold shadow-md shadow-orange-500/25 btn-3d cursor-pointer flex items-center justify-center gap-2">
+                        <span>🛒 MARKET</span>
+                        <span class="text-xs bg-white/25 px-2 py-0.5 rounded-full">50 Araç & 20 Güç</span>
+                    </button>
+                </div>
+
+                <div class="text-center text-[11px] text-slate-500 font-medium">
+                    Yön Tuşları / A-D: Şerit • Boşluk / W: Zıpla • C: Kamera • N: Nitro
+                </div>
+            </div>
+        </div>
+
+        <!-- GÜNLÜK ŞANS ÇARKI PENCERESİ -->
+        <div id="wheel-modal" class="hidden absolute inset-0 flex items-center justify-center p-4 z-50 bg-slate-900/60 backdrop-blur-sm pointer-events-auto">
+            <div class="glass-panel w-full max-w-sm rounded-3xl p-6 text-center flex flex-col items-center gap-4">
+                <div class="w-full flex items-center justify-between">
+                    <h2 class="font-game text-xl font-bold text-slate-800">🎡 GÜNLÜK ŞANS ÇARKI</h2>
+                    <button id="btn-close-wheel" class="w-8 h-8 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold cursor-pointer">✕</button>
+                </div>
+
+                <div class="relative w-52 h-52 flex items-center justify-center">
+                    <div class="absolute -top-2 z-20 text-2xl drop-shadow">🔻</div>
+                    <div id="wheel-spinner" class="w-48 h-48 rounded-full border-4 border-white shadow-xl flex items-center justify-center relative overflow-hidden" style="background: conic-gradient(#f59e0b 0deg 60deg, #10b981 60deg 120deg, #3b82f6 120deg 180deg, #ec4899 180deg 240deg, #8b5cf6 240deg 300deg, #ef4444 300deg 360deg); transition: transform 3.2s cubic-bezier(0.17, 0.67, 0.14, 0.99);">
+                        <span class="absolute top-3 left-1/2 -translate-x-1/2 text-white font-game font-bold text-xs">+100🪙</span>
+                        <span class="absolute top-10 right-3 text-white font-game font-bold text-xs">+250🪙</span>
+                        <span class="absolute bottom-10 right-3 text-white font-game font-bold text-xs">+500🪙</span>
+                        <span class="absolute bottom-3 left-1/2 -translate-x-1/2 text-white font-game font-bold text-xs">+1000🪙</span>
+                        <span class="absolute bottom-10 left-3 text-white font-game font-bold text-xs">+150🪙</span>
+                        <span class="absolute top-10 left-3 text-white font-game font-bold text-xs">+350🪙</span>
+                        <div class="w-12 h-12 rounded-full bg-white shadow-md flex items-center justify-center text-xl z-10">🎁</div>
+                    </div>
+                </div>
+
+                <p id="wheel-status-text" class="text-xs font-bold text-slate-600">Ücretsiz şansını dene ve altın kazan!</p>
+
+                <button id="btn-spin-wheel" class="w-full py-3 rounded-2xl bg-gradient-to-r from-purple-600 to-pink-500 hover:from-purple-500 hover:to-pink-400 text-white font-game font-bold text-lg shadow-lg btn-3d cursor-pointer">
+                    🎲 ÇARKI ÇEVİR
+                </button>
+            </div>
+        </div>
+
+        <!-- MARKET EKRANI (50 ARAÇ/HAYVAN & 20 GÜÇLENDİRME) -->
+        <div id="shop-menu" class="hidden absolute inset-0 flex items-center justify-center p-3 sm:p-5 z-40 bg-slate-900/40 backdrop-blur-sm pointer-events-auto">
+            <div class="glass-panel w-full max-w-2xl h-[88vh] rounded-3xl p-4 sm:p-6 flex flex-col gap-3 text-slate-800">
+                <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+                    <div class="flex items-center gap-2">
+                        <button id="btn-close-shop" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-1.5 rounded-xl font-bold text-sm btn-3d cursor-pointer">
+                            ← Geri
+                        </button>
+                        <h2 class="font-game text-xl sm:text-2xl font-bold text-slate-800">GARAJ & MARKET</h2>
+                    </div>
+                    <div class="bg-amber-100 border border-amber-300 px-3.5 py-1.5 rounded-2xl flex items-center gap-1.5">
+                        <span>🪙</span>
+                        <span id="shop-coins" class="font-game font-bold text-amber-800">0</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1.5 rounded-2xl">
+                    <button id="tab-chars" class="py-2 rounded-xl font-game font-bold text-sm bg-white text-sky-600 shadow cursor-pointer transition">
+                        🚗 Araçlar & Hayvanlar (50)
+                    </button>
+                    <button id="tab-upgrades" class="py-2 rounded-xl font-game font-bold text-sm text-slate-500 hover:text-slate-700 cursor-pointer transition">
+                        ⚡ Güçlendirmeler (20)
+                    </button>
+                </div>
+
+                <div id="shop-grid" class="flex-1 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2.5 pr-1"></div>
+            </div>
+        </div>
+
+        <!-- OYUN BİTTİ EKRANI -->
+        <div id="gameover-menu" class="hidden absolute inset-0 flex items-center justify-center p-4 z-30 bg-slate-900/45 backdrop-blur-sm pointer-events-auto">
+            <div class="glass-panel w-full max-w-sm rounded-3xl p-6 text-center flex flex-col gap-4">
+                <div>
+                    <div class="text-4xl mb-1">💥</div>
+                    <h2 class="font-game text-3xl font-bold text-rose-600">ÇARPIŞMA!</h2>
+                    <p id="new-record-badge" class="hidden text-xs font-extrabold text-amber-600 bg-amber-100 px-3 py-1 rounded-full inline-block mt-1">
+                        🎉 YENİ REKOR!
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 bg-slate-100 p-3.5 rounded-2xl border border-slate-200">
+                    <div>
+                        <div class="text-[11px] font-bold text-slate-400 uppercase">SKORUN</div>
+                        <div id="over-score" class="font-game text-2xl font-bold text-slate-800">0</div>
+                    </div>
+                    <div>
+                        <div class="text-[11px] font-bold text-slate-400 uppercase">TOPLANAN</div>
+                        <div id="over-coins" class="font-game text-2xl font-bold text-amber-600">+0 🪙</div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-2.5">
+                    <button id="btn-retry-game" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-game text-lg font-bold shadow-lg btn-3d cursor-pointer">
+                        ↻ TEKRAR OYNA
+                    </button>
+                    <button id="btn-over-shop" class="w-full py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-white font-game text-base font-bold btn-3d cursor-pointer">
+                        🛒 MARKETE GİT
+                    </button>
+                    <button id="btn-over-home" class="w-full py-2.5 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-game text-sm font-bold btn-3d cursor-pointer">
+                        🏠 ANA SAYFAYA DÖN
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. VERİTABANI: 50 ARAÇ/HAYVAN (ÖZGÜN YETENEKLER) & 20 GÜÇLENDİRME
+        // ==========================================
+        const VEHICLE_CATEGORIES = [
+            { type: "car", label: "Spor Araba", icon: "🏎️", trait: "Çevik Manevra (+%25 Hızlı Şerit & +35 Teğet)" },
+            { type: "police", label: "Polis Aracı", icon: "🚓", trait: "Zırhlı Devriye (+1 Başlangıç Kalkanı)" },
+            { type: "truck", label: "Canavar Kamyon", icon: "🛻", trait: "Ağır Zırh (+250 Başlangıç Skoru & +20% Skor)" },
+            { type: "moto", label: "Süper Motor", icon: "🏍️", trait: "Kombo Ustası (+%50 Uzun Kombo Süresi)" },
+            { type: "plane", label: "Jet Uçak", icon: "✈️", trait: "Turbo Türbin (Nitro Kristali +%30 Doldurur)" },
+            { type: "heli", label: "Helikopter", icon: "🚁", trait: "Hava Süzülüşü (Yavaş Düşüş & Uzun Havada Kalma)" },
+            { type: "ship", label: "Hız Teknesi", icon: "🚤", trait: "Dalga Gücü (Mıknatıs & 2X Süresi +%35)" },
+            { type: "ufo", label: "Uzay Aracı", icon: "🛸", trait: "Çekim Işını (+14 Mesafe Geniş Altın Çekimi)" },
+            { type: "animal_rabbit", label: "Hızlı Tavşan", icon: "🐇", trait: "Süper Yaylar (+%20 Yüksek Zıplama)" },
+            { type: "animal_dragon", label: "Altın Ejderha", icon: "🐉", trait: "Ejderha Hazinesi (+%25 Altın & Skor Bonusu)" }
+        ];
+
+        const CHAR_NAMES = [
+            "Klasik Spor Araba", "Polis Devriyesi", "Kırmızı Canavar", "Yıldırım Motor", "Gökkuşağı Jeti",
+            "Kurtarma Helikopteri", "Mavi Yat", "Galaksi UFO", "Pamuk Tavşan", "Ateş Ejderhası",
+            "Zümrüt Roadster", "Gece Şerifi", "Safari Pikap", "Akrep Chopper", "Şahin Savaş Uçağı",
+            "Apache Helikopter", "Korsan Gemisi", "Yıldız Gemisi", "Altın Tilki", "Buz Ejderhası",
+            "Güneş Coupé", "Siber Polis", "Altın Kamyon", "Neon Yarışçı", "Kraliyet Jeti",
+            "Turkuaz Helikopter", "Denizaltı Kapsülü", "Plazma Diski", "Kutup Ayısı", "Zümrüt Ejderha",
+            "Alev GT", "Özel Tim SUV", "Çöl Canavarı", "Hayalet Motor", "Fırtına Kanadı",
+            "Kargo Helikopteri", "Süper Katamaran", "Nova Mekik", "Kral Aslan", "Kozmik Ejderha",
+            "Elmas Süperkar", "Altın Devriye", "Titan Kamyon", "Füze Motor", "Uzay Jeti",
+            "Fırtına Helikopteri", "Okyanus Kruvazörü", "Hiper UFO", "Siber Kurt", "Efsanevi Anka"
+        ];
+
+        const PALETTE_COLORS = [
+            0xef4444, 0x2563eb, 0xf97316, 0x10b981, 0x06b6d4,
+            0x8b5cf6, 0xeab308, 0xec4899, 0x14b8a6, 0x6366f1
+        ];
+
+        const ALL_CHARACTERS = CHAR_NAMES.map((name, idx) => {
+            const cat = VEHICLE_CATEGORIES[idx % VEHICLE_CATEGORIES.length];
+            const color = PALETTE_COLORS[(idx * 3 + Math.floor(idx / 5)) % PALETTE_COLORS.length];
+            const price = idx === 0 ? 0 : Math.round((idx * 85 + Math.pow(idx, 1.35) * 18) / 10) * 10;
+            return {
+                id: idx,
+                name,
+                type: cat.type,
+                category: cat.label,
+                icon: cat.icon,
+                trait: cat.trait,
+                color,
+                price
+            };
+        });
+
+        const ALL_UPGRADES = [
+            { id: "coinMult", name: "Altın Çarpanı", icon: "🪙", desc: "Toplanan her altının değerini artırır.", max: 10, baseCost: 120 },
+            { id: "shieldStart", name: "Başlangıç Kalkanı", icon: "🛡️", desc: "Oyuna ekstra koruyucu kalkanla başlarsın.", max: 5, baseCost: 200 },
+            { id: "magnetDur", name: "Mıknatıs Süresi", icon: "🧲", desc: "Mıknatıs küresinin etki süresini uzatır.", max: 8, baseCost: 150 },
+            { id: "scoreMult", name: "Skor Çarpanı", icon: "⭐", desc: "Mesafe ve aksiyon skorunu katlar.", max: 10, baseCost: 140 },
+            { id: "nitroPower", name: "Nitro Süresi", icon: "🔥", desc: "Nitro turbo hız patlaması daha uzun sürer.", max: 8, baseCost: 180 },
+            { id: "jumpBoost", name: "Süper Yaylar", icon: "🦘", desc: "Daha yüksek ve akıcı zıplama sağlar.", max: 6, baseCost: 130 },
+            { id: "steerSpeed", name: "Çevik Direksiyon", icon: "🎯", desc: "Şerit değiştirme hızını artırır.", max: 6, baseCost: 130 },
+            { id: "doubleDur", name: "2X Küre Süresi", icon: "✨", desc: "2X kazanç küresinin süresini uzatır.", max: 8, baseCost: 160 },
+            { id: "nearMissBonus", name: "Teğet Ustası", icon: "⚡", desc: "Yakın geçiş bonus puanını artırır.", max: 8, baseCost: 150 },
+            { id: "coinLuck", name: "Altın Bolluğu", icon: "💰", desc: "Yolda çıkan altın dizilerini uzatır.", max: 6, baseCost: 220 },
+            { id: "powerLuck", name: "Küre Şansı", icon: "🔮", desc: "Sürpriz güç kürelerinin çıkma şansını artırır.", max: 6, baseCost: 240 },
+            { id: "headStart", name: "Hızlı Kalkış", icon: "🚀", desc: "Oyuna ekstra başlangıç skoruyla başlarsın.", max: 5, baseCost: 250 },
+            { id: "comboKeep", name: "Kombo Koruyucu", icon: "🔗", desc: "Altın kombo süresini daha uzun tutar.", max: 6, baseCost: 170 },
+            { id: "shieldBounce", name: "Kalkan Patlaması", icon: "💥", desc: "Kalkan kırıldığında ekstra puan verir.", max: 5, baseCost: 210 },
+            { id: "magnetRange", name: "Geniş Çekim", icon: "📡", desc: "Altınları daha uzak mesafeden çeker.", max: 6, baseCost: 190 },
+            { id: "airControl", name: "Hava Kontrolü", icon: "🕊️", desc: "Havadayken şerit kontrolünü güçlendirir.", max: 5, baseCost: 140 },
+            { id: "nitroScore", name: "Turbo Puanı", icon: "🏎️", desc: "Nitro aktifken ekstra skor kazandırır.", max: 6, baseCost: 200 },
+            { id: "questBonus", name: "Görev Ödülü", icon: "📜", desc: "Günlük görev ödüllerini artırır.", max: 5, baseCost: 260 },
+            { id: "luckyShield", name: "Şanslı Kalkan", icon: "🍀", desc: "Kalkan küreleri ekstra altın da verir.", max: 5, baseCost: 230 },
+            { id: "megaEngine", name: "Efsanevi Motor", icon: "👑", desc: "Tüm kazançlara kalıcı +5% bonus ekler.", max: 10, baseCost: 350 }
+        ];
+
+        // ==========================================
+        // 2. KAYIT SİSTEMİ (LOCALSTORAGE)
+        // ==========================================
+        const STORAGE_KEY = "sky_runner_3d_save_v1";
+        let saveData = {
+            coins: 250,
+            bestScore: 0,
+            selectedChar: 0,
+            unlockedChars: [0],
+            upgrades: {},
+            lastWheelSpin: "",
+            quests: {
+                scoreProgress: 0,
+                coinProgress: 0,
+                jumpProgress: 0,
+                claimed: [false, false, false]
+            }
+        };
+
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                saveData = { ...saveData, ...parsed };
+                if (!saveData.quests) {
+                    saveData.quests = { scoreProgress: 0, coinProgress: 0, jumpProgress: 0, claimed: [false, false, false] };
+                }
+            }
+        } catch (e) {}
+
+        function persistSave() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
+            } catch (e) {}
+        }
+
+        function getUpgradeLevel(id) {
+            return saveData.upgrades[id] || 0;
+        }
+
+        function getSelectedCharacter() {
+            return ALL_CHARACTERS.find(c => c.id === saveData.selectedChar) || ALL_CHARACTERS[0];
+        }
+
+        // ==========================================
+        // 3. SES EFEKTLERİ & DİNAMİK MÜZİK RİTMİ
+        // ==========================================
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        let isSoundEnabled = true;
+        let bgmInterval = null;
+        let bgmStep = 0;
+
+        function toggleSound() {
+            isSoundEnabled = !isSoundEnabled;
+            const icon = isSoundEnabled ? "🔊" : "🔇";
+            document.getElementById("btn-sound-hud").textContent = icon;
+            document.getElementById("btn-sound-menu").textContent = icon;
+            if (!isSoundEnabled) {
+                stopMusicRhythm();
+            } else if (isPlaying && !isPaused) {
+                startMusicRhythm();
+                playTone(520, "sine", 0.1, 0.06);
+            }
+        }
+
+        function playTone(freq, type = "sine", duration = 0.12, vol = 0.08) {
+            if (!isSoundEnabled) return;
+            try {
+                if (audioCtx.state === "suspended") audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {}
+        }
+
+        function startMusicRhythm() {
+            stopMusicRhythm();
+            if (!isSoundEnabled) return;
+            const bassNotes = [130.81, 130.81, 164.81, 196.00, 174.61, 174.61, 146.83, 196.00];
+            bgmInterval = setInterval(() => {
+                if (!isPlaying || isPaused || !isSoundEnabled) return;
+                const note = bassNotes[bgmStep % bassNotes.length];
+                playTone(note, "triangle", 0.14, 0.03);
+                if (bgmStep % 2 === 1) {
+                    playTone(note * 2, "sine", 0.07, 0.016);
+                }
+                bgmStep++;
+            }, 240);
+        }
+
+        function stopMusicRhythm() {
+            if (bgmInterval) {
+                clearInterval(bgmInterval);
+                bgmInterval = null;
+            }
+        }
+
+        // ==========================================
+        // 4. THREE.JS SAHNE, IŞIKLAR & 3 HARİTA TEMASI
+        // ==========================================
+        const container = document.getElementById("canvas-container");
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x60a5fa);
+        scene.fog = new THREE.Fog(0x7dd3fc, 35, 145);
+
+        const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 220);
+        camera.position.set(0, 5.2, 10.5);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.1;
+        container.appendChild(renderer.domElement);
+
+        const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x334155, 0.85);
+        scene.add(hemiLight);
+
+        const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.35);
+        sunLight.position.set(22, 38, 18);
+        sunLight.castShadow = true;
+        sunLight.shadow.mapSize.width = 1024;
+        sunLight.shadow.mapSize.height = 1024;
+        sunLight.shadow.camera.near = 5;
+        sunLight.shadow.camera.far = 110;
+        const d = 28;
+        sunLight.shadow.camera.left = -d;
+        sunLight.shadow.camera.right = d;
+        sunLight.shadow.camera.top = d;
+        sunLight.shadow.camera.bottom = -d;
+        scene.add(sunLight);
+
+        const sunMesh = new THREE.Mesh(
+            new THREE.SphereGeometry(7.5, 24, 24),
+            new THREE.MeshBasicMaterial({ color: 0xfef08a })
+        );
+        sunMesh.position.set(28, 42, -120);
+        scene.add(sunMesh);
+
+        // Yol ve Şerit Çizgileri
+        const LANES = [-2.7, 0, 2.7];
+        const roadWidth = 9.2;
+        const roadGeo = new THREE.PlaneGeometry(roadWidth, 240);
+        const roadMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.78, metalness: 0.1 });
+        const roadMesh = new THREE.Mesh(roadGeo, roadMat);
+        roadMesh.rotation.x = -Math.PI / 2;
+        roadMesh.position.z = -80;
+        roadMesh.receiveShadow = true;
+        scene.add(roadMesh);
+
+        // Yol Kenarı Bordürler
+        [-1, 1].forEach(side => {
+            const curb = new THREE.Mesh(
+                new THREE.BoxGeometry(0.45, 0.25, 240),
+                new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 })
+            );
+            curb.position.set(side * (roadWidth / 2 + 0.2), 0.12, -80);
+            curb.receiveShadow = true;
+            scene.add(curb);
+        });
+
+        const laneDashes = [];
+        const dashGeo = new THREE.PlaneGeometry(0.18, 3.2);
+        const dashMat = new THREE.MeshBasicMaterial({ color: 0xf1f5f9 });
+        [-1.35, 1.35].forEach(xPos => {
+            for (let z = 12; z > -160; z -= 8) {
+                const dash = new THREE.Mesh(dashGeo, dashMat);
+                dash.rotation.x = -Math.PI / 2;
+                dash.position.set(xPos, 0.02, z);
+                scene.add(dash);
+                laneDashes.push(dash);
+            }
+        });
+
+        // Arka Plan Dekorasyonları & Gece Işık Huzmeleri
+        const clouds = [];
+        const islands = [];
+        const streetLamps = [];
+        const lampBulbs = [];
+        const lampLightCones = [];
+        const lampGroundGlows = [];
+        const birds = [];
+        let starsPoints = null;
+        let currentTheme = "day";
+        let carHeadlightSpot = null;
+        let carHeadlightTarget = null;
+        let carHeadlightBeams = [];
+
+        function setWorldTheme(theme) {
+            currentTheme = theme;
+            document.querySelectorAll(".theme-btn").forEach(btn => {
+                if (btn.dataset.theme === theme) {
+                    btn.className = "theme-btn py-1.5 px-2 rounded-xl text-xs font-bold bg-white text-sky-600 shadow cursor-pointer transition";
+                } else {
+                    btn.className = "theme-btn py-1.5 px-2 rounded-xl text-xs font-bold text-slate-500 hover:text-slate-700 cursor-pointer transition";
+                }
+            });
+
+            const isNight = theme === "night";
+            lampLightCones.forEach(c => { c.visible = isNight; });
+            lampGroundGlows.forEach(g => { g.visible = isNight; });
+            carHeadlightBeams.forEach(b => { b.visible = isNight; });
+            if (carHeadlightSpot) carHeadlightSpot.visible = isNight;
+
+            if (theme === "day") {
+                scene.background.setHex(0x60a5fa);
+                scene.fog.color.setHex(0x7dd3fc);
+                hemiLight.color.setHex(0xe0f2fe);
+                hemiLight.intensity = 0.85;
+                sunLight.color.setHex(0xfffbeb);
+                sunLight.intensity = 1.35;
+                sunMesh.material.color.setHex(0xfef08a);
+                sunMesh.position.set(28, 42, -120);
+                if (starsPoints) starsPoints.visible = false;
+                lampBulbs.forEach(b => b.material.color.setHex(0xfef08a));
+            } else if (theme === "sunset") {
+                scene.background.setHex(0xfb7185);
+                scene.fog.color.setHex(0xfdba74);
+                hemiLight.color.setHex(0xffedd5);
+                hemiLight.intensity = 0.78;
+                sunLight.color.setHex(0xf97316);
+                sunLight.intensity = 1.45;
+                sunMesh.material.color.setHex(0xfb923c);
+                sunMesh.position.set(0, 14, -125);
+                if (starsPoints) starsPoints.visible = false;
+                lampBulbs.forEach(b => b.material.color.setHex(0xfde047));
+            } else if (theme === "night") {
+                scene.background.setHex(0x060913);
+                scene.fog.color.setHex(0x0f172a);
+                hemiLight.color.setHex(0x6366f1);
+                hemiLight.intensity = 0.42;
+                sunLight.color.setHex(0x93c5fd);
+                sunLight.intensity = 0.55;
+                sunMesh.material.color.setHex(0xf8fafc);
+                sunMesh.position.set(-26, 38, -120);
+                if (starsPoints) starsPoints.visible = true;
+                lampBulbs.forEach(b => b.material.color.setHex(0xfffbeb));
+            }
+        }
+
+        function createEnvironmentScenery() {
+            const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
+            for (let i = 0; i < 18; i++) {
+                const grp = new THREE.Group();
+                for (let b = 0; b < 3; b++) {
+                    const puff = new THREE.Mesh(new THREE.SphereGeometry(1.5 + Math.random() * 1.2, 12, 12), cloudMat);
+                    puff.position.set((b - 1) * 1.6, Math.random() * 0.5, 0);
+                    grp.add(puff);
+                }
+                grp.position.set((Math.random() - 0.5) * 90, 14 + Math.random() * 14, -10 - i * 11);
+                scene.add(grp);
+                clouds.push(grp);
+            }
+
+            for (let i = 0; i < 12; i++) {
+                const island = new THREE.Group();
+                const rock = new THREE.Mesh(
+                    new THREE.ConeGeometry(3.2 + Math.random() * 2, 5.5, 7),
+                    new THREE.MeshStandardMaterial({ color: 0x78716c, roughness: 0.9 })
+                );
+                rock.rotation.x = Math.PI;
+                rock.position.y = -2.7;
+                island.add(rock);
+
+                const grass = new THREE.Mesh(
+                    new THREE.CylinderGeometry(3.3, 3.2, 0.6, 7),
+                    new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.8 })
+                );
+                island.add(grass);
+
+                const tree = new THREE.Mesh(
+                    new THREE.ConeGeometry(1.1, 2.8, 7),
+                    new THREE.MeshStandardMaterial({ color: 0x15803d })
+                );
+                tree.position.set(0.5, 1.6, 0.3);
+                island.add(tree);
+
+                const side = i % 2 === 0 ? -1 : 1;
+                island.position.set(side * (14 + Math.random() * 22), -2 + Math.random() * 10, -15 - i * 16);
+                scene.add(island);
+                islands.push(island);
+            }
+
+            const poleMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.6, roughness: 0.4 });
+            const coneMat = new THREE.MeshBasicMaterial({
+                color: 0xfef08a,
+                transparent: true,
+                opacity: 0.14,
+                depthWrite: false,
+                side: THREE.DoubleSide
+            });
+            const glowMat = new THREE.MeshBasicMaterial({
+                color: 0xfef08a,
+                transparent: true,
+                opacity: 0.22,
+                depthWrite: false
+            });
+
+            for (let i = 0; i < 12; i++) {
+                [-1, 1].forEach(side => {
+                    const lamp = new THREE.Group();
+                    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 4.2, 8), poleMat);
+                    pole.position.y = 2.1;
+                    lamp.add(pole);
+
+                    const arm = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.08, 0.08), poleMat);
+                    arm.position.set(-side * 0.45, 4.15, 0);
+                    lamp.add(arm);
+
+                    const bulbMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+                    const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.12, 0.2), bulbMat);
+                    bulb.position.set(-side * 0.85, 4.08, 0);
+                    lamp.add(bulb);
+                    lampBulbs.push(bulb);
+
+                    const lightCone = new THREE.Mesh(new THREE.ConeGeometry(1.85, 4.05, 16, 1, true), coneMat);
+                    lightCone.position.set(-side * 0.85, 2.02, 0);
+                    lightCone.visible = false;
+                    lamp.add(lightCone);
+                    lampLightCones.push(lightCone);
+
+                    const groundGlow = new THREE.Mesh(new THREE.CircleGeometry(1.8, 16), glowMat);
+                    groundGlow.rotation.x = -Math.PI / 2;
+                    groundGlow.position.set(-side * 0.85, 0.03, 0);
+                    groundGlow.visible = false;
+                    lamp.add(groundGlow);
+                    lampGroundGlows.push(groundGlow);
+
+                    lamp.position.set(side * (roadWidth / 2 + 0.55), 0, -i * 16);
+                    scene.add(lamp);
+                    streetLamps.push(lamp);
+                });
+            }
+
+            const starGeo = new THREE.BufferGeometry();
+            const starVerts = [];
+            for (let i = 0; i < 450; i++) {
+                starVerts.push((Math.random() - 0.5) * 220, 14 + Math.random() * 65, -20 - Math.random() * 170);
+            }
+            starGeo.setAttribute("position", new THREE.Float32BufferAttribute(starVerts, 3));
+            starsPoints = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.65 }));
+            starsPoints.visible = false;
+            scene.add(starsPoints);
+
+            const birdMat = new THREE.MeshBasicMaterial({ color: 0x1e293b, side: THREE.DoubleSide });
+            for (let i = 0; i < 8; i++) {
+                const bird = new THREE.Group();
+                const leftWing = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.25), birdMat);
+                leftWing.position.x = -0.35;
+                const rightWing = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.25), birdMat);
+                rightWing.position.x = 0.35;
+                bird.add(leftWing, rightWing);
+                bird.userData = { leftWing, rightWing, phase: Math.random() * Math.PI * 2 };
+                bird.position.set((Math.random() - 0.5) * 45, 11 + Math.random() * 10, -20 - i * 18);
+                scene.add(bird);
+                birds.push(bird);
+            }
+        }
+        createEnvironmentScenery();
+
+        // ==========================================
+        // 5. GERÇEKÇİ 3D ARAÇ & HAYVAN MODEL OLUŞTURUCU
+        // ==========================================
+        let player = null;
+        let playerWheels = [];
+        let frontWheels = [];
+        let playerPropeller = null;
+        let policeBeacons = [];
+        let shieldBubble = null;
+        let nitroFlameMesh = null;
+
+        function buildVehicleMesh(charData) {
+            const root = new THREE.Group();
+            playerWheels = [];
+            frontWheels = [];
+            playerPropeller = null;
+            policeBeacons = [];
+            carHeadlightBeams = [];
+
+            const mainMat = new THREE.MeshStandardMaterial({
+                color: charData.color,
+                metalness: 0.45,
+                roughness: 0.25
+            });
+            const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
+            const glassMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.85, roughness: 0.1 });
+            const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.15 });
+
+            function addWheel(x, y, z, radius = 0.34, width = 0.24, isFront = false) {
+                const wGrp = new THREE.Group();
+                const tire = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, width, 16), darkMat);
+                tire.rotation.z = Math.PI / 2;
+                const rim = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.58, radius * 0.58, width + 0.02, 10), chromeMat);
+                rim.rotation.z = Math.PI / 2;
+                wGrp.add(tire, rim);
+                wGrp.position.set(x, y, z);
+                root.add(wGrp);
+                playerWheels.push(tire);
+                if (isFront) frontWheels.push(wGrp);
+            }
+
+            if (charData.type === "car" || charData.type === "police" || charData.type === "truck") {
+                const isTruck = charData.type === "truck";
+                const bodyH = isTruck ? 0.65 : 0.46;
+                const bodyY = isTruck ? 0.65 : 0.45;
+
+                const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.42, bodyH, 2.7), mainMat);
+                chassis.position.y = bodyY;
+                chassis.castShadow = true;
+                root.add(chassis);
+
+                const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.45, 1.35), glassMat);
+                cabin.position.set(0, bodyY + bodyH / 2 + 0.2, 0.1);
+                root.add(cabin);
+
+                const roof = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.08, 1.25), mainMat);
+                roof.position.set(0, bodyY + bodyH / 2 + 0.43, 0.1);
+                root.add(roof);
+
+                const headMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+                const tailMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+                [-0.48, 0.48].forEach(x => {
+                    const hl = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.12, 0.08), headMat);
+                    hl.position.set(x, bodyY + 0.04, -1.36);
+                    root.add(hl);
+
+                    const tl = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.12, 0.08), tailMat);
+                    tl.position.set(x, bodyY + 0.06, 1.36);
+                    root.add(tl);
+                });
+
+                if (charData.type === "car") {
+                    const spoiler = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.08, 0.25), darkMat);
+                    spoiler.position.set(0, bodyY + bodyH / 2 + 0.25, 1.2);
+                    root.add(spoiler);
+                }
+
+                if (charData.type === "police") {
+                    const redBeacon = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.12, 0.18), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+                    redBeacon.position.set(-0.24, bodyY + bodyH / 2 + 0.52, 0.1);
+                    const blueBeacon = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.12, 0.18), new THREE.MeshBasicMaterial({ color: 0x3b82f6 }));
+                    blueBeacon.position.set(0.24, bodyY + bodyH / 2 + 0.52, 0.1);
+                    root.add(redBeacon, blueBeacon);
+                    policeBeacons.push(redBeacon, blueBeacon);
+                }
+
+                const wRad = isTruck ? 0.46 : 0.34;
+                addWheel(-0.74, wRad, -0.85, wRad, 0.26, true);
+                addWheel(0.74, wRad, -0.85, wRad, 0.26, true);
+                addWheel(-0.74, wRad, 0.85, wRad, 0.26, false);
+                addWheel(0.74, wRad, 0.85, wRad, 0.26, false);
+            } else if (charData.type === "moto") {
+                const frame = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.52, 1.95), mainMat);
+                frame.position.y = 0.58;
+                frame.castShadow = true;
+                root.add(frame);
+
+                const windshield = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.35, 0.45), glassMat);
+                windshield.position.set(0, 0.92, -0.62);
+                windshield.rotation.x = 0.4;
+                root.add(windshield);
+
+                addWheel(0, 0.38, -0.82, 0.38, 0.2, true);
+                addWheel(0, 0.38, 0.82, 0.38, 0.22, false);
+            } else if (charData.type === "plane" || charData.type === "heli") {
+                const fuselage = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.35, 2.6, 14), mainMat);
+                fuselage.rotation.x = Math.PI / 2;
+                fuselage.position.y = 0.85;
+                fuselage.castShadow = true;
+                root.add(fuselage);
+
+                const cockpit = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 12), glassMat);
+                cockpit.position.set(0, 1.05, -0.45);
+                root.add(cockpit);
+
+                if (charData.type === "plane") {
+                    const wings = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.08, 0.75), mainMat);
+                    wings.position.set(0, 0.85, -0.1);
+                    const tailFin = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.65, 0.5), mainMat);
+                    tailFin.position.set(0, 1.25, 1.05);
+                    root.add(wings, tailFin);
+                } else {
+                    const rotor = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.05, 0.18), darkMat);
+                    rotor.position.set(0, 1.48, 0);
+                    root.add(rotor);
+                    playerPropeller = rotor;
+                }
+            } else if (charData.type === "ship") {
+                const hull = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.55, 2.8), mainMat);
+                hull.position.y = 0.45;
+                hull.castShadow = true;
+                const deck = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.42, 1.3), glassMat);
+                deck.position.set(0, 0.88, 0.15);
+                root.add(hull, deck);
+            } else if (charData.type === "ufo") {
+                const saucer = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1.45, 0.38, 20), mainMat);
+                saucer.position.y = 0.75;
+                saucer.castShadow = true;
+                const dome = new THREE.Mesh(new THREE.SphereGeometry(0.68, 16, 12), glassMat);
+                dome.position.y = 0.92;
+                root.add(saucer, dome);
+            } else {
+                const body = new THREE.Mesh(new THREE.SphereGeometry(0.72, 16, 16), mainMat);
+                body.scale.set(0.95, 0.9, 1.35);
+                body.position.y = 0.72;
+                body.castShadow = true;
+                const head = new THREE.Mesh(new THREE.SphereGeometry(0.52, 16, 16), mainMat);
+                head.position.set(0, 1.25, -0.65);
+                root.add(body, head);
+
+                if (charData.type === "animal_rabbit") {
+                    [-0.2, 0.2].forEach(x => {
+                        const ear = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.65, 0.12), mainMat);
+                        ear.position.set(x, 1.78, -0.62);
+                        root.add(ear);
+                    });
+                } else {
+                    [-0.85, 0.85].forEach(x => {
+                        const wing = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.08, 0.65), mainMat);
+                        wing.position.set(x, 1.05, 0);
+                        root.add(wing);
+                    });
+                }
+            }
+
+            // Gece Modu Uzun Far Işık Huzmeleri & Gerçek SpotLight
+            const beamMat = new THREE.MeshBasicMaterial({
+                color: 0xfef9c3,
+                transparent: true,
+                opacity: 0.22,
+                depthWrite: false,
+                side: THREE.DoubleSide
+            });
+            [-0.45, 0.45].forEach(x => {
+                const beamCone = new THREE.Mesh(new THREE.ConeGeometry(1.15, 9.5, 16, 1, true), beamMat);
+                beamCone.rotation.x = -Math.PI / 2 + 0.08;
+                beamCone.position.set(x, 0.42, -6.0);
+                beamCone.visible = currentTheme === "night";
+                root.add(beamCone);
+                carHeadlightBeams.push(beamCone);
+            });
+
+            carHeadlightSpot = new THREE.SpotLight(0xfef08a, 3.2, 26, Math.PI / 5, 0.45, 1);
+            carHeadlightSpot.position.set(0, 0.85, -1.3);
+            carHeadlightTarget = new THREE.Object3D();
+            carHeadlightTarget.position.set(0, 0.1, -13);
+            root.add(carHeadlightSpot, carHeadlightTarget);
+            carHeadlightSpot.target = carHeadlightTarget;
+            carHeadlightSpot.visible = currentTheme === "night";
+
+            shieldBubble = new THREE.Mesh(
+                new THREE.SphereGeometry(1.68, 20, 20),
+                new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.24, wireframe: true })
+            );
+            shieldBubble.position.y = 0.85;
+            shieldBubble.visible = false;
+            root.add(shieldBubble);
+
+            nitroFlameMesh = new THREE.Mesh(
+                new THREE.ConeGeometry(0.38, 1.45, 12),
+                new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 })
+            );
+            nitroFlameMesh.rotation.x = Math.PI / 2;
+            nitroFlameMesh.position.set(0, 0.55, 1.95);
+            nitroFlameMesh.visible = false;
+            root.add(nitroFlameMesh);
+
+            return root;
+        }
+
+        function spawnSelectedPlayer() {
+            if (player) scene.remove(player);
+            const charData = getSelectedCharacter();
+            player = buildVehicleMesh(charData);
+            player.position.set(LANES[1], 0, 0);
+            scene.add(player);
+        }
+        spawnSelectedPlayer();
+
+        // ==========================================
+        // 6. OYUN DURUMU & KONTROLLER
+        // ==========================================
+        let isPlaying = false;
+        let isPaused = false;
+        let currentLane = 1;
+        let playerVelY = 0;
+        let isJumping = false;
+        const PLAYER_BASE_Y = 0;
+
+        let baseSpeed = 0.34;
+        let score = 0;
+        let runCoins = 0;
+        let shieldCount = 0;
+        let comboCount = 0;
+        let comboTimer = 0;
+        let screenShake = 0;
+
+        let nitroCharge = 0;
+        let nitroTimer = 0;
+        let magnetTimer = 0;
+        let doubleTimer = 0;
+
+        // 5 Kamera Açısı
+        const CAMERA_MODES = [
+            { name: "1. Klasik", pos: [0, 5.2, 10.5], lookY: 1.3 },
+            { name: "2. Yakın Aksiyon", pos: [0, 3.2, 6.4], lookY: 1.1 },
+            { name: "3. Kuş Bakışı", pos: [0, 12.5, 11.5], lookY: -2.0 },
+            { name: "4. Kokpit", pos: [0, 1.85, -0.35], lookY: 1.55 },
+            { name: "5. Sinematik Yan", pos: [4.6, 4.4, 8.8], lookY: 1.2 }
+        ];
+        let cameraModeIdx = 0;
+
+        function cycleCameraMode() {
+            cameraModeIdx = (cameraModeIdx + 1) % CAMERA_MODES.length;
+            document.getElementById("camera-mode-label").textContent = CAMERA_MODES[cameraModeIdx].name;
+            playTone(540, "sine", 0.08, 0.05);
+        }
+
+        const obstacles = [];
+        const coinsList = [];
+        const powerupsList = [];
+        const rampsList = [];
+        const particles = [];
+
+        const coinGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.14, 16);
+        const coinMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.7, roughness: 0.2, emissive: 0xca8a04, emissiveIntensity: 0.25 });
+
+        function showToast(msg) {
+            const banner = document.getElementById("toast-banner");
+            banner.textContent = msg;
+            banner.classList.remove("hidden");
+            clearTimeout(banner._timer);
+            banner._timer = setTimeout(() => banner.classList.add("hidden"), 1500);
+        }
+
+        function createExplosion(pos, colorHex, count = 14) {
+            const pGeo = new THREE.BoxGeometry(0.22, 0.22, 0.22);
+            const pMat = new THREE.MeshBasicMaterial({ color: colorHex });
+            for (let i = 0; i < count; i++) {
+                const m = new THREE.Mesh(pGeo, pMat);
+                m.position.copy(pos);
+                m.position.y += 0.6;
+                m.userData = {
+                    vel: new THREE.Vector3((Math.random() - 0.5) * 0.35, Math.random() * 0.32 + 0.08, (Math.random() - 0.5) * 0.35),
+                    life: 28
+                };
+                scene.add(m);
+                particles.push(m);
+            }
+        }
+
+        function spawnRow() {
+            const zPos = -115;
+            const pattern = Math.floor(Math.random() * 5);
+            const blockedLanes = [];
+
+            if (pattern === 0 || pattern === 1) {
+                const count = pattern === 0 ? 1 : 2;
+                const shuffled = [0, 1, 2].sort(() => Math.random() - 0.5);
+                for (let i = 0; i < count; i++) {
+                    const laneIdx = shuffled[i];
+                    blockedLanes.push(laneIdx);
+                    const isMoving = score > 350 && count === 1 && Math.random() > 0.45;
+                    const isHigh = !isMoving && Math.random() > 0.65;
+                    const h = isHigh ? 2.1 : 1.05;
+                    const obsMat = new THREE.MeshStandardMaterial({
+                        color: isMoving ? 0x9333ea : isHigh ? 0xe11d48 : 0xf97316,
+                        emissive: isMoving ? 0x6b21a8 : 0x000000,
+                        emissiveIntensity: isMoving ? 0.5 : 0,
+                        roughness: 0.4,
+                        metalness: 0.2
+                    });
+                    const obs = new THREE.Mesh(new THREE.BoxGeometry(2.1, h, 1.25), obsMat);
+                    obs.position.set(LANES[laneIdx], h / 2, zPos);
+                    obs.castShadow = true;
+                    obs.receiveShadow = true;
+                    obs.userData = {
+                        height: h,
+                        nearMissed: false,
+                        isMoving: isMoving,
+                        moveDir: Math.random() > 0.5 ? 1 : -1
+                    };
+                    scene.add(obs);
+                    obstacles.push(obs);
+                }
+            } else {
+                const laneIdx = Math.floor(Math.random() * 3);
+                blockedLanes.push(laneIdx);
+                const obs = new THREE.Mesh(
+                    new THREE.BoxGeometry(2.2, 0.85, 1.0),
+                    new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.35 })
+                );
+                obs.position.set(LANES[laneIdx], 0.425, zPos);
+                obs.castShadow = true;
+                obs.userData = { height: 0.85, nearMissed: false, isMoving: false, moveDir: 1 };
+                scene.add(obs);
+                obstacles.push(obs);
+            }
+
+            const freeLanes = [0, 1, 2].filter(l => !blockedLanes.includes(l));
+            if (freeLanes.length > 0) {
+                const chosenLane = freeLanes[Math.floor(Math.random() * freeLanes.length)];
+                const luckBonus = getUpgradeLevel("powerLuck") * 0.025;
+                const roll = Math.random();
+
+                if (roll < 0.16) {
+                    // Neon Zıplama Rampası (Daha Dengeli Alçak Sıçrayış)
+                    const rampGrp = new THREE.Group();
+                    const base = new THREE.Mesh(
+                        new THREE.BoxGeometry(2.1, 0.32, 2.2),
+                        new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.65, roughness: 0.2 })
+                    );
+                    base.rotation.x = 0.22;
+                    rampGrp.add(base);
+                    rampGrp.position.set(LANES[chosenLane], 0.18, zPos);
+                    rampGrp.userData = { used: false };
+                    scene.add(rampGrp);
+                    rampsList.push(rampGrp);
+
+                    // Daha alçak altın yayı (rahat toplanabilir yükseklik)
+                    for (let c = 0; c < 5; c++) {
+                        const coin = new THREE.Mesh(coinGeo, coinMat);
+                        coin.rotation.z = Math.PI / 2;
+                        const arcY = 1.25 + Math.sin((c / 4) * Math.PI) * 1.15;
+                        coin.position.set(LANES[chosenLane], arcY, zPos - 3.5 - c * 2.5);
+                        scene.add(coin);
+                        coinsList.push(coin);
+                    }
+                } else if (roll < 0.42) {
+                    const nMesh = new THREE.Mesh(
+                        new THREE.OctahedronGeometry(0.58, 0),
+                        new THREE.MeshStandardMaterial({ color: 0x06b6d4, emissive: 0x0284c7, emissiveIntensity: 0.75, roughness: 0.1 })
+                    );
+                    nMesh.position.set(LANES[chosenLane], 0.95, zPos);
+                    nMesh.userData = { type: "nitro" };
+                    scene.add(nMesh);
+                    powerupsList.push(nMesh);
+                } else if (roll < 0.52 + luckBonus) {
+                    const types = ["magnet", "shield", "double"];
+                    const pType = types[Math.floor(Math.random() * types.length)];
+                    const pColor = pType === "magnet" ? 0xa855f7 : pType === "shield" ? 0x10b981 : 0xf97316;
+                    const pMesh = new THREE.Mesh(
+                        new THREE.OctahedronGeometry(0.55, 0),
+                        new THREE.MeshStandardMaterial({ color: pColor, emissive: pColor, emissiveIntensity: 0.65, roughness: 0.15 })
+                    );
+                    pMesh.position.set(LANES[chosenLane], 0.95, zPos);
+                    pMesh.userData = { type: pType };
+                    scene.add(pMesh);
+                    powerupsList.push(pMesh);
+                } else {
+                    const coinCount = 3 + Math.floor(getUpgradeLevel("coinLuck") * 0.5);
+                    for (let c = 0; c < coinCount; c++) {
+                        const coin = new THREE.Mesh(coinGeo, coinMat);
+                        coin.rotation.z = Math.PI / 2;
+                        coin.position.set(LANES[chosenLane], 0.8, zPos - c * 2.4);
+                        coin.castShadow = true;
+                        scene.add(coin);
+                        coinsList.push(coin);
+                    }
+                }
+            }
+        }
+
+        function clearWorldEntities() {
+            obstacles.forEach(o => scene.remove(o));
+            obstacles.length = 0;
+            coinsList.forEach(c => scene.remove(c));
+            coinsList.length = 0;
+            powerupsList.forEach(p => scene.remove(p));
+            powerupsList.length = 0;
+            rampsList.forEach(r => scene.remove(r));
+            rampsList.length = 0;
+        }
+
+        function activateNitro() {
+            if (!isPlaying || isPaused || nitroCharge < 100 || nitroTimer > 0) return;
+            nitroCharge = 0;
+            nitroTimer = 260 + getUpgradeLevel("nitroPower") * 35;
+            if (nitroFlameMesh) nitroFlameMesh.visible = true;
+            showToast("🔥 SÜPER NİTRO TURBO AKTİF!");
+            playTone(720, "sawtooth", 0.35, 0.1);
+            updateHUD();
+        }
+
+        function moveLeft() {
+            if (!isPlaying || isPaused) return;
+            if (currentLane > 0) {
+                currentLane--;
+                playTone(340, "sine", 0.07, 0.05);
+            }
+        }
+
+        function moveRight() {
+            if (!isPlaying || isPaused) return;
+            if (currentLane < 2) {
+                currentLane++;
+                playTone(380, "sine", 0.07, 0.05);
+            }
+        }
+
+        function jump() {
+            if (!isPlaying || isPaused || isJumping) return;
+            const charType = getSelectedCharacter().type;
+            const rabbitBonus = charType === "animal_rabbit" ? 0.065 : 0;
+            isJumping = true;
+            playerVelY = 0.36 + getUpgradeLevel("jumpBoost") * 0.015 + rabbitBonus;
+            saveData.quests.jumpProgress++;
+            playTone(460, "triangle", 0.16, 0.08);
+        }
+
+        function updateHUD() {
+            document.getElementById("hud-score").textContent = Math.floor(score);
+            document.getElementById("hud-coins").textContent = runCoins;
+
+            const shieldBadge = document.getElementById("hud-shield-badge");
+            if (shieldCount > 0) {
+                shieldBadge.classList.remove("hidden");
+                document.getElementById("hud-shield-count").textContent = shieldCount;
+                if (shieldBubble) shieldBubble.visible = true;
+            } else {
+                shieldBadge.classList.add("hidden");
+                if (shieldBubble) shieldBubble.visible = false;
+            }
+
+            const pct = Math.min(100, Math.floor(nitroCharge));
+            document.getElementById("hud-nitro-bar").style.width = pct + "%";
+            document.getElementById("hud-nitro-text").textContent = nitroTimer > 0 ? "TURBO!" : pct + "%";
+
+            const nitroBtn = document.getElementById("btn-trigger-nitro");
+            if (pct >= 100) {
+                nitroBtn.classList.add("nitro-ready");
+                nitroBtn.classList.remove("opacity-75");
+            } else {
+                nitroBtn.classList.remove("nitro-ready");
+                nitroBtn.classList.add("opacity-75");
+            }
+
+            document.getElementById("powerup-magnet-tag").classList.toggle("hidden", magnetTimer <= 0);
+            document.getElementById("powerup-double-tag").classList.toggle("hidden", doubleTimer <= 0);
+
+            const comboPill = document.getElementById("hud-combo-pill");
+            if (comboCount >= 2 && comboTimer > 0) {
+                comboPill.classList.remove("hidden");
+                comboPill.textContent = `🔥 COMBO x${comboCount}`;
+            } else {
+                comboPill.classList.add("hidden");
+            }
+        }
+
+        function startGame() {
+            if (audioCtx.state === "suspended") audioCtx.resume();
+            clearWorldEntities();
+            isPlaying = true;
+            isPaused = false;
+            currentLane = 1;
+            playerVelY = 0;
+            isJumping = false;
+            player.position.set(LANES[1], 0, 0);
+            player.rotation.set(0, 0, 0);
+
+            const selChar = getSelectedCharacter();
+            document.getElementById("hud-trait-tag").textContent = `${selChar.icon} ${selChar.category}`;
+
+            // Araca özel başlangıç bonusları
+            const truckStartBonus = selChar.type === "truck" ? 250 : 0;
+            const policeShieldBonus = selChar.type === "police" ? 1 : 0;
+
+            baseSpeed = 0.34;
+            score = getUpgradeLevel("headStart") * 150 + truckStartBonus;
+            runCoins = 0;
+            shieldCount = getUpgradeLevel("shieldStart") + policeShieldBonus;
+            comboCount = 0;
+            comboTimer = 0;
+            nitroCharge = 0;
+            nitroTimer = 0;
+            magnetTimer = 0;
+            doubleTimer = 0;
+            if (nitroFlameMesh) nitroFlameMesh.visible = false;
+
+            document.getElementById("main-menu").classList.add("hidden");
+            document.getElementById("gameover-menu").classList.add("hidden");
+            document.getElementById("shop-menu").classList.add("hidden");
+            document.getElementById("pause-menu").classList.add("hidden");
+            document.getElementById("hud-overlay").classList.remove("hidden");
+            document.getElementById("mobile-controls").classList.remove("hidden");
+
+            updateHUD();
+            startMusicRhythm();
+            playTone(520, "triangle", 0.2, 0.08);
+        }
+
+        function togglePause() {
+            if (!isPlaying) return;
+            isPaused = !isPaused;
+            if (isPaused) {
+                stopMusicRhythm();
+                document.getElementById("pause-menu").classList.remove("hidden");
+            } else {
+                startMusicRhythm();
+                document.getElementById("pause-menu").classList.add("hidden");
+            }
+        }
+
+        function returnToHome() {
+            isPlaying = false;
+            isPaused = false;
+            stopMusicRhythm();
+            clearWorldEntities();
+            player.position.set(LANES[1], 0, 0);
+            player.rotation.set(0, 0, 0);
+
+            document.getElementById("hud-overlay").classList.add("hidden");
+            document.getElementById("mobile-controls").classList.add("hidden");
+            document.getElementById("pause-menu").classList.add("hidden");
+            document.getElementById("gameover-menu").classList.add("hidden");
+            document.getElementById("shop-menu").classList.add("hidden");
+            document.getElementById("main-menu").classList.remove("hidden");
+            refreshMenuUI();
+        }
+
+        function gameOver() {
+            isPlaying = false;
+            isPaused = false;
+            stopMusicRhythm();
+            screenShake = 0.6;
+            createExplosion(player.position, 0xef4444, 24);
+            playTone(140, "sawtooth", 0.45, 0.14);
+
+            const finalScore = Math.floor(score);
+            const isNewRecord = finalScore > saveData.bestScore;
+            if (isNewRecord) saveData.bestScore = finalScore;
+
+            saveData.coins += runCoins;
+            saveData.quests.scoreProgress += finalScore;
+            saveData.quests.coinProgress += runCoins;
+            persistSave();
+
+            document.getElementById("hud-overlay").classList.add("hidden");
+            document.getElementById("mobile-controls").classList.add("hidden");
+            document.getElementById("gameover-menu").classList.remove("hidden");
+            document.getElementById("over-score").textContent = finalScore;
+            document.getElementById("over-coins").textContent = `+${runCoins} 🪙`;
+            document.getElementById("new-record-badge").classList.toggle("hidden", !isNewRecord);
+        }
+
+        // ==========================================
+        // 7. MARKET, GÖREVLER & ŞANS ÇARKI ARAYÜZÜ
+        // ==========================================
+        let activeShopTab = "chars";
+
+        function refreshMenuUI() {
+            document.getElementById("menu-best-score").textContent = saveData.bestScore;
+            document.getElementById("menu-total-coins").textContent = saveData.coins;
+            document.getElementById("shop-coins").textContent = saveData.coins;
+
+            const selChar = getSelectedCharacter();
+            document.getElementById("selected-char-badge").innerHTML = `Seçili: <span class="text-sky-600">${selChar.icon} ${selChar.name}</span>`;
+            document.getElementById("selected-char-trait").textContent = `⚡ ${selChar.trait}`;
+
+            renderQuests();
+        }
+
+        function renderQuests() {
+            const qBox = document.getElementById("quests-container");
+            const questDefs = [
+                { title: "1.500 Skora Ulaş", prog: saveData.quests.scoreProgress, goal: 1500, reward: 150 },
+                { title: "30 Altın Topla", prog: saveData.quests.coinProgress, goal: 30, reward: 200 },
+                { title: "25 Kez Zıpla", prog: saveData.quests.jumpProgress, goal: 25, reward: 120 }
+            ];
+
+            qBox.innerHTML = questDefs.map((q, idx) => {
+                const done = q.prog >= q.goal;
+                const claimed = saveData.quests.claimed[idx];
+                const pct = Math.min(100, Math.round((q.prog / q.goal) * 100));
+                const bonusReward = q.reward + getUpgradeLevel("questBonus") * 40;
+
+                return `
+                    <div class="bg-white p-2 rounded-xl border border-slate-200 flex items-center justify-between gap-2">
+                        <div class="flex-1">
+                            <div class="flex justify-between text-[11px] font-bold text-slate-700">
+                                <span>${q.title}</span>
+                                <span>${Math.min(q.prog, q.goal)}/${q.goal}</span>
+                            </div>
+                            <div class="w-full h-1.5 bg-slate-200 rounded-full mt-1 overflow-hidden">
+                                <div class="h-full bg-sky-500 rounded-full" style="width: ${pct}%"></div>
+                            </div>
+                        </div>
+                        ${claimed
+                            ? `<span class="text-[11px] font-bold text-emerald-600 px-2">✓ Alındı</span>`
+                            : done
+                                ? `<button onclick="claimQuest(${idx}, ${bonusReward})" class="bg-amber-500 hover:bg-amber-400 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg shadow cursor-pointer">+${bonusReward}🪙</button>`
+                                : `<span class="text-[11px] font-bold text-slate-400 px-1.5">+${bonusReward}🪙</span>`
+                        }
+                    </div>
+                `;
+            }).join("");
+        }
+
+        window.claimQuest = function(idx, reward) {
+            if (saveData.quests.claimed[idx]) return;
+            saveData.quests.claimed[idx] = true;
+            saveData.coins += reward;
+            persistSave();
+            refreshMenuUI();
+            playTone(680, "sine", 0.25, 0.1);
+        };
+
+        function renderShop() {
+            document.getElementById("shop-coins").textContent = saveData.coins;
+            const grid = document.getElementById("shop-grid");
+
+            const tabChars = document.getElementById("tab-chars");
+            const tabUpgrades = document.getElementById("tab-upgrades");
+            if (activeShopTab === "chars") {
+                tabChars.className = "py-2 rounded-xl font-game font-bold text-sm bg-white text-sky-600 shadow cursor-pointer transition";
+                tabUpgrades.className = "py-2 rounded-xl font-game font-bold text-sm text-slate-500 hover:text-slate-700 cursor-pointer transition";
+
+                grid.innerHTML = ALL_CHARACTERS.map(char => {
+                    const unlocked = saveData.unlockedChars.includes(char.id);
+                    const selected = saveData.selectedChar === char.id;
+                    const hexStr = "#" + char.color.toString(16).padStart(6, "0");
+
+                    return `
+                        <div class="bg-white p-3 rounded-2xl border ${selected ? "border-sky-500 ring-2 ring-sky-200" : "border-slate-200"} flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-11 h-11 rounded-xl flex items-center justify-center text-2xl shadow-inner border border-white shrink-0" style="background:${hexStr}25;">
+                                    ${char.icon}
+                                </div>
+                                <div>
+                                    <div class="font-bold text-xs sm:text-sm text-slate-800">${char.name}</div>
+                                    <div class="text-[10px] font-bold text-emerald-600 leading-tight mt-0.5">${char.trait}</div>
+                                </div>
+                            </div>
+                            ${selected
+                                ? `<span class="bg-sky-100 text-sky-700 text-xs font-bold px-2.5 py-1.5 rounded-xl shrink-0">✓ Seçili</span>`
+                                : unlocked
+                                    ? `<button onclick="selectChar(${char.id})" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl cursor-pointer shrink-0">Seç</button>`
+                                    : `<button onclick="buyChar(${char.id})" class="bg-amber-500 hover:bg-amber-400 text-white text-xs font-bold px-2.5 py-1.5 rounded-xl cursor-pointer shrink-0">${char.price} 🪙</button>`
+                            }
+                        </div>
+                    `;
+                }).join("");
+            } else {
+                tabUpgrades.className = "py-2 rounded-xl font-game font-bold text-sm bg-white text-sky-600 shadow cursor-pointer transition";
+                tabChars.className = "py-2 rounded-xl font-game font-bold text-sm text-slate-500 hover:text-slate-700 cursor-pointer transition";
+
+                grid.innerHTML = ALL_UPGRADES.map(upg => {
+                    const lvl = getUpgradeLevel(upg.id);
+                    const isMax = lvl >= upg.max;
+                    const cost = Math.round(upg.baseCost * Math.pow(1.35, lvl));
+
+                    return `
+                        <div class="bg-white p-3 rounded-2xl border border-slate-200 flex flex-col justify-between gap-2">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-2xl">${upg.icon}</span>
+                                    <div>
+                                        <div class="font-bold text-xs sm:text-sm text-slate-800">${upg.name}</div>
+                                        <div class="text-[11px] text-slate-500">${upg.desc}</div>
+                                    </div>
+                                </div>
+                                <span class="text-[11px] font-extrabold text-sky-600 bg-sky-50 px-2 py-0.5 rounded-lg">Sv.${lvl}/${upg.max}</span>
+                            </div>
+                            <div class="flex justify-end">
+                                ${isMax
+                                    ? `<span class="text-xs font-bold text-emerald-600 bg-emerald-50 px-3 py-1 rounded-xl">MAKSİMUM</span>`
+                                    : `<button onclick="buyUpgrade('${upg.id}')" class="bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-bold px-3.5 py-1.5 rounded-xl cursor-pointer">Geliştir (${cost} 🪙)</button>`
+                                }
+                            </div>
+                        </div>
+                    `;
+                }).join("");
+            }
+        }
+
+        window.selectChar = function(id) {
+            saveData.selectedChar = id;
+            persistSave();
+            spawnSelectedPlayer();
+            renderShop();
+            refreshMenuUI();
+            playTone(580, "sine", 0.1, 0.06);
+        };
+
+        window.buyChar = function(id) {
+            const char = ALL_CHARACTERS.find(c => c.id === id);
+            if (!char || saveData.coins < char.price) {
+                playTone(180, "sawtooth", 0.15, 0.08);
+                return;
+            }
+            saveData.coins -= char.price;
+            saveData.unlockedChars.push(id);
+            saveData.selectedChar = id;
+            persistSave();
+            spawnSelectedPlayer();
+            renderShop();
+            refreshMenuUI();
+            playTone(720, "triangle", 0.25, 0.1);
+        };
+
+        window.buyUpgrade = function(id) {
+            const upg = ALL_UPGRADES.find(u => u.id === id);
+            const lvl = getUpgradeLevel(id);
+            if (!upg || lvl >= upg.max) return;
+            const cost = Math.round(upg.baseCost * Math.pow(1.35, lvl));
+            if (saveData.coins < cost) {
+                playTone(180, "sawtooth", 0.15, 0.08);
+                return;
+            }
+            saveData.coins -= cost;
+            saveData.upgrades[id] = lvl + 1;
+            persistSave();
+            renderShop();
+            refreshMenuUI();
+            playTone(740, "sine", 0.22, 0.1);
+        };
+
+        // ==========================================
+        // 8. OLAY DİNLEYİCİLERİ (KLAVYE, DOKUNMATİK, BUTONLAR)
+        // ==========================================
+        document.getElementById("btn-start-game").addEventListener("click", startGame);
+        document.getElementById("btn-retry-game").addEventListener("click", startGame);
+        document.getElementById("btn-home-hud").addEventListener("click", returnToHome);
+        document.getElementById("btn-pause-home").addEventListener("click", returnToHome);
+        document.getElementById("btn-over-home").addEventListener("click", returnToHome);
+        document.getElementById("btn-pause-hud").addEventListener("click", togglePause);
+        document.getElementById("btn-resume-game").addEventListener("click", togglePause);
+        document.getElementById("btn-camera-hud").addEventListener("click", cycleCameraMode);
+        document.getElementById("btn-trigger-nitro").addEventListener("click", activateNitro);
+
+        document.getElementById("btn-open-shop").addEventListener("click", () => {
+            document.getElementById("shop-menu").classList.remove("hidden");
+            renderShop();
+        });
+        document.getElementById("btn-over-shop").addEventListener("click", () => {
+            document.getElementById("gameover-menu").classList.add("hidden");
+            document.getElementById("shop-menu").classList.remove("hidden");
+            renderShop();
+        });
+        document.getElementById("btn-close-shop").addEventListener("click", () => {
+            document.getElementById("shop-menu").classList.add("hidden");
+            if (!isPlaying) document.getElementById("main-menu").classList.remove("hidden");
+        });
+        document.getElementById("tab-chars").addEventListener("click", () => { activeShopTab = "chars"; renderShop(); });
+        document.getElementById("tab-upgrades").addEventListener("click", () => { activeShopTab = "upgrades"; renderShop(); });
+
+        document.querySelectorAll(".theme-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                setWorldTheme(btn.dataset.theme);
+                playTone(580, "sine", 0.08, 0.05);
+            });
+        });
+        document.getElementById("btn-sound-hud").addEventListener("click", toggleSound);
+        document.getElementById("btn-sound-menu").addEventListener("click", toggleSound);
+
+        let wheelSpinning = false;
+        let wheelRotation = 0;
+        const WHEEL_REWARDS = [100, 350, 150, 1000, 500, 250];
+        document.getElementById("btn-open-wheel").addEventListener("click", () => {
+            document.getElementById("wheel-modal").classList.remove("hidden");
+        });
+        document.getElementById("btn-close-wheel").addEventListener("click", () => {
+            if (!wheelSpinning) document.getElementById("wheel-modal").classList.add("hidden");
+        });
+        document.getElementById("btn-spin-wheel").addEventListener("click", () => {
+            if (wheelSpinning) return;
+            const todayKey = new Date().toDateString();
+            if (saveData.lastWheelSpin === todayKey) {
+                document.getElementById("wheel-status-text").textContent = "Bugünkü ücretsiz hakkını kullandın! Yarın tekrar gel.";
+                playTone(200, "sawtooth", 0.14, 0.06);
+                return;
+            }
+            wheelSpinning = true;
+            const winIdx = Math.floor(Math.random() * WHEEL_REWARDS.length);
+            const sliceAngle = 360 / WHEEL_REWARDS.length;
+            wheelRotation += 1440 + (360 - winIdx * sliceAngle - sliceAngle / 2);
+            document.getElementById("wheel-spinner").style.transform = `rotate(${wheelRotation}deg)`;
+            document.getElementById("wheel-status-text").textContent = "Çark dönüyor... Bol şans!";
+            playTone(440, "triangle", 0.25, 0.08);
+
+            setTimeout(() => {
+                const prize = WHEEL_REWARDS[winIdx];
+                saveData.coins += prize;
+                saveData.lastWheelSpin = todayKey;
+                persistSave();
+                refreshMenuUI();
+                wheelSpinning = false;
+                document.getElementById("wheel-status-text").textContent = `🎉 Tebrikler! +${prize} Altın Kazandın!`;
+                playTone(760, "sine", 0.3, 0.1);
+            }, 3300);
+        });
+
+        document.getElementById("btn-touch-left").addEventListener("click", moveLeft);
+        document.getElementById("btn-touch-right").addEventListener("click", moveRight);
+        document.getElementById("btn-touch-jump").addEventListener("click", jump);
+
+        window.addEventListener("keydown", e => {
+            if (e.code === "ArrowLeft" || e.code === "KeyA") moveLeft();
+            else if (e.code === "ArrowRight" || e.code === "KeyD") moveRight();
+            else if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") jump();
+            else if (e.code === "KeyC") cycleCameraMode();
+            else if (e.code === "KeyN") activateNitro();
+            else if (e.code === "KeyP" || e.code === "Escape") togglePause();
+        });
+
+        let touchStartX = 0;
+        let touchStartY = 0;
+        window.addEventListener("touchstart", e => {
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+        }, { passive: true });
+
+        window.addEventListener("touchend", e => {
+            if (!isPlaying || isPaused) return;
+            const dx = e.changedTouches[0].clientX - touchStartX;
+            const dy = e.changedTouches[0].clientY - touchStartY;
+            if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 28) {
+                if (dx > 0) moveRight();
+                else moveLeft();
+            } else if (dy < -32) {
+                jump();
+            }
+        }, { passive: true });
+
+        window.addEventListener("resize", () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // ==========================================
+        // 9. ANA ANİMASYON VE FİZİK DÖNGÜSÜ
+        // ==========================================
+        let spawnTimer = 0;
+        let frameTick = 0;
+
+        function animateLoop() {
+            requestAnimationFrame(animateLoop);
+            frameTick++;
+
+            birds.forEach(b => {
+                b.position.z += 0.08;
+                if (b.position.z > 20) b.position.z = -150;
+                const flap = Math.sin(frameTick * 0.16 + b.userData.phase) * 0.45;
+                b.userData.leftWing.rotation.z = flap;
+                b.userData.rightWing.rotation.z = -flap;
+            });
+
+            if (isPlaying && !isPaused) {
+                const charType = getSelectedCharacter().type;
+                baseSpeed = Math.min(0.86, baseSpeed + 0.00008);
+                const isNitroActive = nitroTimer > 0;
+                const effectiveSpeed = isNitroActive ? baseSpeed * 1.72 : baseSpeed;
+
+                if (nitroTimer > 0) {
+                    nitroTimer--;
+                    if (nitroFlameMesh) {
+                        nitroFlameMesh.visible = true;
+                        nitroFlameMesh.scale.setScalar(0.85 + Math.random() * 0.35);
+                    }
+                    score += (1 + getUpgradeLevel("nitroScore") * 0.5);
+                    if (nitroTimer <= 0 && nitroFlameMesh) nitroFlameMesh.visible = false;
+                }
+
+                if (magnetTimer > 0) magnetTimer--;
+                if (doubleTimer > 0) doubleTimer--;
+                if (comboTimer > 0) {
+                    comboTimer--;
+                    if (comboTimer <= 0) comboCount = 0;
+                }
+
+                // Mesafe Skoru (Canavar Kamyon ve Ejderha Bonuslu)
+                const charScoreMult = charType === "animal_dragon" ? 1.25 : charType === "truck" ? 1.20 : 1.0;
+                const scoreFactor = (1 + getUpgradeLevel("scoreMult") * 0.15 + getUpgradeLevel("megaEngine") * 0.05) * charScoreMult;
+                score += effectiveSpeed * 0.95 * scoreFactor * (doubleTimer > 0 ? 2 : 1);
+
+                // Yol Çizgileri, Sokak Lambaları, Adalar ve Bulut Akışı
+                laneDashes.forEach(d => {
+                    d.position.z += effectiveSpeed;
+                    if (d.position.z > 14) d.position.z -= 168;
+                });
+
+                streetLamps.forEach(l => {
+                    l.position.z += effectiveSpeed;
+                    if (l.position.z > 16) l.position.z -= 192;
+                });
+
+                islands.forEach(isl => {
+                    isl.position.z += effectiveSpeed * 0.55;
+                    if (isl.position.z > 24) isl.position.z -= 192;
+                });
+
+                clouds.forEach(cl => {
+                    cl.position.z += effectiveSpeed * 0.25;
+                    if (cl.position.z > 24) cl.position.z -= 198;
+                });
+
+                // Oyuncu Yatay Geçiş & Zıplama Fiziği (Spor Araba & Helikopter Özellikli)
+                const targetX = LANES[currentLane];
+                const carSteerBonus = charType === "car" ? 0.05 : 0;
+                const steerLerp = 0.16 + getUpgradeLevel("steerSpeed") * 0.02 + carSteerBonus;
+                const prevX = player.position.x;
+                player.position.x += (targetX - player.position.x) * steerLerp;
+                const deltaX = player.position.x - prevX;
+                player.rotation.z = -deltaX * 0.45;
+
+                frontWheels.forEach(fw => { fw.rotation.y = -deltaX * 1.4; });
+                playerWheels.forEach(w => { w.rotation.x -= effectiveSpeed * 0.85; });
+                if (playerPropeller) playerPropeller.rotation.y += 0.45;
+                if (policeBeacons.length === 2) {
+                    const blink = Math.floor(frameTick / 8) % 2 === 0;
+                    policeBeacons[0].visible = blink;
+                    policeBeacons[1].visible = !blink;
+                }
+
+                if (isJumping) {
+                    player.position.y += playerVelY;
+                    // Helikopter havada daha yavaş süzülür
+                    const gravity = (charType === "heli" && playerVelY < 0) ? 0.011 : 0.017;
+                    playerVelY -= gravity;
+                    if (player.position.y <= PLAYER_BASE_Y) {
+                        player.position.y = PLAYER_BASE_Y;
+                        isJumping = false;
+                        playerVelY = 0;
+                    }
+                }
+
+                // Yeni Satır Üretimi
+                spawnTimer += effectiveSpeed;
+                if (spawnTimer > 19) {
+                    spawnTimer = 0;
+                    spawnRow();
+                }
+
+                // Engellerle Çarpışma, Hareketli Engeller ve Yakın Geçiş
+                for (let i = obstacles.length - 1; i >= 0; i--) {
+                    const obs = obstacles[i];
+                    obs.position.z += effectiveSpeed;
+
+                    if (obs.userData.isMoving) {
+                        obs.position.x += obs.userData.moveDir * 0.055;
+                        if (obs.position.x > 2.8 || obs.position.x < -2.8) obs.userData.moveDir *= -1;
+                    }
+
+                    const dx = Math.abs(player.position.x - obs.position.x);
+                    const dz = Math.abs(player.position.z - obs.position.z);
+
+                    if (!obs.userData.nearMissed && obs.position.z > 0.6 && obs.position.z < 2.2 && dx >= 1.15 && dx < 2.55) {
+                        obs.userData.nearMissed = true;
+                        const carNmBonus = charType === "car" ? 35 : 0;
+                        const nmBonus = 75 + getUpgradeLevel("nearMissBonus") * 20 + carNmBonus;
+                        score += nmBonus;
+                        showToast(`⚡ YAKIN GEÇİŞ! +${nmBonus}`);
+                        playTone(640, "sine", 0.1, 0.05);
+                    }
+
+                    if (dx < 1.12 && dz < 1.1 && player.position.y < obs.userData.height - 0.15) {
+                        if (isNitroActive) {
+                            createExplosion(obs.position, 0x38bdf8, 16);
+                            score += 100;
+                            scene.remove(obs);
+                            obstacles.splice(i, 1);
+                            playTone(580, "square", 0.12, 0.07);
+                            continue;
+                        } else if (shieldCount > 0) {
+                            shieldCount--;
+                            screenShake = 0.35;
+                            score += getUpgradeLevel("shieldBounce") * 100;
+                            createExplosion(obs.position, 0x10b981, 18);
+                            showToast("🛡️ KALKAN SENİ KORUDU!");
+                            playTone(320, "triangle", 0.25, 0.1);
+                            scene.remove(obs);
+                            obstacles.splice(i, 1);
+                            continue;
+                        } else {
+                            gameOver();
+                            return;
+                        }
+                    }
+
+                    if (obs.position.z > 16) {
+                        scene.remove(obs);
+                        obstacles.splice(i, 1);
+                    }
+                }
+
+                // Zıplama Rampaları (Trambolin - Daha Dengeli Zıplama Yüksekliği)
+                for (let i = rampsList.length - 1; i >= 0; i--) {
+                    const ramp = rampsList[i];
+                    ramp.position.z += effectiveSpeed;
+
+                    if (!ramp.userData.used &&
+                        Math.abs(player.position.x - ramp.position.x) < 1.35 &&
+                        Math.abs(player.position.z - ramp.position.z) < 1.4 &&
+                        player.position.y <= PLAYER_BASE_Y + 0.5) {
+                        ramp.userData.used = true;
+                        isJumping = true;
+                        playerVelY = 0.31; // Rampa zıplama yüksekliği daha da kısaltıldı
+                        score += 150;
+                        saveData.quests.jumpProgress++;
+                        createExplosion(ramp.position, 0x10b981, 16);
+                        showToast("🚀 RAMPA SIÇRAYIŞI! +150");
+                        playTone(620, "sine", 0.24, 0.09);
+                    }
+
+                    if (ramp.position.z > 16) {
+                        scene.remove(ramp);
+                        rampsList.splice(i, 1);
+                    }
+                }
+
+                // Altın Toplama (UFO Çekim Alanı, Motor Kombo & Ejderha Altın Bonusu)
+                for (let i = coinsList.length - 1; i >= 0; i--) {
+                    const coin = coinsList[i];
+                    coin.position.z += effectiveSpeed;
+                    coin.rotation.y += 0.07;
+
+                    const ufoPullRange = charType === "ufo" ? -26 : 0;
+                    const activeRange = -32 - getUpgradeLevel("magnetRange") * 4 + ufoPullRange;
+                    if ((magnetTimer > 0 || charType === "ufo") && coin.position.z > activeRange && coin.position.z < 4) {
+                        const pullStrength = magnetTimer > 0 ? 0.16 : 0.075;
+                        coin.position.x += (player.position.x - coin.position.x) * pullStrength;
+                        coin.position.y += ((player.position.y + 0.75) - coin.position.y) * pullStrength;
+                    }
+
+                    if (Math.abs(player.position.x - coin.position.x) < 1.25 &&
+                        Math.abs(player.position.z - coin.position.z) < 1.3 &&
+                        Math.abs((player.position.y + 0.7) - coin.position.y) < 1.35) {
+                        comboCount++;
+                        const motoComboBonus = charType === "moto" ? 65 : 0;
+                        comboTimer = 110 + getUpgradeLevel("comboKeep") * 25 + motoComboBonus;
+
+                        const dragonMult = charType === "animal_dragon" ? 1.25 : 1.0;
+                        const mult = Math.round((1 + Math.floor(getUpgradeLevel("coinMult") * 0.5)) * (doubleTimer > 0 ? 2 : 1) * dragonMult);
+                        runCoins += Math.max(1, mult);
+                        score += 15 * Math.min(comboCount, 10);
+                        createExplosion(coin.position, 0xfacc15, 7);
+                        playTone(840 + Math.min(comboCount, 12) * 25, "sine", 0.08, 0.06);
+                        scene.remove(coin);
+                        coinsList.splice(i, 1);
+                        continue;
+                    }
+
+                    if (coin.position.z > 16) {
+                        scene.remove(coin);
+                        coinsList.splice(i, 1);
+                    }
+                }
+
+                // Sürpriz Güç & Nitro Kristalleri (Jet Uçak +%30 Nitro, Hız Teknesi +%35 Süre)
+                for (let i = powerupsList.length - 1; i >= 0; i--) {
+                    const p = powerupsList[i];
+                    p.position.z += effectiveSpeed;
+                    p.rotation.y += 0.06;
+
+                    if (Math.abs(player.position.x - p.position.x) < 1.3 &&
+                        Math.abs(player.position.z - p.position.z) < 1.35) {
+                        const pType = p.userData.type;
+                        const shipDurMult = charType === "ship" ? 1.35 : 1.0;
+
+                        if (pType === "nitro") {
+                            const nitroGain = charType === "plane" ? 30 : 20;
+                            nitroCharge = Math.min(100, nitroCharge + nitroGain);
+                            createExplosion(p.position, 0x06b6d4, 14);
+                            showToast(nitroCharge >= 100 ? "🔥 NİTRO %100 HAZIR! (N)" : `⚡ NİTRO DOLDU: %${nitroCharge}`);
+                            playTone(660, "triangle", 0.18, 0.09);
+                        } else if (pType === "magnet") {
+                            magnetTimer = Math.round((420 + getUpgradeLevel("magnetDur") * 60) * shipDurMult);
+                            createExplosion(p.position, 0xa855f7, 14);
+                            showToast("🧲 ALTIN MIKNATISI AKTİF!");
+                            playTone(600, "sine", 0.2, 0.08);
+                        } else if (pType === "shield") {
+                            shieldCount++;
+                            if (getUpgradeLevel("luckyShield") > 0) runCoins += 5;
+                            createExplosion(p.position, 0x10b981, 14);
+                            showToast("🛡️ EKSTRA KALKAN KAZANILDI!");
+                            playTone(540, "sine", 0.2, 0.08);
+                        } else if (pType === "double") {
+                            doubleTimer = Math.round((420 + getUpgradeLevel("doubleDur") * 60) * shipDurMult);
+                            createExplosion(p.position, 0xf97316, 14);
+                            showToast("✨ 2X SKOR & ALTIN AKTİF!");
+                            playTone(700, "sine", 0.2, 0.08);
+                        }
+                        scene.remove(p);
+                        powerupsList.splice(i, 1);
+                        continue;
+                    }
+
+                    if (p.position.z > 16) {
+                        scene.remove(p);
+                        powerupsList.splice(i, 1);
+                    }
+                }
+
+                updateHUD();
+            } else if (!isPlaying) {
+                player.rotation.y += 0.012;
+            }
+
+            // Parçacık Efektleri
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const pt = particles[i];
+                pt.position.add(pt.userData.vel);
+                pt.userData.life--;
+                pt.scale.setScalar(Math.max(0.01, pt.userData.life / 28));
+                if (pt.userData.life <= 0) {
+                    scene.remove(pt);
+                    particles.splice(i, 1);
+                }
+            }
+
+            // Kamera Takibi & 5 Kamera Açısı
+            const camCfg = CAMERA_MODES[cameraModeIdx];
+            const targetCamX = cameraModeIdx === 3 ? player.position.x : camCfg.pos[0] + player.position.x * 0.35;
+            const targetCamY = cameraModeIdx === 3 ? player.position.y + camCfg.pos[1] : camCfg.pos[1] + player.position.y * 0.25;
+            const targetCamZ = camCfg.pos[2];
+
+            camera.position.x += (targetCamX - camera.position.x) * 0.14;
+            camera.position.y += (targetCamY - camera.position.y) * 0.14;
+            camera.position.z += (targetCamZ - camera.position.z) * 0.14;
+
+            if (screenShake > 0) {
+                camera.position.x += (Math.random() - 0.5) * screenShake;
+                camera.position.y += (Math.random() - 0.5) * screenShake;
+                screenShake *= 0.85;
+                if (screenShake < 0.01) screenShake = 0;
+            }
+
+            const targetFov = nitroTimer > 0 ? 74 : 62;
+            camera.fov += (targetFov - camera.fov) * 0.1;
+            camera.updateProjectionMatrix();
+
+            camera.lookAt(player.position.x * 0.6, camCfg.lookY + player.position.y * 0.3, -12);
+            renderer.render(scene, camera);
+        }
+
+        window.onload = function() {
+            refreshMenuUI();
+            animateLoop();
+        };
+    </script>
+</body>
+</html>

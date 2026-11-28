@@ -1,0 +1,2722 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Esma-ül Hüsna Oyunu | İlim & Tefekkür</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #031714;
+            --bg-card: rgba(6, 38, 33, 0.28);
+            --bg-elevated: rgba(10, 56, 48, 0.34);
+            --accent-gold: #d4af37;
+            --accent-light: #fde08d;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-primary);
+            color: #f0fdf4;
+            min-height: 100vh;
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            transition: background-image 0.6s ease, background-color 0.5s ease;
+            background-image:
+                linear-gradient(to bottom, rgba(3, 23, 20, 0.14), rgba(3, 23, 20, 0.26)),
+                url('https://images.unsplash.com/photo-1542816417-0983c9c9ad53?auto=format&fit=crop&w=1920&q=90');
+        }
+
+        body.theme-kaaba {
+            --bg-primary: #09090b;
+            --bg-card: rgba(18, 18, 22, 0.28);
+            --bg-elevated: rgba(28, 28, 34, 0.34);
+            background-image:
+                linear-gradient(to bottom, rgba(9, 9, 11, 0.14), rgba(9, 9, 11, 0.26)),
+                url('https://images.unsplash.com/photo-1580418827493-f2b22c0a76cb?auto=format&fit=crop&w=1920&q=90');
+        }
+
+        body.theme-quds {
+            --bg-primary: #07192c;
+            --bg-card: rgba(12, 39, 68, 0.28);
+            --bg-elevated: rgba(18, 56, 97, 0.34);
+            background-image:
+                linear-gradient(to bottom, rgba(7, 25, 44, 0.14), rgba(7, 25, 44, 0.26)),
+                url('https://images.unsplash.com/photo-1584551246679-0daf3d275d0f?auto=format&fit=crop&w=1920&q=90');
+        }
+
+        .arabic-font {
+            font-family: 'Amiri', serif;
+            direction: rtl;
+        }
+
+        .gold-border {
+            border: 1px solid rgba(212, 175, 55, 0.35);
+        }
+
+        .gold-gradient-text {
+            background: linear-gradient(135deg, #fde08d 0%, #d4af37 55%, #b8860b 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .gold-btn {
+            background: linear-gradient(135deg, #fde08d 0%, #d4af37 100%);
+            color: #031714;
+            font-weight: 700;
+            box-shadow: 0 4px 14px rgba(212, 175, 55, 0.3);
+            transition: all 0.2s ease;
+        }
+
+        .gold-btn:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(212, 175, 55, 0.45);
+        }
+
+        .gold-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .card-surface {
+            background-color: var(--bg-card);
+            backdrop-filter: blur(4px);
+        }
+
+        .elevated-surface {
+            background-color: var(--bg-elevated);
+            backdrop-filter: blur(4px);
+        }
+
+        /* Hafıza Kartı Animasyonu */
+        .memory-card {
+            perspective: 900px;
+            cursor: pointer;
+        }
+
+        .memory-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+
+        .memory-card.flipped .memory-card-inner,
+        .memory-card.matched .memory-card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .memory-front, .memory-back {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            border-radius: 0.85rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 0.4rem;
+            text-align: center;
+        }
+
+        .memory-front {
+            background: linear-gradient(145deg, #0a3830, #041e1a);
+            border: 1px solid rgba(212, 175, 55, 0.4);
+        }
+
+        .memory-back {
+            background: linear-gradient(145deg, #0f4c42, #072b25);
+            border: 1px solid #fde08d;
+            transform: rotateY(180deg);
+        }
+
+        .memory-card.matched .memory-back {
+            background: linear-gradient(145deg, #065f46, #064e3b);
+            border-color: #34d399;
+        }
+
+        @keyframes pulseRing {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 14px rgba(244, 63, 94, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(244, 63, 94, 0); }
+        }
+
+        .mic-recording {
+            animation: pulseRing 1.3s infinite;
+        }
+
+        /* Günlük Bereket Çarkı */
+        .wheel-disc {
+            transition: transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99);
+            background: conic-gradient(
+                #065f46 0deg 60deg,
+                #92400e 60deg 120deg,
+                #0f766e 120deg 180deg,
+                #78350f 180deg 240deg,
+                #115e59 240deg 300deg,
+                #b45309 300deg 360deg
+            );
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen selection:bg-[#d4af37] selection:text-[#031714]">
+
+    <!-- ÜST NAVİGASYON ÇUBUĞU -->
+    <header class="sticky top-0 z-40 backdrop-blur-sm bg-[#031714]/55 border-b border-[#d4af37]/30 px-3 sm:px-6 py-3">
+        <div class="max-w-5xl mx-auto flex items-center justify-between gap-2">
+            <!-- Sol: Logo ve Ana Sayfa Butonu -->
+            <div class="flex items-center gap-2.5">
+                <button id="homeBtn" onclick="showScreen('menu')" class="hidden px-3 py-2 rounded-xl elevated-surface border border-[#d4af37]/40 text-[#fde08d] hover:brightness-110 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-house"></i>
+                    <span class="hidden sm:inline">Ana Menü</span>
+                </button>
+                <div onclick="showScreen('menu')" class="cursor-pointer flex items-center gap-2.5">
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-[#fde08d] to-[#b8860b] flex items-center justify-center text-[#031714] shadow-md">
+                        <i class="fa-solid fa-mosque text-base sm:text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-sm sm:text-lg font-extrabold gold-gradient-text leading-tight">Esma-ül Hüsna</h1>
+                        <p class="text-[10px] sm:text-xs text-emerald-300/70">99 İsim İlim & Tefekkür</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sağ: Altın, Rekor, Görevler, Rozetler, Market ve Ses -->
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <!-- Altın Göstergesi -->
+                <button onclick="showScreen('market')" class="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl elevated-surface border border-[#d4af37]/40 flex items-center gap-1.5 hover:border-[#fde08d] transition" title="İslam Marketi">
+                    <i class="fa-solid fa-coins text-[#fde08d] text-xs sm:text-sm"></i>
+                    <span id="coinBalanceDisplay" class="font-bold text-xs sm:text-sm text-[#fde08d]">100</span>
+                </button>
+
+                <!-- Sandık Anahtarı Göstergesi -->
+                <button onclick="showScreen('market')" class="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl elevated-surface border border-amber-400/40 flex items-center gap-1.5 hover:border-amber-300 transition" title="Sandık Anahtarı (Her 5 bölümde 1 anahtar kazanılır)">
+                    <i class="fa-solid fa-key text-amber-300 text-xs sm:text-sm"></i>
+                    <span id="keyBalanceDisplay" class="font-bold text-xs sm:text-sm text-amber-300">0/3</span>
+                </button>
+
+                <!-- İlim Makamı / Rütbe Göstergesi -->
+                <button onclick="showScreen('achievements')" class="hidden sm:flex px-3 py-2 rounded-xl elevated-surface border border-emerald-400/35 items-center gap-1.5 text-xs text-emerald-200 hover:border-[#fde08d] transition" title="İlim Yolculuğu Makamın">
+                    <i class="fa-solid fa-graduation-cap text-[#fde08d]"></i>
+                    <span id="rankTitleDisplay" class="font-bold text-[#fde08d]">Mübtedi</span>
+                </button>
+
+                <!-- Günlük Bereket Çarkı -->
+                <button onclick="showScreen('wheel')" class="px-2.5 sm:px-3 py-2 rounded-xl elevated-surface border border-amber-400/40 text-amber-300 hover:brightness-110 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 relative" title="Günlük Bereket Çarkı">
+                    <i class="fa-solid fa-dharmachakra text-[#fde08d]"></i>
+                    <span class="hidden md:inline">Çark</span>
+                    <span id="wheelAlertDot" class="hidden w-2.5 h-2.5 rounded-full bg-emerald-400 absolute -top-1 -right-1 animate-ping"></span>
+                </button>
+
+                <!-- Market -->
+                <button onclick="showScreen('market')" class="px-2.5 sm:px-3 py-2 rounded-xl elevated-surface border border-[#d4af37]/30 text-[#fde08d] hover:brightness-110 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5" title="İslam Marketi & Kutular">
+                    <i class="fa-solid fa-store text-[#d4af37]"></i>
+                    <span class="hidden md:inline">Market</span>
+                </button>
+
+                <!-- Günlük Görevler -->
+                <button onclick="showScreen('quests')" class="px-2.5 sm:px-3 py-2 rounded-xl elevated-surface border border-[#d4af37]/30 text-emerald-200 hover:brightness-110 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 relative" title="Günlük Görevler">
+                    <i class="fa-solid fa-scroll text-[#d4af37]"></i>
+                    <span class="hidden md:inline">Görevler</span>
+                    <span id="questAlertDot" class="hidden w-2.5 h-2.5 rounded-full bg-rose-500 absolute -top-1 -right-1 animate-ping"></span>
+                </button>
+
+                <!-- Rozetler -->
+                <button onclick="showScreen('achievements')" class="px-2.5 sm:px-3 py-2 rounded-xl elevated-surface border border-[#d4af37]/30 text-amber-300 hover:brightness-110 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5" title="Başarımlar">
+                    <i class="fa-solid fa-medal text-[#d4af37]"></i>
+                    <span class="hidden md:inline">Rozetler</span>
+                </button>
+
+                <!-- Ses Aç/Kapat -->
+                <button id="soundToggleBtn" onclick="toggleSound()" class="p-2 sm:p-2.5 rounded-xl elevated-surface border border-[#d4af37]/30 text-[#d4af37] hover:brightness-110 transition" title="Sesi Aç/Kapat">
+                    <i id="soundIcon" class="fa-solid fa-volume-high text-xs sm:text-sm"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ANA İÇERİK ALANI -->
+    <main class="flex-grow flex items-center justify-center p-3 sm:p-6">
+        <div class="w-full max-w-5xl">
+
+            <!-- 1. ANA MENÜ EKRANI -->
+            <section id="menuScreen" class="space-y-6">
+                <!-- Karşılama Banner & İlim Makamı İlerleme Çubuğu -->
+                <div class="card-surface rounded-3xl p-5 sm:p-7 gold-border shadow-2xl text-center relative overflow-hidden">
+                    <p class="arabic-font text-3xl sm:text-4xl text-[#fde08d] mb-1">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-white mb-1">Allah'ın 99 Güzel İsmini Öğren & Tefekkür Et</h2>
+                    <p class="text-xs sm:text-sm text-emerald-200/80 max-w-2xl mx-auto mb-4">
+                        Bilgi yarışmaları, iki kişilik düello, sesli telaffuz, kart eşleştirme ve günlük bereket çarkı ile Esma-ül Hüsna yolculuğuna başla.
+                    </p>
+
+                    <!-- İlim Yolculuğu Makam Barı -->
+                    <div class="max-w-xl mx-auto p-3 rounded-2xl elevated-surface border border-[#d4af37]/30 text-left">
+                        <div class="flex items-center justify-between text-xs mb-1.5">
+                            <span class="font-bold text-[#fde08d] flex items-center gap-1.5">
+                                <i class="fa-solid fa-graduation-cap"></i>
+                                Makam: <span id="menuRankName">Mübtedi</span>
+                            </span>
+                            <span class="text-emerald-200/80">İlim Puanı: <strong id="menuWisdomXp" class="text-white">0</strong> / <span id="menuNextRankXp">150</span></span>
+                        </div>
+                        <div class="w-full h-2.5 rounded-full bg-[#031714] overflow-hidden border border-[#d4af37]/20">
+                            <div id="menuRankProgressBar" class="h-full bg-gradient-to-r from-[#d4af37] to-[#fde08d] transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                        <p id="menuRankRewardHint" class="text-[11px] text-emerald-300/75 mt-1">Sonraki makama ulaştığında +1 Sandık Anahtarı ve +50 Altın kazanırsın!</p>
+                    </div>
+                </div>
+
+                <!-- İki Sütunlu Ana Menü Izgarası -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">
+
+                    <!-- SOL SÜTUN: Anlam Eşleştirme + Tefekkür Köşesi -->
+                    <div class="flex flex-col gap-5">
+                        <!-- Anlam Eşleştirme Kartı -->
+                        <div class="card-surface rounded-3xl p-5 sm:p-6 gold-border shadow-xl">
+                            <div class="flex items-center gap-3 mb-3">
+                                <div class="w-11 h-11 rounded-2xl bg-[#d4af37]/15 border border-[#d4af37]/40 flex items-center justify-center text-[#fde08d] text-lg">
+                                    <i class="fa-solid fa-book-quran"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-lg font-bold text-white">Anlam Eşleştirme</h3>
+                                    <p class="text-xs text-emerald-200/75">Verilen Esma-ül Hüsna'nın doğru anlamını seçin</p>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2.5 mt-4">
+                                <button onclick="startGame('meaning', 'easy')" class="py-3 px-2 rounded-2xl elevated-surface hover:bg-[#d4af37] hover:text-[#031714] border border-[#d4af37]/40 font-bold text-xs sm:text-sm transition flex flex-col items-center gap-1">
+                                    <i class="fa-solid fa-seedling text-emerald-400"></i>
+                                    <span>Çocuk</span>
+                                    <span class="text-[10px] opacity-75">8 Soru</span>
+                                </button>
+                                <button onclick="startGame('meaning', 'medium')" class="py-3 px-2 rounded-2xl elevated-surface hover:bg-[#d4af37] hover:text-[#031714] border border-[#d4af37]/40 font-bold text-xs sm:text-sm transition flex flex-col items-center gap-1">
+                                    <i class="fa-solid fa-feather-pointed text-amber-300"></i>
+                                    <span>Ergen</span>
+                                    <span class="text-[10px] opacity-75">12 Soru</span>
+                                </button>
+                                <button onclick="startGame('meaning', 'hard')" class="py-3 px-2 rounded-2xl elevated-surface hover:bg-[#d4af37] hover:text-[#031714] border border-[#d4af37]/40 font-bold text-xs sm:text-sm transition flex flex-col items-center gap-1">
+                                    <i class="fa-solid fa-crown text-[#fde08d]"></i>
+                                    <span>Yetişkin</span>
+                                    <span class="text-[10px] opacity-75">15 Soru</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Tefekkür Köşesi Kartı (Sol alt boşluğu değerlendirir) -->
+                        <div class="card-surface rounded-3xl p-5 sm:p-6 gold-border shadow-xl flex-grow flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between mb-3">
+                                    <span class="px-3 py-1 rounded-full bg-[#d4af37]/15 border border-[#d4af37]/30 text-[#fde08d] text-xs font-bold flex items-center gap-1.5">
+                                        <i class="fa-solid fa-star-and-crescent"></i> Tefekkür Köşesi
+                                    </span>
+                                    <button onclick="refreshReflectionCard()" class="text-xs text-emerald-300 hover:text-[#fde08d] flex items-center gap-1 transition">
+                                        <i class="fa-solid fa-rotate"></i> Başka İsim
+                                    </button>
+                                </div>
+                                <div class="text-center py-3 px-2 rounded-2xl elevated-surface border border-[#d4af37]/20 mb-3">
+                                    <p id="refArabic" class="arabic-font text-4xl sm:text-5xl text-[#fde08d] mb-1">الرَّحْمَنُ</p>
+                                    <h4 id="refName" class="text-lg font-extrabold text-white">Er-Rahmân</h4>
+                                    <p id="refMeaning" class="text-xs font-semibold text-emerald-300 mt-0.5">Dünyada bütün mahlûkata merhamet eden</p>
+                                </div>
+                                <p id="refDesc" class="text-xs sm:text-sm text-emerald-100/80 leading-relaxed">
+                                    Rahmeti her şeyi kuşatan, inanan inanmayan ayırt etmeksizin tüm varlıklara nimet veren yüce yaratıcı.
+                                </p>
+                            </div>
+                            <div class="mt-4 pt-3 border-t border-[#d4af37]/20 flex items-center justify-between gap-2">
+                                <button onclick="showScreen('study')" class="text-xs font-bold text-[#fde08d] hover:underline flex items-center gap-1.5">
+                                    <i class="fa-solid fa-book-open"></i> 99 İsmin Tamamını Gör
+                                </button>
+                                <button onclick="openZikirWithCurrentReflection()" class="px-3 py-1.5 rounded-xl elevated-surface border border-[#d4af37]/40 text-xs font-semibold text-emerald-200 hover:border-[#fde08d] transition">
+                                    <i class="fa-solid fa-dharmachakra mr-1 text-[#d4af37]"></i> Zikret
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SAĞ SÜTUN: Diğer Oyun Modları ve Araçlar -->
+                    <div class="flex flex-col gap-3.5">
+                        <!-- Kart Eşleştirme (Hafıza) -->
+                        <div class="card-surface rounded-3xl p-5 gold-border shadow-xl">
+                            <div class="flex items-center justify-between mb-3">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-xl bg-emerald-500/20 flex items-center justify-center text-emerald-300">
+                                        <i class="fa-solid fa-layer-group"></i>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-bold text-white text-sm sm:text-base">Kart Eşleştirme (Hafıza)</h4>
+                                        <p class="text-xs text-emerald-200/70">İsim ve anlam kartlarını eşleştir</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2">
+                                <button onclick="startMemoryGame('easy')" class="py-2 px-2 rounded-xl elevated-surface hover:bg-[#d4af37] hover:text-[#031714] border border-[#d4af37]/35 text-xs font-bold transition">
+                                    Çocuk<br><span class="text-[10px] font-normal opacity-80">25 Kart • 50 Hamle</span>
+                                </button>
+                                <button onclick="startMemoryGame('medium')" class="py-2 px-2 rounded-xl elevated-surface hover:bg-[#d4af37] hover:text-[#031714] border border-[#d4af37]/35 text-xs font-bold transition">
+                                    Ergen<br><span class="text-[10px] font-normal opacity-80">50 Kart • 100 Hamle</span>
+                                </button>
+                                <button onclick="startMemoryGame('hard')" class="py-2 px-2 rounded-xl elevated-surface hover:bg-[#d4af37] hover:text-[#031714] border border-[#d4af37]/35 text-xs font-bold transition">
+                                    Yetişkin<br><span class="text-[10px] font-normal opacity-80">100 Kart • 200 Hamle</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Anlamdan İsmi Bul -->
+                        <button onclick="startGame('reverse', 'medium')" class="card-surface hover:brightness-110 p-4 rounded-2xl gold-border flex items-center justify-between transition group">
+                            <div class="flex items-center gap-3 text-left">
+                                <div class="w-10 h-10 rounded-xl bg-amber-500/20 flex items-center justify-center text-amber-300">
+                                    <i class="fa-solid fa-magnifying-glass"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-white text-sm group-hover:text-[#fde08d] transition">Anlamdan İsmi Bul</h4>
+                                    <p class="text-xs text-emerald-200/70">Açıklaması verilen sıfatın hangi isim olduğunu bul</p>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-[#d4af37] group-hover:translate-x-1 transition"></i>
+                        </button>
+
+                        <!-- Sesli Telaffuz Modu -->
+                        <button onclick="startGame('voice', 'medium')" class="card-surface hover:brightness-110 p-4 rounded-2xl gold-border flex items-center justify-between transition group">
+                            <div class="flex items-center gap-3 text-left">
+                                <div class="w-10 h-10 rounded-xl bg-rose-500/20 flex items-center justify-center text-rose-300">
+                                    <i class="fa-solid fa-microphone"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-white text-sm group-hover:text-[#fde08d] transition">Sesli Telaffuz Modu</h4>
+                                    <p class="text-xs text-emerald-200/70">Arapça yazılış ve anlamı gör, mikrofona basılı tutup oku</p>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-[#d4af37] group-hover:translate-x-1 transition"></i>
+                        </button>
+
+                        <!-- İki Kişilik Düello (Aynı Ekranda Karşılıklı) -->
+                        <button onclick="startDuelGame()" class="card-surface hover:brightness-110 p-4 rounded-2xl gold-border flex items-center justify-between transition group">
+                            <div class="flex items-center gap-3 text-left">
+                                <div class="w-10 h-10 rounded-xl bg-indigo-500/20 flex items-center justify-center text-indigo-300">
+                                    <i class="fa-solid fa-people-arrows"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-white text-sm group-hover:text-[#fde08d] transition">İki Kişilik Düello (1v1)</h4>
+                                    <p class="text-xs text-emerald-200/70">Aynı cihazda karşılıklı olarak ilk doğru cevabı ver, puanı kap</p>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-[#d4af37] group-hover:translate-x-1 transition"></i>
+                        </button>
+
+                        <!-- Yıldırım Modu (60 Saniye) -->
+                        <button onclick="startGame('blitz', 'medium')" class="card-surface hover:brightness-110 p-4 rounded-2xl gold-border flex items-center justify-between transition group">
+                            <div class="flex items-center gap-3 text-left">
+                                <div class="w-10 h-10 rounded-xl bg-yellow-500/20 flex items-center justify-center text-yellow-300">
+                                    <i class="fa-solid fa-bolt"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-white text-sm group-hover:text-[#fde08d] transition">Yıldırım Modu (60 Saniye)</h4>
+                                    <p class="text-xs text-emerald-200/70">Süre dolmadan arka arkaya en çok ismi bil</p>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-[#d4af37] group-hover:translate-x-1 transition"></i>
+                        </button>
+
+                        <!-- Harf Tamamlama Bulmacası -->
+                        <button onclick="startWordGame()" class="card-surface hover:brightness-110 p-4 rounded-2xl gold-border flex items-center justify-between transition group">
+                            <div class="flex items-center gap-3 text-left">
+                                <div class="w-10 h-10 rounded-xl bg-cyan-500/20 flex items-center justify-center text-cyan-300">
+                                    <i class="fa-solid fa-spell-check"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-white text-sm group-hover:text-[#fde08d] transition">Harf Tamamlama Bulmacası</h4>
+                                    <p class="text-xs text-emerald-200/70">Eksik harfleri tamamlayarak Esma-ül Hüsna'yı çöz</p>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-[#d4af37] group-hover:translate-x-1 transition"></i>
+                        </button>
+
+                        <!-- Dijital Zikirmatik & Rehber Alt Satır -->
+                        <div class="grid grid-cols-2 gap-3">
+                            <button onclick="showScreen('zikir')" class="card-surface hover:brightness-110 p-4 rounded-2xl gold-border flex items-center gap-2.5 transition group text-left">
+                                <div class="w-9 h-9 rounded-xl bg-emerald-500/20 flex items-center justify-center text-emerald-300 shrink-0">
+                                    <i class="fa-solid fa-dharmachakra"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-white text-xs sm:text-sm group-hover:text-[#fde08d]">Zikirmatik</h4>
+                                    <p class="text-[11px] text-emerald-200/70">Tesbihat & Altın</p>
+                                </div>
+                            </button>
+
+                            <button onclick="showScreen('study')" class="card-surface hover:brightness-110 p-4 rounded-2xl gold-border flex items-center gap-2.5 transition group text-left">
+                                <div class="w-9 h-9 rounded-xl bg-amber-500/20 flex items-center justify-center text-amber-300 shrink-0">
+                                    <i class="fa-solid fa-book-open"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-white text-xs sm:text-sm group-hover:text-[#fde08d]">99 İsim Rehberi</h4>
+                                    <p class="text-[11px] text-emerald-200/70">Tüm Liste & Arama</p>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. BİLGİ YARIŞMASI & SESLİ MOD EKRANI -->
+            <section id="gameScreen" class="hidden card-surface rounded-3xl p-5 sm:p-8 gold-border shadow-2xl">
+                <!-- Üst Bilgi Çubuğu -->
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-5 border-b border-[#d4af37]/20">
+                    <div class="flex items-center gap-3">
+                        <span id="questionProgress" class="px-3 py-1 rounded-xl elevated-surface border border-[#d4af37]/30 text-xs font-bold text-[#fde08d]">Soru 1 / 10</span>
+                        <span id="streakBadge" class="hidden px-2.5 py-1 rounded-xl bg-amber-500/20 text-amber-300 text-xs font-bold">
+                            <i class="fa-solid fa-fire mr-1"></i><span id="streakCount">0</span> Seri
+                        </span>
+                    </div>
+
+                    <div id="blitzTimerBox" class="hidden px-3.5 py-1 rounded-xl bg-rose-500/20 border border-rose-500/40 text-rose-300 text-xs sm:text-sm font-extrabold">
+                        <i class="fa-solid fa-stopwatch mr-1"></i><span id="blitzTimeLeft">60</span> sn
+                    </div>
+
+                    <div class="flex items-center gap-3">
+                        <div id="livesContainer" class="flex items-center gap-1 text-rose-400 text-sm">
+                            <i class="fa-solid fa-heart"></i>
+                            <i class="fa-solid fa-heart"></i>
+                            <i class="fa-solid fa-heart"></i>
+                        </div>
+                        <div class="px-3 py-1 rounded-xl elevated-surface border border-[#d4af37]/30 text-xs font-bold text-white">
+                            Puan: <span id="currentScoreDisplay" class="text-[#fde08d]">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Soru Kartı -->
+                <div class="text-center py-5 px-4 rounded-2xl elevated-surface border border-[#d4af37]/25 mb-5">
+                    <p id="questionPromptLabel" class="text-xs uppercase tracking-wider text-emerald-300/80 mb-2">Bu ismin anlamı nedir?</p>
+                    <p id="questionArabic" class="arabic-font text-4xl sm:text-6xl text-[#fde08d] mb-2">الرَّحْمَنُ</p>
+                    <h3 id="questionMainText" class="text-xl sm:text-2xl font-extrabold text-white">Er-Rahmân</h3>
+                    <p id="questionSubText" class="hidden text-sm sm:text-base text-emerald-200 mt-2 max-w-xl mx-auto"></p>
+                </div>
+
+                <!-- Çoktan Seçmeli Şıklar -->
+                <div id="optionsContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
+                    <!-- Şıklar JS ile oluşturulacak -->
+                </div>
+
+                <!-- Sesli Telaffuz Alanı (Sadece voice modunda görünür) -->
+                <div id="voiceControlArea" class="hidden text-center py-4 mb-4">
+                    <p id="voiceStatusText" class="text-xs sm:text-sm text-emerald-200 mb-4">
+                        Mikrofon butonuna <strong>basılı tutun</strong> (veya dokunup konuşun) ve ekrandaki ismin okunuşunu söyleyin.
+                    </p>
+                    <div class="flex items-center justify-center gap-4">
+                        <button id="holdMicBtn"
+                            onmousedown="startVoiceRecording(event)" onmouseup="stopVoiceRecording(event)"
+                            ontouchstart="startVoiceRecording(event)" ontouchend="stopVoiceRecording(event)"
+                            oncontextmenu="return false;"
+                            class="w-20 h-20 rounded-full bg-gradient-to-br from-rose-500 to-rose-700 text-white text-2xl shadow-xl flex items-center justify-center border-4 border-[#fde08d]/50 select-none active:scale-95 transition">
+                            <i class="fa-solid fa-microphone"></i>
+                        </button>
+                    </div>
+                    <p id="voiceHeardText" class="text-xs text-[#fde08d] mt-3 min-h-[18px]"></p>
+
+                    <!-- Önizleme penceresi mikrofon iznini engellerse yedek giriş alanı -->
+                    <div id="voiceFallbackBox" class="hidden mt-4 p-3 rounded-2xl elevated-surface border border-[#d4af37]/30 max-w-sm mx-auto">
+                        <p id="voiceFallbackReason" class="text-[11px] text-amber-300 mb-2"></p>
+                        <div class="flex gap-2">
+                            <input id="voiceManualInput" type="text" placeholder="Okunuşunu yazın (örn: Rahman)..."
+                                onkeydown="if(event.key==='Enter') submitManualVoice()"
+                                class="flex-1 px-3 py-2 rounded-xl bg-[#031714] border border-[#d4af37]/40 text-xs text-white focus:outline-none focus:border-[#fde08d]">
+                            <button onclick="submitManualVoice()" class="px-3.5 py-2 rounded-xl gold-btn text-xs">Kontrol Et</button>
+                        </div>
+                    </div>
+
+                    <button onclick="skipVoiceQuestion()" class="mt-3 text-xs text-emerald-300/70 hover:text-white underline">Bu İsmi Geç</button>
+                </div>
+
+                <!-- Oyun İçi İlim & Destek Çantası -->
+                <div id="powerupsBar" class="flex flex-wrap items-center justify-center gap-2 pt-3 border-t border-[#d4af37]/20 mb-4">
+                    <button id="useHintBtn" onclick="usePowerup('hint')" class="px-3 py-1.5 rounded-xl elevated-surface border border-[#d4af37]/30 text-xs font-semibold text-amber-200 hover:border-[#fde08d] transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-lightbulb text-[#fde08d]"></i> Hikmet İpucu (<span id="invHintCount">0</span>)
+                    </button>
+                    <button id="useHeartBtn" onclick="usePowerup('heart')" class="px-3 py-1.5 rounded-xl elevated-surface border border-[#d4af37]/30 text-xs font-semibold text-rose-200 hover:border-[#fde08d] transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-heart-pulse text-rose-400"></i> Şifa Canı (<span id="invHeartCount">0</span>)
+                    </button>
+                    <button id="useDoubleBtn" onclick="usePowerup('double')" class="px-3 py-1.5 rounded-xl elevated-surface border border-[#d4af37]/30 text-xs font-semibold text-emerald-200 hover:border-[#fde08d] transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-bolt text-emerald-400"></i> 2x Bereket (<span id="invDoubleCount">0</span>)
+                    </button>
+                </div>
+
+                <!-- Geri Bildirim Kutusu -->
+                <div id="feedbackBox" class="hidden p-4 rounded-2xl border mb-4 transition-all">
+                    <h4 id="feedbackTitle" class="font-bold text-sm mb-1"></h4>
+                    <p id="feedbackDesc" class="text-xs text-emerald-100/90 leading-relaxed"></p>
+                </div>
+
+                <button id="nextQuestionBtn" onclick="nextQuestion()" class="hidden w-full py-3.5 rounded-2xl gold-btn text-sm">
+                    Sonraki Soru →
+                </button>
+            </section>
+
+            <!-- 3. OYUN SONU SONUÇ EKRANI -->
+            <section id="resultScreen" class="hidden card-surface rounded-3xl p-6 sm:p-10 gold-border shadow-2xl text-center max-w-lg mx-auto">
+                <div class="w-16 h-16 rounded-2xl bg-[#d4af37]/20 border border-[#d4af37] flex items-center justify-center text-3xl text-[#fde08d] mx-auto mb-4">
+                    <i class="fa-solid fa-award"></i>
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-extrabold gold-gradient-text mb-2">Tebrikler!</h2>
+                <p id="resultMessage" class="text-xs sm:text-sm text-emerald-200/80 mb-6">Oyun tamamlandı.</p>
+
+                <div class="grid grid-cols-2 gap-3 mb-6">
+                    <div class="p-4 rounded-2xl elevated-surface border border-[#d4af37]/25">
+                        <p class="text-xs text-emerald-300/75 mb-1">Toplam Puan</p>
+                        <p id="finalScoreDisplay" class="text-2xl font-extrabold text-[#fde08d]">0</p>
+                    </div>
+                    <div class="p-4 rounded-2xl elevated-surface border border-[#d4af37]/25">
+                        <p class="text-xs text-emerald-300/75 mb-1">Başarı</p>
+                        <p id="finalCorrectDisplay" class="text-2xl font-extrabold text-emerald-300">0 / 0</p>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <button onclick="restartLastMode()" class="flex-1 py-3 rounded-2xl gold-btn text-sm">
+                        <i class="fa-solid fa-rotate-right mr-1.5"></i> Tekrar Oyna
+                    </button>
+                    <button onclick="showScreen('menu')" class="flex-1 py-3 rounded-2xl elevated-surface border border-[#d4af37]/40 text-white font-bold text-sm hover:brightness-110 transition">
+                        Ana Menüye Dön
+                    </button>
+                </div>
+            </section>
+
+            <!-- 4. KART EŞLEŞTİRME (HAFIZA) EKRANI -->
+            <section id="memoryScreen" class="hidden card-surface rounded-3xl p-4 sm:p-7 gold-border shadow-2xl">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 border-b border-[#d4af37]/20">
+                    <div>
+                        <h2 class="text-lg sm:text-xl font-bold gold-gradient-text"><i class="fa-solid fa-layer-group mr-2 text-[#d4af37]"></i>Hafıza Eşleştirme</h2>
+                        <p class="text-xs text-emerald-200/70">Esma-ül Hüsna kartı ile anlam kartını eşleştirin</p>
+                    </div>
+                    <div class="flex items-center gap-2 sm:gap-3">
+                        <span class="px-3 py-1.5 rounded-xl elevated-surface border border-[#d4af37]/30 text-xs font-bold text-emerald-200">
+                            Eşleşen: <strong id="memoryPairsDisplay" class="text-[#fde08d]">0/12</strong>
+                        </span>
+                        <span class="px-3 py-1.5 rounded-xl elevated-surface border border-[#d4af37]/30 text-xs font-bold text-amber-200">
+                            Kalan Hamle: <strong id="memoryMovesLeftDisplay" class="text-white">50</strong>
+                        </span>
+                    </div>
+                </div>
+
+                <div id="memoryGrid" class="grid grid-cols-4 sm:grid-cols-5 gap-2 sm:gap-2.5 max-h-[65vh] overflow-y-auto p-1">
+                    <!-- Kartlar JS ile oluşturulacak -->
+                </div>
+            </section>
+
+            <!-- 5. HARF TAMAMLAMA (KELİME BULMACA) EKRANI -->
+            <section id="wordScreen" class="hidden card-surface rounded-3xl p-5 sm:p-8 gold-border shadow-2xl max-w-2xl mx-auto">
+                <div class="flex items-center justify-between pb-4 mb-5 border-b border-[#d4af37]/20">
+                    <span class="text-xs sm:text-sm font-bold text-[#fde08d]"><i class="fa-solid fa-spell-check mr-1.5"></i>Harf Tamamlama Bulmacası</span>
+                    <span class="px-3 py-1 rounded-xl elevated-surface border border-[#d4af37]/30 text-xs font-bold text-rose-300">
+                        Kalan Hak: <span id="wordLivesDisplay">6</span>
+                    </span>
+                </div>
+
+                <div class="text-center p-5 rounded-2xl elevated-surface border border-[#d4af37]/25 mb-5">
+                    <p id="wordArabicDisplay" class="arabic-font text-4xl sm:text-5xl text-[#fde08d] mb-2">الْغَفَّارُ</p>
+                    <p id="wordMeaningDisplay" class="text-sm sm:text-base font-semibold text-white">Günahları çokça bağışlayan</p>
+                </div>
+
+                <!-- Harf Kutucukları -->
+                <div id="wordSlotsContainer" class="flex flex-wrap items-center justify-center gap-2 mb-6"></div>
+
+                <!-- Türkçe Klavye -->
+                <div id="wordKeyboardContainer" class="flex flex-wrap justify-center gap-1.5 mb-5"></div>
+
+                <div id="wordResultBanner" class="hidden p-4 rounded-2xl text-center border mb-4">
+                    <p id="wordResultText" class="font-bold text-sm mb-3"></p>
+                    <button onclick="startWordGame()" class="px-5 py-2.5 rounded-xl gold-btn text-xs">Yeni İsim Getir →</button>
+                </div>
+            </section>
+
+            <!-- 6. DİJİTAL ZİKİRMATİK & TESBİHAT EKRANI -->
+            <section id="zikirScreen" class="hidden card-surface rounded-3xl p-5 sm:p-8 gold-border shadow-2xl max-w-xl mx-auto text-center">
+                <div class="pb-4 mb-5 border-b border-[#d4af37]/20">
+                    <h2 class="text-xl sm:text-2xl font-bold gold-gradient-text"><i class="fa-solid fa-dharmachakra mr-2 text-[#d4af37]"></i>Dijital Zikirmatik</h2>
+                    <p class="text-xs text-emerald-200/70">Esma-ül Hüsna seçin; her 33 zikirde +10 Altın kazanın</p>
+                </div>
+
+                <!-- Esma Seçici -->
+                <div class="mb-4">
+                    <select id="zikirEsmaSelect" onchange="changeZikirEsma()" class="w-full p-3 rounded-xl elevated-surface border border-[#d4af37]/40 text-white text-xs sm:text-sm font-semibold focus:outline-none focus:border-[#fde08d]">
+                    </select>
+                </div>
+
+                <!-- Seçili Esma Kartı -->
+                <div class="p-4 rounded-2xl elevated-surface border border-[#d4af37]/25 mb-5">
+                    <p id="zikirArabic" class="arabic-font text-4xl sm:text-5xl text-[#fde08d] mb-1">يَا اللَّهُ</p>
+                    <h3 id="zikirName" class="text-lg font-bold text-white">Allah (c.c.)</h3>
+                    <p id="zikirMeaning" class="text-xs text-emerald-200/80 mt-0.5">Kâinatın tek yaratıcısı ve sahibi</p>
+                </div>
+
+                <!-- Hedef Seçimi -->
+                <div class="flex items-center justify-center gap-2 mb-5">
+                    <button id="targetBtn33" onclick="setZikirTarget(33)" class="px-3.5 py-1.5 rounded-xl text-xs font-bold border transition bg-[#d4af37] text-[#031714] border-[#d4af37]">33'lük</button>
+                    <button id="targetBtn99" onclick="setZikirTarget(99)" class="px-3.5 py-1.5 rounded-xl text-xs font-bold border transition elevated-surface text-emerald-200 border-[#d4af37]/30">99'luk</button>
+                    <button id="targetBtnInf" onclick="setZikirTarget(0)" class="px-3.5 py-1.5 rounded-xl text-xs font-bold border transition elevated-surface text-emerald-200 border-[#d4af37]/30">Sonsuzluk (∞)</button>
+                </div>
+
+                <!-- Sayaç Göstergesi -->
+                <div class="mb-5">
+                    <div class="text-5xl sm:text-6xl font-extrabold gold-gradient-text mb-1">
+                        <span id="zikirCountDisplay">0</span><span id="zikirTargetSuffix" class="text-2xl text-emerald-300/60"> / 33</span>
+                    </div>
+                    <p id="zikirCompletedNotice" class="hidden text-xs font-bold text-emerald-300 mt-1">
+                        <i class="fa-solid fa-circle-check mr-1"></i>Hedef tamamlandı! Devam etmek için Sıfırla'ya basın veya Sonsuzluk seçin.
+                    </p>
+                </div>
+
+                <!-- Büyük Zikir Butonu -->
+                <button id="zikirTapBtn" onclick="incrementZikir()" class="w-32 h-32 sm:w-36 sm:h-36 rounded-full gold-btn text-xl sm:text-2xl flex flex-col items-center justify-center mx-auto mb-5 active:scale-95 select-none">
+                    <i class="fa-solid fa-fingerprint text-3xl mb-1"></i>
+                    <span>Zikret</span>
+                </button>
+
+                <div class="flex items-center justify-center gap-4 text-xs text-emerald-200/80">
+                    <span>Toplam Zikir: <strong id="totalZikirSessionDisplay" class="text-[#fde08d]">0</strong></span>
+                    <button onclick="resetZikir()" class="px-3 py-1.5 rounded-xl elevated-surface border border-[#d4af37]/30 hover:border-[#fde08d] text-white font-semibold">
+                        <i class="fa-solid fa-rotate-left mr-1"></i> Sıfırla
+                    </button>
+                </div>
+            </section>
+
+            <!-- 7. İSLAM MARKETİ & İSLAMİ KUTU EKRANI -->
+            <section id="marketScreen" class="hidden card-surface rounded-3xl p-5 sm:p-8 gold-border shadow-2xl">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-5 border-b border-[#d4af37]/20">
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-bold gold-gradient-text"><i class="fa-solid fa-store mr-2 text-[#d4af37]"></i>İslam Marketi</h2>
+                        <p class="text-xs text-emerald-200/70">Kazandığınız altınlarla İslami Kutu açın, yardımcı veya tema edinin</p>
+                    </div>
+                    <div class="px-4 py-2 rounded-2xl elevated-surface border border-[#d4af37]/40 text-sm font-extrabold text-[#fde08d]">
+                        <i class="fa-solid fa-coins mr-1.5"></i><span id="marketCoinDisplay">100</span> Altın
+                    </div>
+                </div>
+
+                <div id="marketToast" class="hidden mb-4 p-3 rounded-xl text-xs sm:text-sm font-medium text-center border"></div>
+
+                <!-- Bölüm 0: İslami Kutu (Bereket Sandığı) -->
+                <h3 class="text-sm font-bold text-[#fde08d] uppercase tracking-wider mb-3 flex items-center gap-2">
+                    <i class="fa-solid fa-box-open"></i> İslami Kutu (Bereket Sandığı)
+                </h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
+                    <div class="bg-[#0b423a]/50 backdrop-blur-sm p-5 rounded-2xl border border-[#d4af37]/50 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="px-2.5 py-0.5 rounded-lg bg-[#d4af37]/20 text-[#fde08d] text-xs font-bold">Sürpriz Sandık</span>
+                                <i class="fa-solid fa-gift text-2xl text-[#fde08d]"></i>
+                            </div>
+                            <h4 class="font-bold text-white text-base mb-1">Bereket Sandığı</h4>
+                            <p class="text-xs text-emerald-200/80 mb-4">İçinden rastgele <strong>30-100 Altın</strong>, <strong>Hikmet İpucu</strong>, <strong>Şifa Canı</strong> veya <strong>2x Puan</strong> çıkar!</p>
+                        </div>
+                        <button onclick="openIslamicBox('standard')" class="w-full py-2.5 rounded-xl gold-btn text-xs flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-coins"></i> 60 Altın - Sandığı Aç
+                        </button>
+                    </div>
+
+                    <div class="bg-[#1f1a0d]/50 backdrop-blur-sm p-5 rounded-2xl border border-amber-400/60 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="px-2.5 py-0.5 rounded-lg bg-amber-400/20 text-amber-300 text-xs font-bold">Nadir Sandık • <span id="marketKeyCount">0</span>/3 Anahtar</span>
+                                <i class="fa-solid fa-kaaba text-2xl text-amber-300"></i>
+                            </div>
+                            <h4 class="font-bold text-[#fde08d] text-base mb-1">Hazine-i Hüsna Sandığı</h4>
+                            <p class="text-xs text-emerald-200/80 mb-2">İçinden yüksek miktarda <strong>Altın</strong>, çoklu yardımcılar veya <strong>özel temalar</strong> çıkabilir!</p>
+                            <p class="text-[11px] text-amber-200/80 mb-4"><i class="fa-solid fa-circle-info mr-1"></i>Her 5 bölüm tamamladığınızda 1 Sandık Anahtarı kazanırsınız (Sonraki anahtara: <strong id="nextKeyProgressDisplay">5</strong> bölüm).</p>
+                        </div>
+                        <button onclick="openIslamicBox('royal')" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-600 text-[#031714] font-extrabold text-xs flex items-center justify-center gap-2 shadow-lg hover:brightness-110 transition">
+                            <i class="fa-solid fa-key"></i> 3 Sandık Anahtarı - Büyük Sandığı Aç
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Kutu Açılış Sonuç Bannerı -->
+                <div id="boxResultBanner" class="hidden mb-6 p-5 rounded-2xl bg-gradient-to-r from-emerald-950 via-[#0d4a40] to-emerald-950 border-2 border-[#fde08d] text-center shadow-xl">
+                    <div class="text-3xl text-[#fde08d] mb-1"><i class="fa-solid fa-sparkles"></i></div>
+                    <h4 id="boxResultTitle" class="text-base sm:text-lg font-extrabold text-[#fde08d] mb-1">Sandık Açıldı!</h4>
+                    <p id="boxResultDesc" class="text-xs sm:text-sm text-white font-medium"></p>
+                </div>
+
+                <!-- Bölüm 1: Oyun İçi Yardımcılar -->
+                <h3 class="text-sm font-bold text-[#fde08d] uppercase tracking-wider mb-3 flex items-center gap-2">
+                    <i class="fa-solid fa-bag-shopping"></i> İlim & Destek Çantası
+                </h3>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-7">
+                    <div class="elevated-surface p-4 rounded-2xl border border-[#d4af37]/30 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <i class="fa-solid fa-lightbulb text-xl text-[#fde08d]"></i>
+                                <span class="text-xs text-emerald-300">Çantada: <strong id="mktHintCount">1</strong></span>
+                            </div>
+                            <h4 class="font-bold text-white text-sm mb-1">Hikmet İpucu</h4>
+                            <p class="text-xs text-emerald-200/75 mb-3">Yanlış 2 şıkkı eleyerek doğru cevaba yaklaştırır.</p>
+                        </div>
+                        <button onclick="buyConsumable('hint', 25)" class="w-full py-2 rounded-xl gold-btn text-xs">25 Altın - Satın Al</button>
+                    </div>
+
+                    <div class="elevated-surface p-4 rounded-2xl border border-[#d4af37]/30 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <i class="fa-solid fa-heart-pulse text-xl text-rose-400"></i>
+                                <span class="text-xs text-emerald-300">Çantada: <strong id="mktHeartCount">1</strong></span>
+                            </div>
+                            <h4 class="font-bold text-white text-sm mb-1">Şifa Canı</h4>
+                            <p class="text-xs text-emerald-200/75 mb-3">Oyun sırasında eksilen 1 canınızı yeniler.</p>
+                        </div>
+                        <button onclick="buyConsumable('heart', 35)" class="w-full py-2 rounded-xl gold-btn text-xs">35 Altın - Satın Al</button>
+                    </div>
+
+                    <div class="elevated-surface p-4 rounded-2xl border border-[#d4af37]/30 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <i class="fa-solid fa-bolt text-xl text-emerald-400"></i>
+                                <span class="text-xs text-emerald-300">Çantada: <strong id="mktDoubleCount">0</strong></span>
+                            </div>
+                            <h4 class="font-bold text-white text-sm mb-1">Bereket Çarpanı (2x)</h4>
+                            <p class="text-xs text-emerald-200/75 mb-3">Bir sonraki doğru cevaptan 2 kat puan kazandırır.</p>
+                        </div>
+                        <button onclick="buyConsumable('double', 40)" class="w-full py-2 rounded-xl gold-btn text-xs">40 Altın - Satın Al</button>
+                    </div>
+                </div>
+
+                <!-- Bölüm 2: Kutsal Mekân Temaları -->
+                <h3 class="text-sm font-bold text-[#fde08d] uppercase tracking-wider mb-3 flex items-center gap-2">
+                    <i class="fa-solid fa-palette"></i> Kutsal Mekân Temaları
+                </h3>
+                <div id="themesGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <!-- Temalar JS ile oluşturulacak -->
+                </div>
+            </section>
+
+            <!-- 8. 99 İSİM REHBERİ EKRANI -->
+            <section id="studyScreen" class="hidden card-surface rounded-3xl p-5 sm:p-8 gold-border shadow-2xl">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-[#d4af37]/20">
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-bold gold-gradient-text"><i class="fa-solid fa-book-open mr-2 text-[#d4af37]"></i>Esma-ül Hüsna Rehberi (99 İsim)</h2>
+                        <p class="text-xs text-emerald-200/70">İsim, anlam veya açıklama arayarak tüm 99 ismi inceleyin</p>
+                    </div>
+                    <input id="studySearchInput" oninput="renderStudyList()" type="text" placeholder="İsim veya anlam ara..." class="px-3.5 py-2 rounded-xl elevated-surface border border-[#d4af37]/40 text-xs sm:text-sm text-white placeholder-emerald-300/50 focus:outline-none focus:border-[#fde08d]">
+                </div>
+
+                <div id="studyListContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[64vh] overflow-y-auto pr-1">
+                    <!-- 99 İsim JS ile oluşturulacak -->
+                </div>
+            </section>
+
+            <!-- 9. BAŞARIMLAR & ROZETLER EKRANI -->
+            <section id="achievementsScreen" class="hidden card-surface rounded-3xl p-5 sm:p-8 gold-border shadow-2xl">
+                <div class="pb-4 mb-6 border-b border-[#d4af37]/20">
+                    <h2 class="text-xl sm:text-2xl font-bold gold-gradient-text"><i class="fa-solid fa-medal mr-2 text-[#d4af37]"></i>Başarımlar & Rozetler</h2>
+                    <p class="text-xs text-emerald-200/70">Görevleri tamamlayın, kalıcı rozetlerin kilidini açın ve bonus altın kazanın.</p>
+                </div>
+                <div id="achievementsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[62vh] overflow-y-auto pr-1">
+                    <!-- Rozetler JS ile oluşturulacak -->
+                </div>
+            </section>
+
+            <!-- 10. GÜNLÜK GÖREVLER EKRANI -->
+            <section id="questsScreen" class="hidden card-surface rounded-3xl p-5 sm:p-8 gold-border shadow-2xl">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-6 border-b border-[#d4af37]/20">
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-bold gold-gradient-text"><i class="fa-solid fa-scroll mr-2 text-[#d4af37]"></i>Günlük Görevler</h2>
+                        <p class="text-xs text-emerald-200/70">Görevleri tamamlayıp ödül butonuna tıklayarak Altın ve İslami Kutu kazanın.</p>
+                    </div>
+                    <button onclick="resetDailyQuestsManual()" class="px-3 py-1.5 rounded-xl elevated-surface border border-[#d4af37]/30 text-xs text-emerald-200 hover:border-[#d4af37] self-start sm:self-auto">
+                        <i class="fa-solid fa-arrows-rotate mr-1"></i> Yeni Görevler Al
+                    </button>
+                </div>
+                <div id="questsListContainer" class="space-y-3 max-h-[62vh] overflow-y-auto pr-1">
+                    <!-- Görevler JS ile oluşturulacak -->
+                </div>
+            </section>
+
+            <!-- 11. İKİ KİŞİLİK DÜELLO EKRANI -->
+            <section id="duelScreen" class="hidden card-surface rounded-3xl p-4 sm:p-6 gold-border shadow-2xl max-w-2xl mx-auto">
+                <!-- Üst Oyuncu (2. Oyuncu - Karşılıklı oturum için 180 derece dönebilir) -->
+                <div id="duelPlayer2Zone" class="p-4 rounded-2xl elevated-surface border border-indigo-400/40 transition-transform duration-300 rotate-180">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-extrabold text-indigo-300"><i class="fa-solid fa-user-astronaut mr-1"></i>2. Oyuncu</span>
+                        <span class="px-2.5 py-0.5 rounded-lg bg-indigo-500/20 text-indigo-200 text-xs font-bold">Skor: <strong id="duelP2Score">0</strong></span>
+                    </div>
+                    <p id="duelP2Prompt" class="text-center text-xs sm:text-sm font-bold text-[#fde08d] mb-2.5">...</p>
+                    <div id="duelP2Options" class="grid grid-cols-2 gap-2"></div>
+                </div>
+
+                <!-- Orta Kontrol & Soru Çubuğu -->
+                <div class="my-3 py-2.5 px-4 rounded-2xl bg-[#031714]/90 border border-[#d4af37]/40 flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-[#fde08d]">Tur: <span id="duelRoundDisplay">1 / 7</span></span>
+                    <span id="duelStatusBadge" class="text-xs font-semibold text-emerald-200">İlk doğru basan puanı alır!</span>
+                    <button onclick="toggleDuelFlip()" class="px-2.5 py-1 rounded-lg elevated-surface border border-[#d4af37]/30 text-[11px] text-amber-200 hover:border-[#fde08d]" title="2. Oyuncu ekran yönünü çevir">
+                        <i class="fa-solid fa-rotate mr-1"></i>Üstü Çevir
+                    </button>
+                </div>
+
+                <!-- Alt Oyuncu (1. Oyuncu) -->
+                <div id="duelPlayer1Zone" class="p-4 rounded-2xl elevated-surface border border-emerald-400/40">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-extrabold text-emerald-300"><i class="fa-solid fa-user mr-1"></i>1. Oyuncu</span>
+                        <span class="px-2.5 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-200 text-xs font-bold">Skor: <strong id="duelP1Score">0</strong></span>
+                    </div>
+                    <p id="duelP1Prompt" class="text-center text-xs sm:text-sm font-bold text-[#fde08d] mb-2.5">...</p>
+                    <div id="duelP1Options" class="grid grid-cols-2 gap-2"></div>
+                </div>
+            </section>
+
+            <!-- 12. GÜNLÜK BEREKET ÇARKI EKRANI -->
+            <section id="wheelScreen" class="hidden card-surface rounded-3xl p-5 sm:p-8 gold-border shadow-2xl max-w-lg mx-auto text-center">
+                <div class="pb-4 mb-5 border-b border-[#d4af37]/20">
+                    <h2 class="text-xl sm:text-2xl font-bold gold-gradient-text"><i class="fa-solid fa-dharmachakra mr-2 text-[#d4af37]"></i>Günlük Bereket Çarkı</h2>
+                    <p class="text-xs text-emerald-200/75">Her gün 1 kez ücretsiz çevirerek sürpriz ödüller kazanın!</p>
+                </div>
+
+                <!-- Çark Gösterge İbresi & Disk -->
+                <div class="relative w-64 h-64 sm:w-72 sm:h-72 mx-auto mb-6">
+                    <!-- Üst İbre -->
+                    <div class="absolute -top-3 left-1/2 -translate-x-1/2 z-20 text-2xl text-[#fde08d] drop-shadow">
+                        <i class="fa-solid fa-caret-down"></i>
+                    </div>
+                    <!-- Dönen Çark -->
+                    <div id="dailyWheelDisc" class="wheel-disc w-full h-full rounded-full border-4 border-[#fde08d] shadow-2xl relative flex items-center justify-center overflow-hidden">
+                        <div class="absolute inset-0 pointer-events-none">
+                            <!-- Dilim 1: 0° - 60° (Orta: 30°) -->
+                            <div class="absolute inset-0" style="transform: rotate(30deg);">
+                                <span class="block text-center pt-5 text-[11px] font-extrabold text-white drop-shadow">+40 Altın</span>
+                            </div>
+                            <!-- Dilim 2: 60° - 120° (Orta: 90°) -->
+                            <div class="absolute inset-0" style="transform: rotate(90deg);">
+                                <span class="block text-center pt-5 text-[11px] font-extrabold text-[#fde08d] drop-shadow">1 Anahtar</span>
+                            </div>
+                            <!-- Dilim 3: 120° - 180° (Orta: 150°) -->
+                            <div class="absolute inset-0" style="transform: rotate(150deg);">
+                                <span class="block text-center pt-5 text-[11px] font-extrabold text-white drop-shadow">2 İpucu</span>
+                            </div>
+                            <!-- Dilim 4: 180° - 240° (Orta: 210°) -->
+                            <div class="absolute inset-0" style="transform: rotate(210deg);">
+                                <span class="block text-center pt-5 text-[11px] font-extrabold text-[#fde08d] drop-shadow">+80 Altın</span>
+                            </div>
+                            <!-- Dilim 5: 240° - 300° (Orta: 270°) -->
+                            <div class="absolute inset-0" style="transform: rotate(270deg);">
+                                <span class="block text-center pt-5 text-[11px] font-extrabold text-white drop-shadow">2x Bereket</span>
+                            </div>
+                            <!-- Dilim 6: 300° - 360° (Orta: 330°) -->
+                            <div class="absolute inset-0" style="transform: rotate(330deg);">
+                                <span class="block text-center pt-5 text-[11px] font-extrabold text-[#fde08d] drop-shadow">+25 Altın</span>
+                            </div>
+                        </div>
+                        <div class="w-14 h-14 rounded-full bg-[#031714] border-2 border-[#fde08d] flex items-center justify-center text-[#fde08d] shadow-lg z-10">
+                            <i class="fa-solid fa-star-and-crescent text-lg"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="wheelRewardBanner" class="hidden mb-4 p-4 rounded-2xl bg-emerald-950/80 border border-[#fde08d] text-sm font-bold text-[#fde08d]"></div>
+
+                <button id="spinWheelBtn" onclick="spinDailyWheel()" class="w-full py-3.5 rounded-2xl gold-btn text-sm">
+                    <i class="fa-solid fa-rotate mr-1.5"></i> Bereket Çarkını Çevir (Ücretsiz)
+                </button>
+            </section>
+
+        </div>
+    </main>
+
+    <script>
+        // ==========================================
+        // 1. 99 ESMA-ÜL HÜSNA VERİ HAVUZU
+        // ==========================================
+        const esmaData = [
+            { id: 1, arabic: "اللَّهُ", name: "Allah", meaning: "Kâinatın tek yaratıcısı ve sahibi", desc: "Bütün kemal sıfatları kendisinde toplayan, eşi ve benzeri bulunmayan Yüce Zât." },
+            { id: 2, arabic: "الرَّحْمَنُ", name: "Er-Rahmân", meaning: "Dünyada bütün mahlûkata merhamet eden", desc: "İnanan inanmayan ayırt etmeksizin bütün varlıklara rızık ve nimet veren." },
+            { id: 3, arabic: "الرَّحِيمُ", name: "Er-Rahîm", meaning: "Ahirette müminlere merhamet eden", desc: "İman edip güzel amel işleyen kullarına sonsuz şefkat ve ikramda bulunan." },
+            { id: 4, arabic: "الْمَلِكُ", name: "El-Melik", meaning: "Bütün kâinatın mutlak hükümdarı", desc: "Mülkün gerçek sahibi, her şeye hükmeden ve emri her yerde geçerli olan." },
+            { id: 5, arabic: "الْقُدُّوسُ", name: "El-Kuddûs", meaning: "Her türlü eksiklikten münezzeh olan", desc: "Bütün kusur, ayıp ve noksanlıklardan uzak, tertemiz ve mukaddes olan." },
+            { id: 6, arabic: "السَّلَامُ", name: "Es-Selâm", meaning: "Esenlik ve barış kaynağı olan", desc: "Kullarını tehlikelerden selamete çıkaran ve cennette selam veren." },
+            { id: 7, arabic: "الْمُؤْمِنُ", name: "El-Mü'min", meaning: "Gönüllere iman ve güven veren", desc: "Kullarına emniyet bahşeden, vaadine sadık ve güven kaynağı olan." },
+            { id: 8, arabic: "الْمُهَيْمِنُ", name: "El-Müheymin", meaning: "Her şeyi gözetip koruyan", desc: "Bütün varlıkları ilmi ve kudretiyle kuşatıp koruma altına alan." },
+            { id: 9, arabic: "الْعَزِيزُ", name: "El-Azîz", meaning: "İzzet sahibi, mağlup edilmesi imkânsız", desc: "Mutlak güç ve onur sahibi, dilediğine izzet veren." },
+            { id: 10, arabic: "الْجَبَّارُ", name: "El-Cebbâr", meaning: "İradesini her durumda yürüten, kırıkları onaran", desc: "Dilediğini zorla da olsa yaptıran, dertli gönülleri tamir eden." },
+            { id: 11, arabic: "الْمُتَكَبِّرُ", name: "El-Mütekebbir", meaning: "Büyüklük ve azamet yalnızca kendisine yakışan", desc: "Her şeyde ve her hadisede büyüklüğünü gösteren Yüce Yaratıcı." },
+            { id: 12, arabic: "الْخَالِقُ", name: "El-Hâlık", meaning: "Her şeyi yoktan var eden", desc: "Bütün varlıkları benzersiz bir ölçü ve planla yaratan." },
+            { id: 13, arabic: "الْبَارِئُ", name: "El-Bâri", meaning: "Varlıkları kusursuz ve uyumlu yaratan", desc: "Her şeyi birbiriyle tam bir ahenk içinde, örneksiz meydana getiren." },
+            { id: 14, arabic: "الْمُصَوِّرُ", name: "El-Musavvir", meaning: "Varlıklara en güzel şekil ve suret veren", desc: "Her canlıya kendine has özellikler ve estetik biçim veren." },
+            { id: 15, arabic: "الْغَفَّارُ", name: "El-Gaffâr", meaning: "Günahları tekrar tekrar bağışlayan", desc: "Kullarının ayıplarını örten ve tövbe ettikçe mağfiret eden." },
+            { id: 16, arabic: "الْقَهَّارُ", name: "El-Kahhâr", meaning: "Her şeye galip ve hâkim olan", desc: "Bütün zorbaları ve engelleri kudretiyle alt eden." },
+            { id: 17, arabic: "الْوَهَّابُ", name: "El-Vehhâb", meaning: "Karşılıksız bol bol nimet veren", desc: "Hiçbir menfaat gözetmeden sürekli ihsanda bulunan." },
+            { id: 18, arabic: "الرَّزَّاقُ", name: "Er-Rezzâk", meaning: "Bütün canlıların rızkını veren", desc: "Maddi ve manevi her türlü rızkı yaratıp kullarına ulaştıran." },
+            { id: 19, arabic: "الْفَتَّاحُ", name: "El-Fettâh", meaning: "Her türlü hayır kapılarını açan", desc: "Maddi ve manevi sıkıntıları giderip ferahlık kapılarını aralayan." },
+            { id: 20, arabic: "الْعَلِيمُ", name: "El-Alîm", meaning: "Her şeyi en ince detayına kadar bilen", desc: "Geçmişi, geleceği, gizliyi ve açığı eksiksiz bilen." },
+            { id: 21, arabic: "الْقَابِضُ", name: "El-Kâbıd", meaning: "Dilediğine rızkı daraltan ve ruhları kabzeden", desc: "Hikmeti gereği imtihan için darlık veren." },
+            { id: 22, arabic: "الْبَاسِطُ", name: "El-Bâsıt", meaning: "Dilediğine rızkı ve gönülleri genişleten", desc: "Kullarına bolluk, huzur ve ferahlık bahşeden." },
+            { id: 23, arabic: "الْخَافِضُ", name: "El-Hâfıd", meaning: "Kibirlenenleri ve zalimleri alçaltan", desc: "Hakkı inkâr edenleri derecelerinden indiren." },
+            { id: 24, arabic: "الرَّافِعُ", name: "Er-Râfi", meaning: "İman ve tevazu sahiplerini yücelten", desc: "İyi kullarının şeref ve derecesini artıran." },
+            { id: 25, arabic: "الْمُعِزُّ", name: "El-Muiz", meaning: "Dilediğine izzet ve şeref veren", desc: "Kullarını aziz kılıp onurlandıran." },
+            { id: 26, arabic: "الْمُذِلُّ", name: "El-Müzil", meaning: "Dilediğini zillete düşüren", desc: "Zulmedenleri hak ettikleri değersizliğe uğratan." },
+            { id: 27, arabic: "السَّمِيعُ", name: "Es-Semî", meaning: "Her şeyi en iyi şekilde işiten", desc: "En gizli fısıltıları ve kalpten geçen duaları dahi duyan." },
+            { id: 28, arabic: "الْبَصِيرُ", name: "El-Basîr", meaning: "Her şeyi en ince ayrıntısıyla gören", desc: "Karanlık gecedeki karıncanın ayak sesini ve hareketini dahi gören." },
+            { id: 29, arabic: "الْحَكَمُ", name: "El-Hakem", meaning: "Mutlak hüküm sahibi, hak ile batılı ayıran", desc: "Hükmünü kimsenin bozamayacağı en adil hâkim." },
+            { id: 30, arabic: "الْعَدْلُ", name: "El-Adl", meaning: "Mutlak adalet sahibi olan", desc: "Asla zulmetmeyen, herkese hakkını tam olarak veren." },
+            { id: 31, arabic: "اللَّطِيفُ", name: "El-Latîf", meaning: "En ince işleri bilen ve lütufta bulunan", desc: "Kullarına ummadıkları yerden ince iyilikler ulaştıran." },
+            { id: 32, arabic: "الْخَبِيرُ", name: "El-Habîr", meaning: "Her şeyin iç yüzünden haberdar olan", desc: "Gizli açık bütün olayların hakikatini bilen." },
+            { id: 33, arabic: "الْحَلِيمُ", name: "El-Halîm", meaning: "Acele etmeyen, yumuşak davranan", desc: "Günahkârlara ceza vermekte acele etmeyip tövbe fırsatı tanıyan." },
+            { id: 34, arabic: "الْعَظِيمُ", name: "El-Azîm", meaning: "Büyüklüğü akılların ötesinde olan", desc: "Zâtı ve sıfatları sonsuz yücelikte olan." },
+            { id: 35, arabic: "الْغَفُورُ", name: "El-Gafûr", meaning: "Mağfireti ve bağışlaması sonsuz olan", desc: "Kullarının en büyük günahlarını dahi tövbe ile silen." },
+            { id: 36, arabic: "الشَّكُورُ", name: "Eş-Şekûr", meaning: "Az amele çok sevap veren", desc: "Kullarının şükür ve iyiliklerine kat kat karşılık veren." },
+            { id: 37, arabic: "الْعَلِيُّ", name: "El-Aliyy", meaning: "Yücelikte sınırı olmayan", desc: "Her şeyden üstün ve yüce olan." },
+            { id: 38, arabic: "الْكَبِيرُ", name: "El-Kebîr", meaning: "Büyüklükte eşi bulunmayan", desc: "Kibriya ve azameti her şeyi aşan." },
+            { id: 39, arabic: "الْحَفِيظُ", name: "El-Hafîz", meaning: "Her şeyi koruyup muhafaza eden", desc: "Yapılan amelleri kaydeden ve varlıkları tehlikelerden saklayan." },
+            { id: 40, arabic: "الْمُقِيتُ", name: "El-Mukît", meaning: "Her yaratılmışın gıdasını veren", desc: "Bedenlerin ve ruhların ihtiyacını tam ölçüsüyle sağlayan." },
+            { id: 41, arabic: "الْحَسِيبُ", name: "El-Hasîb", meaning: "Kullarına her konuda yeten ve hesaba çeken", desc: "Herkesin hayatını en ince ayrıntısıyla hesaba katan." },
+            { id: 42, arabic: "الْجَلِيلُ", name: "El-Celîl", meaning: "Celal ve ululuk sahibi olan", desc: "Büyüklük ve haşmet sıfatlarıyla tecelli eden." },
+            { id: 43, arabic: "الْكَرِيمُ", name: "El-Kerîm", meaning: "Cömertliği ve ikramı sınırsız olan", desc: "İstenmeden de veren, keremi bol olan." },
+            { id: 44, arabic: "الرَّقِيبُ", name: "Er-Rakîb", meaning: "Bütün varlıkları her an gözetleyen", desc: "Hiçbir an gaflete düşmeden her şeyi murakabe eden." },
+            { id: 45, arabic: "الْمُجِيبُ", name: "El-Mucîb", meaning: "Dualara ve yakarışlara icabet eden", desc: "Kendisine el açan kullarının isteklerine en hayırlı şekilde cevap veren." },
+            { id: 46, arabic: "الْوَاسِعُ", name: "El-Vâsi", meaning: "İlmi ve merhameti her şeyi kuşatan", desc: "Rahmeti ve kudreti sınırsız genişlikte olan." },
+            { id: 47, arabic: "الْحَكِيمُ", name: "El-Hakîm", meaning: "Her işi hikmetli ve yerli yerinde olan", desc: "Yarattığı hiçbir şeyde anlamsızlık bulunmayan." },
+            { id: 48, arabic: "الْوَدُودُ", name: "El-Vedûd", meaning: "Kullarını çok seven ve sevilmeye en layık olan", desc: "İyi kullarına muhabbet duyan ve gönüllere sevgi yerleştiren." },
+            { id: 49, arabic: "الْمَجِيدُ", name: "El-Mecîd", meaning: "Şanı yüce ve keremi bol olan", desc: "Zâtı şerefli, fiilleri güzel ve ihsanı sonsuz olan." },
+            { id: 50, arabic: "الْبَاعِثُ", name: "El-Bâis", meaning: "Ölüleri dirilten ve peygamberler gönderen", desc: "Kıyamet günü bütün insanları yeniden hayata döndürecek olan." },
+            { id: 51, arabic: "الشَّهِيدُ", name: "Eş-Şehîd", meaning: "Her şeye şahit olan", desc: "Hiçbir olay kendisinden gizli kalmayan." },
+            { id: 52, arabic: "الْحَقُّ", name: "El-Hakk", meaning: "Varlığı hiç değişmeden duran gerçek", desc: "Gerçeğin ta kendisi olan ve hakkı ortaya çıkaran." },
+            { id: 53, arabic: "الْوَكِيلُ", name: "El-Vekîl", meaning: "Kendisine güvenilip dayanılan en iyi vekil", desc: "İşlerini kendisine havale edenlerin işini en güzel sonuca ulaştıran." },
+            { id: 54, arabic: "الْقَوِيُّ", name: "El-Kaviyy", meaning: "Kudreti sonsuz, hiç yorulmayan", desc: "Gücü her şeye yeten ve zaafa uğramayan." },
+            { id: 55, arabic: "الْمَتِينُ", name: "El-Metîn", meaning: "Çok sağlam ve sarsılmaz kudret sahibi", desc: "Hiçbir gücün sarsamayacağı mutlak dayanıklılık sahibi." },
+            { id: 56, arabic: "الْوَلِيُّ", name: "El-Veliyy", meaning: "Müminlerin dostu ve yardımcısı", desc: "İnanan kullarını seven, koruyan ve destekleyen." },
+            { id: 57, arabic: "الْحَمِيدُ", name: "El-Hamîd", meaning: "Her türlü övgüye layık olan", desc: "Bütün dillerle ve bütün varlıklarca hamd edilen." },
+            { id: 58, arabic: "الْمُحْصِي", name: "El-Muhsî", meaning: "Her şeyin sayısını tek tek bilen", desc: "Kâinattaki her zerrenin hesabını eksiksiz tutan." },
+            { id: 59, arabic: "الْمُبْدِئُ", name: "El-Mübdi", meaning: "Varlıkları örneksiz ilk defa yaratan", desc: "Her şeyi başlangıçta yoktan var eden." },
+            { id: 60, arabic: "الْمُعِيدُ", name: "El-Muîd", meaning: "Yaratılmışları öldükten sonra tekrar dirilten", desc: "Hayatı yeniden iade eden." },
+            { id: 61, arabic: "الْمُحْيِي", name: "El-Muhyî", meaning: "Can veren ve hayat bahşeden", desc: "Ölü toprağa ve kalplere hayat veren." },
+            { id: 62, arabic: "الْمُمِيتُ", name: "El-Mümît", meaning: "Canlıların ölümünü yaratan", desc: "Eceli gelen her canlının ruhunu kabzeden." },
+            { id: 63, arabic: "الْحَيُّ", name: "El-Hayy", meaning: "Ezeli ve ebedi diri olan", desc: "Hayatı başlangıçsız ve sonsuz olan." },
+            { id: 64, arabic: "الْقَيُّومُ", name: "El-Kayyûm", meaning: "Kâinatı ayakta tutan, varlığı kendinden olan", desc: "Her şeyin varlığı kendisine bağlı olan." },
+            { id: 65, arabic: "الْوَاجِدُ", name: "El-Vâcid", meaning: "İstediğini istediği anda bulan, zengin", desc: "Hiçbir şeye ihtiyacı olmayan mutlak zengin." },
+            { id: 66, arabic: "الْمَاجِدُ", name: "El-Mâcid", meaning: "Kadri ve şanı yüce, keremi bol", desc: "Şeref ve cömertliği sonsuz olan." },
+            { id: 67, arabic: "الْوَاحِدُ", name: "El-Vâhid", meaning: "Zâtında ve sıfatlarında tek olan", desc: "Eşi, ortağı ve benzeri bulunmayan." },
+            { id: 68, arabic: "الصَّمَدُ", name: "Es-Samed", meaning: "Her şeyin kendisine muhtaç olduğu", desc: "Kendisi hiçbir şeye muhtaç olmayan, herkesin sığınağı." },
+            { id: 69, arabic: "الْقَادِرُ", name: "El-Kâdir", meaning: "Dilediğini yapmaya gücü yeten", desc: "Kudreti önünde hiçbir engel bulunmayan." },
+            { id: 70, arabic: "الْمُقْتَدِرُ", name: "El-Muktedir", meaning: "Kuvvet ve kudret sahipleri üzerinde tasarruf eden", desc: "Her şeye mutlak anlamda güç yetiren." },
+            { id: 71, arabic: "الْمُقَدِّمُ", name: "El-Mukaddim", meaning: "Dilediğini öne geçiren", desc: "Hikmeti gereği bazı kullarını ve işleri öne alan." },
+            { id: 72, arabic: "الْمُؤَخِّرُ", name: "El-Muahhir", meaning: "Dilediğini geriye bırakan", desc: "Hikmeti gereği bazı şeyleri erteleyen." },
+            { id: 73, arabic: "الْأَوَّلُ", name: "El-Evvel", meaning: "Her şeyden önce var olan, başlangıcı olmayan", desc: "Ezeli olan, kendisinden önce hiçbir varlık bulunmayan." },
+            { id: 74, arabic: "الْآخِرُ", name: "El-Âhir", meaning: "Her şey yok olduktan sonra da bâki kalan", desc: "Ebedi olan, varlığının sonu bulunmayan." },
+            { id: 75, arabic: "الظَّاهِرُ", name: "Ez-Zâhir", meaning: "Varlığı eserleriyle apaçık ortada olan", desc: "Kâinattaki sanatıyla varlığı açıkça görülen." },
+            { id: 76, arabic: "الْبَاطِنُ", name: "El-Bâtın", meaning: "Mahiyeti gözlerden gizli olan", desc: "Duyularla kavranamayan, her şeyin iç yüzünü bilen." },
+            { id: 77, arabic: "الْوَالِي", name: "El-Vâlî", meaning: "Kâinatı tek başına idare eden", desc: "Bütün işleri yöneten ve hükümranlığını sürdüren." },
+            { id: 78, arabic: "الْمُتَعَالِي", name: "El-Müteâlî", meaning: "Aklın tasavvur ettiği her şeyden yüce olan", desc: "Yaratılmışların sıfatlarından tamamen münezzeh ve üstün." },
+            { id: 79, arabic: "الْبَرُّ", name: "El-Berr", meaning: "İyiliği ve ihsanı çok bol olan", desc: "Kullarına karşı çok şefkatli ve vaadini yerine getiren." },
+            { id: 80, arabic: "التَّوَّابُ", name: "Et-Tevvâb", meaning: "Tövbeleri çokça kabul eden", desc: "Kullarını tövbeye yönelten ve her dönüşlerinde affeden." },
+            { id: 81, arabic: "الْمُنْتَقِمُ", name: "El-Müntekım", meaning: "Zalimlere adaletiyle karşılık veren", desc: "Mazlumların hakkını zalimlerden alan." },
+            { id: 82, arabic: "الْعَفُوُّ", name: "El-Afüvv", meaning: "Günahları kökünden silip affeden", desc: "Kullarının hatalarını hiç işlenmemiş gibi bağışlayan." },
+            { id: 83, arabic: "الرَّؤُوفُ", name: "Er-Raûf", meaning: "Çok şefkatli ve esirgeyici olan", desc: "Kullarına karşı engin merhamet ve acıma duygusuyla muamele eden." },
+            { id: 84, arabic: "مَالِكُ الْمُلْكِ", name: "Mâlik-ül Mülk", meaning: "Bütün mülkün ebedi sahibi", desc: "Mülkü dilediğine veren ve dilediğinden alan." },
+            { id: 85, arabic: "ذُو الْجَلَالِ وَالْإِكْرَامِ", name: "Zül-Celâli vel-İkrâm", meaning: "Hem büyüklük hem de ikram sahibi", desc: "Azamet ve cömertliği kendisinde birleştiren." },
+            { id: 86, arabic: "الْمُقْسِطُ", name: "El-Muksit", meaning: "Bütün işlerini denk ve adaletle yapan", desc: "Mazlumla zalim arasında tam adaleti sağlayan." },
+            { id: 87, arabic: "الْجَامِعُ", name: "El-Câmi", meaning: "İstediğini istediği yerde toplayan", desc: "Kıyamet günü bütün insanları bir araya getirecek olan." },
+            { id: 88, arabic: "الْغَنِيُّ", name: "El-Ganiyy", meaning: "Hiçbir şeye ihtiyacı olmayan mutlak zengin", desc: "Her şey kendisine muhtaç iken kendisi hiçbir şeye muhtaç olmayan." },
+            { id: 89, arabic: "الْمُغْنِي", name: "El-Mugnî", meaning: "Dilediğini zengin kılan", desc: "Kullarını ihtiyaçtan kurtarıp gönül ve mal zenginliği veren." },
+            { id: 90, arabic: "الْمَانِعُ", name: "El-Mâni", meaning: "Dilemediği şeyin gerçekleşmesine engel olan", desc: "Kullarını kötülüklerden ve zararlı şeylerden koruyan." },
+            { id: 91, arabic: "الضَّارُّ", name: "Ed-Dârr", meaning: "Hikmeti gereği elem ve zarar veren", desc: "İmtihan veya ceza olarak zarar verecek sebepleri yaratan." },
+            { id: 92, arabic: "النَّافِعُ", name: "En-Nâfi", meaning: "Fayda ve hayır veren", desc: "Her türlü menfaat ve iyiliği yaratan." },
+            { id: 93, arabic: "النُّورُ", name: "En-Nûr", meaning: "Âlemleri nurlandıran, gönüllere ışık veren", desc: "Göklerin ve yerin nuru, kalpleri imanla aydınlatan." },
+            { id: 94, arabic: "الْهَادِي", name: "El-Hâdî", meaning: "Hidayet veren, doğru yolu gösteren", desc: "Kullarına hak yolu bulduran ve rehberlik eden." },
+            { id: 95, arabic: "الْبَدِيعُ", name: "El-Bedî", meaning: "Eşi ve örneği olmayan harikalar yaratan", desc: "Benzersiz sanat eserleriyle kâinatı süsleyen." },
+            { id: 96, arabic: "الْبَاقِي", name: "El-Bâkî", meaning: "Varlığının sonu olmayan, ebedi", desc: "Hiçbir zaman yok olmayacak olan." },
+            { id: 97, arabic: "الْوَارِثُ", name: "El-Vâris", meaning: "Bütün mülkün gerçek varisi", desc: "Her şey fâni olduktan sonra geriye tek kalacak olan." },
+            { id: 98, arabic: "الرَّشِيدُ", name: "Er-Reşîd", meaning: "Bütün işleri isabetli, doğru yolu gösteren", desc: "Kullarını olgunluğa ve doğruya ulaştıran." },
+            { id: 99, arabic: "الصَّبُورُ", name: "Es-Sabûr", meaning: "Çok sabırlı olan, cezalandırmakta acele etmeyen", desc: "Kullarına düşünme ve düzelme vakti tanıyan." }
+        ];
+
+        // ==========================================
+        // 2. MARKET, ROZET VE GÖREV TANIMLARI
+        // ==========================================
+        const storeThemes = [
+            { id: 'emerald', name: 'Ravza-i Mutahhara Yeşili', desc: 'Huzur veren klasik zümrüt ve altın dokusu', price: 0, icon: 'fa-mosque' },
+            { id: 'kaaba', name: 'Kisve-i Şerif (Siyah & Altın)', desc: 'Kâbe örtüsünden ilham alan asil koyu tema', price: 120, icon: 'fa-kaaba' },
+            { id: 'quds', name: 'Kubbet-üs Sahra Çini Mavisi', desc: 'Kudüs çinilerinin derin lacivert atmosferi', price: 150, icon: 'fa-star-and-crescent' }
+        ];
+
+        const achievementDefinitions = [
+            { id: 'first_10', title: 'İlim Talebesi', desc: 'Toplam 10 soruyu doğru cevapla', icon: 'fa-seedling', reward: 30, check: s => s.totalCorrect >= 10 },
+            { id: 'first_50', title: 'Esma Âşığı', desc: 'Toplam 50 soruyu doğru cevapla', icon: 'fa-book-quran', reward: 100, check: s => s.totalCorrect >= 50 },
+            { id: 'zikir_99', title: 'Tesbihat Ehli', desc: 'Toplam 99 zikir çek', icon: 'fa-dharmachakra', reward: 40, check: s => s.totalZikir >= 99 },
+            { id: 'zikir_500', title: 'Zikir Kahramanı', desc: 'Toplam 500 zikir çek', icon: 'fa-hands-praying', reward: 120, check: s => s.totalZikir >= 500 },
+            { id: 'memory_win', title: 'Hafıza Ustası', desc: 'Kart Eşleştirme oyununu tamamla', icon: 'fa-layer-group', reward: 50, check: s => s.memoryWins >= 1 },
+            { id: 'word_win', title: 'Kelime Kâşifi', desc: '5 Harf Tamamlama bulmacası çöz', icon: 'fa-spell-check', reward: 60, check: s => s.wordWins >= 5 }
+        ];
+
+        const dailyQuestDefinitions = [
+            { id: 'q_correct_10', key: 'correct', title: 'İlim Yolcusu', desc: 'Bugün 10 Esma-ül Hüsna sorusunu doğru bil', target: 10, rewardCoins: 45, rewardText: '+45 Altın', icon: 'fa-book-quran' },
+            { id: 'q_zikir_33', key: 'zikir', title: 'Gönül Huzuru', desc: 'Dijital Zikirmatik ile 33 zikir çek', target: 33, rewardCoins: 35, rewardText: '+35 Altın', icon: 'fa-dharmachakra' },
+            { id: 'q_word_3', key: 'word', title: 'Harf Ustası', desc: '3 Harf Tamamlama bulmacasını çöz', target: 3, rewardCoins: 25, rewardHint: 1, rewardText: '+25 Altın & 1 İpucu', icon: 'fa-spell-check' },
+            { id: 'q_memory_1', key: 'memory', title: 'Hafıza Sınavı', desc: '1 Kart Eşleştirme oyununu tamamla', target: 1, rewardBox: 'standard', rewardText: '1 Bereket Sandığı', icon: 'fa-gift' }
+        ];
+
+        const rankDefinitions = [
+            { name: 'Mübtedi', minXp: 0 },
+            { name: 'Talebe', minXp: 150 },
+            { name: 'Mütefekkir', minXp: 400 },
+            { name: 'İlim Ehli', minXp: 800 },
+            { name: 'Ârif', minXp: 1500 }
+        ];
+
+        // ==========================================
+        // 3. OYUNCU DURUMU & KALICI KAYIT
+        // ==========================================
+        let playerData = {
+            coins: 100,
+            chestKeys: 0,
+            completedStages: 0,
+            wisdomXp: 0,
+            rankIndex: 0,
+            lastWheelDate: '',
+            highScore: 0,
+            soundEnabled: true,
+            activeTheme: 'emerald',
+            unlockedThemes: ['emerald'],
+            inventory: { hint: 1, heart: 1, double: 0 },
+            unlockedAchievements: [],
+            stats: { totalCorrect: 0, totalZikir: 0, memoryWins: 0, wordWins: 0 },
+            dailyQuests: { date: '', progress: {}, claimed: [] }
+        };
+
+        function loadPlayerData() {
+            try {
+                const raw = localStorage.getItem('esmaUlHusnaSaveV2');
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    playerData = {
+                        ...playerData,
+                        ...parsed,
+                        inventory: { ...playerData.inventory, ...(parsed.inventory || {}) },
+                        stats: { ...playerData.stats, ...(parsed.stats || {}) },
+                        dailyQuests: { ...playerData.dailyQuests, ...(parsed.dailyQuests || {}) }
+                    };
+                }
+            } catch (e) {
+                console.warn('Kayıt okunamadı:', e);
+            }
+            applyTheme(playerData.activeTheme);
+            updateEconomyUI();
+        }
+
+        function savePlayerData() {
+            try {
+                localStorage.setItem('esmaUlHusnaSaveV2', JSON.stringify(playerData));
+            } catch (e) {
+                console.warn('Kayıt yazılamadı:', e);
+            }
+            updateEconomyUI();
+        }
+
+        function applyTheme(themeId) {
+            document.body.classList.remove('theme-kaaba', 'theme-quds');
+            if (themeId === 'kaaba') document.body.classList.add('theme-kaaba');
+            if (themeId === 'quds') document.body.classList.add('theme-quds');
+            playerData.activeTheme = themeId;
+        }
+
+        function updateEconomyUI() {
+            const coinEl = document.getElementById('coinBalanceDisplay');
+            const mktCoinEl = document.getElementById('marketCoinDisplay');
+            const keyEl = document.getElementById('keyBalanceDisplay');
+            const mktKeyEl = document.getElementById('marketKeyCount');
+            const nextKeyEl = document.getElementById('nextKeyProgressDisplay');
+            const hsEl = document.getElementById('highScoreDisplay');
+            const soundIcon = document.getElementById('soundIcon');
+
+            const keys = playerData.chestKeys || 0;
+            const stages = playerData.completedStages || 0;
+            const remainingForNextKey = 5 - (stages % 5);
+
+            if (coinEl) coinEl.textContent = playerData.coins;
+            if (mktCoinEl) mktCoinEl.textContent = playerData.coins;
+            if (keyEl) keyEl.textContent = `${keys}/3`;
+            if (mktKeyEl) mktKeyEl.textContent = keys;
+            if (nextKeyEl) nextKeyEl.textContent = remainingForNextKey;
+            if (hsEl) hsEl.textContent = playerData.highScore;
+            if (soundIcon) {
+                soundIcon.className = playerData.soundEnabled ? 'fa-solid fa-volume-high text-xs sm:text-sm' : 'fa-solid fa-volume-xmark text-xs sm:text-sm text-rose-400';
+            }
+
+            // Rütbe / Makam Güncellemesi
+            const xp = playerData.wisdomXp || 0;
+            let rIdx = 0;
+            for (let i = 0; i < rankDefinitions.length; i++) {
+                if (xp >= rankDefinitions[i].minXp) rIdx = i;
+            }
+            const curRank = rankDefinitions[rIdx];
+            const nextRank = rankDefinitions[rIdx + 1];
+
+            const topRankEl = document.getElementById('rankTitleDisplay');
+            const menuRankEl = document.getElementById('menuRankName');
+            const menuXpEl = document.getElementById('menuWisdomXp');
+            const menuNextXpEl = document.getElementById('menuNextRankXp');
+            const menuBarEl = document.getElementById('menuRankProgressBar');
+            const menuHintEl = document.getElementById('menuRankRewardHint');
+
+            if (topRankEl) topRankEl.textContent = curRank.name;
+            if (menuRankEl) menuRankEl.textContent = curRank.name;
+            if (menuXpEl) menuXpEl.textContent = xp;
+
+            if (nextRank) {
+                if (menuNextXpEl) menuNextXpEl.textContent = nextRank.minXp;
+                const span = nextRank.minXp - curRank.minXp;
+                const pct = Math.min(100, Math.max(0, Math.round(((xp - curRank.minXp) / span) * 100)));
+                if (menuBarEl) menuBarEl.style.width = `${pct}%`;
+                if (menuHintEl) menuHintEl.textContent = `Sonraki makam (${nextRank.name}) için ${nextRank.minXp - xp} ilim puanı kaldı (+1 Anahtar & +50 Altın)!`;
+            } else {
+                if (menuNextXpEl) menuNextXpEl.textContent = 'MAX';
+                if (menuBarEl) menuBarEl.style.width = '100%';
+                if (menuHintEl) menuHintEl.textContent = 'En yüksek ilim makamına ulaştınız: Ârif!';
+            }
+
+            // Günlük Çark Bildirim Noktası
+            const today = new Date().toISOString().slice(0, 10);
+            const wheelDot = document.getElementById('wheelAlertDot');
+            if (wheelDot) wheelDot.classList.toggle('hidden', playerData.lastWheelDate === today);
+
+            const h1 = document.getElementById('invHintCount');
+            const h2 = document.getElementById('invHeartCount');
+            const h3 = document.getElementById('invDoubleCount');
+            if (h1) h1.textContent = playerData.inventory.hint || 0;
+            if (h2) h2.textContent = playerData.inventory.heart || 0;
+            if (h3) h3.textContent = playerData.inventory.double || 0;
+        }
+
+        function addWisdomXp(amount) {
+            playerData.wisdomXp = (playerData.wisdomXp || 0) + amount;
+            let newIdx = 0;
+            for (let i = 0; i < rankDefinitions.length; i++) {
+                if (playerData.wisdomXp >= rankDefinitions[i].minXp) newIdx = i;
+            }
+            if (newIdx > (playerData.rankIndex || 0)) {
+                playerData.rankIndex = newIdx;
+                playerData.coins += 50;
+                playerData.chestKeys = (playerData.chestKeys || 0) + 1;
+                playSound('win');
+            }
+        }
+
+        function recordStageCompletion() {
+            playerData.completedStages = (playerData.completedStages || 0) + 1;
+            if (playerData.completedStages % 5 === 0) {
+                playerData.chestKeys = (playerData.chestKeys || 0) + 1;
+                return true;
+            }
+            return false;
+        }
+
+        // ==========================================
+        // 4. TEFEKKÜR KÖŞESİ & SES EFEKTLERİ
+        // ==========================================
+        let currentReflectionId = 2;
+
+        function refreshReflectionCard() {
+            const item = esmaData[Math.floor(Math.random() * esmaData.length)];
+            currentReflectionId = item.id;
+            const arEl = document.getElementById('refArabic');
+            const nmEl = document.getElementById('refName');
+            const mnEl = document.getElementById('refMeaning');
+            const dsEl = document.getElementById('refDesc');
+            if (arEl) arEl.textContent = item.arabic;
+            if (nmEl) nmEl.textContent = item.name;
+            if (mnEl) mnEl.textContent = item.meaning;
+            if (dsEl) dsEl.textContent = item.desc;
+        }
+
+        function openZikirWithCurrentReflection() {
+            showScreen('zikir');
+            const sel = document.getElementById('zikirEsmaSelect');
+            if (sel) {
+                sel.value = String(currentReflectionId);
+                changeZikirEsma();
+            }
+        }
+
+        let audioCtx = null;
+
+        function toggleSound() {
+            playerData.soundEnabled = !playerData.soundEnabled;
+            savePlayerData();
+            if (playerData.soundEnabled) playSound('tap');
+        }
+
+        function playSound(type) {
+            if (!playerData.soundEnabled) return;
+            try {
+                if (!audioCtx) {
+                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContextClass) audioCtx = new AudioContextClass();
+                }
+                if (!audioCtx) return;
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                const now = audioCtx.currentTime;
+                if (type === 'correct') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(523.25, now);
+                    osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.16);
+                    gain.gain.setValueAtTime(0.14, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                    osc.start(now);
+                    osc.stop(now + 0.26);
+                } else if (type === 'wrong') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(220, now);
+                    osc.frequency.exponentialRampToValueAtTime(140, now + 0.22);
+                    gain.gain.setValueAtTime(0.14, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                    osc.start(now);
+                    osc.stop(now + 0.26);
+                } else if (type === 'win') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(523.25, now);
+                    osc.frequency.setValueAtTime(659.25, now + 0.1);
+                    osc.frequency.setValueAtTime(783.99, now + 0.2);
+                    osc.frequency.setValueAtTime(1046.5, now + 0.3);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+                    osc.start(now);
+                    osc.stop(now + 0.52);
+                } else {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(440, now);
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+                    osc.start(now);
+                    osc.stop(now + 0.09);
+                }
+            } catch (e) {
+                // Ses engellendiyse sessizce devam et
+            }
+        }
+
+        function showScreen(screenName) {
+            if (typeof gameState !== 'undefined') {
+                clearTimeout(gameState.autoNextTimer);
+                clearInterval(gameState.blitzInterval);
+            }
+            const screens = ['menuScreen', 'gameScreen', 'resultScreen', 'memoryScreen', 'wordScreen', 'zikirScreen', 'marketScreen', 'studyScreen', 'achievementsScreen', 'questsScreen', 'duelScreen', 'wheelScreen'];
+            screens.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.add('hidden');
+            });
+            const target = document.getElementById(screenName + 'Screen');
+            if (target) target.classList.remove('hidden');
+
+            const homeBtn = document.getElementById('homeBtn');
+            if (homeBtn) homeBtn.classList.toggle('hidden', screenName === 'menu');
+
+            if (screenName === 'market') {
+                updateEconomyUI();
+                updateMarketCounts();
+                renderMarketThemes();
+                const banner = document.getElementById('boxResultBanner');
+                if (banner) banner.classList.add('hidden');
+            } else if (screenName === 'achievements') {
+                renderAchievements();
+            } else if (screenName === 'quests') {
+                renderQuests();
+            } else if (screenName === 'study') {
+                renderStudyList();
+            } else if (screenName === 'wheel') {
+                initWheelScreen();
+            }
+        }
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        // ==========================================
+        // 6. BİLGİ YARIŞMASI, SESLİ MOD & YILDIRIM MODU
+        // ==========================================
+        let gameState = {
+            mode: 'meaning',
+            difficulty: 'easy',
+            questions: [],
+            currentIndex: 0,
+            score: 0,
+            correctCount: 0,
+            streak: 0,
+            lives: 3,
+            answered: false,
+            doubleActive: false,
+            autoNextTimer: null,
+            blitzInterval: null,
+            blitzTimeLeft: 60
+        };
+
+        function startGame(mode, difficulty) {
+            clearTimeout(gameState.autoNextTimer);
+            clearInterval(gameState.blitzInterval);
+
+            const count = mode === 'blitz' ? 50 : (difficulty === 'easy' ? 8 : difficulty === 'hard' ? 15 : 12);
+            const pool = shuffleArray(esmaData).slice(0, count);
+
+            gameState = {
+                mode,
+                difficulty,
+                questions: pool,
+                currentIndex: 0,
+                score: 0,
+                correctCount: 0,
+                streak: 0,
+                lives: 3,
+                answered: false,
+                doubleActive: false,
+                autoNextTimer: null,
+                blitzInterval: null,
+                blitzTimeLeft: 60
+            };
+
+            showScreen('game');
+            updateEconomyUI();
+
+            const blitzBox = document.getElementById('blitzTimerBox');
+            const livesBox = document.getElementById('livesContainer');
+            if (mode === 'blitz') {
+                blitzBox.classList.remove('hidden');
+                livesBox.classList.add('hidden');
+                document.getElementById('blitzTimeLeft').textContent = '60';
+                gameState.blitzInterval = setInterval(() => {
+                    gameState.blitzTimeLeft--;
+                    document.getElementById('blitzTimeLeft').textContent = gameState.blitzTimeLeft;
+                    if (gameState.blitzTimeLeft <= 0) {
+                        clearInterval(gameState.blitzInterval);
+                        endGame();
+                    }
+                }, 1000);
+            } else {
+                blitzBox.classList.add('hidden');
+                livesBox.classList.remove('hidden');
+            }
+
+            renderQuestion();
+        }
+
+        function restartLastMode() {
+            if (gameState.mode === 'memory') {
+                startMemoryGame(memoryState.difficulty);
+            } else {
+                startGame(gameState.mode, gameState.difficulty);
+            }
+        }
+
+        function updateLivesUI() {
+            const container = document.getElementById('livesContainer');
+            if (!container) return;
+            container.innerHTML = '';
+            for (let i = 0; i < 3; i++) {
+                const icon = document.createElement('i');
+                icon.className = i < gameState.lives ? 'fa-solid fa-heart text-rose-400' : 'fa-regular fa-heart text-rose-400/30';
+                container.appendChild(icon);
+            }
+        }
+
+        function renderQuestion() {
+            if (gameState.currentIndex >= gameState.questions.length) {
+                endGame();
+                return;
+            }
+
+            gameState.answered = false;
+            const q = gameState.questions[gameState.currentIndex];
+
+            document.getElementById('questionProgress').textContent = gameState.mode === 'blitz'
+                ? `Soru #${gameState.currentIndex + 1}`
+                : `Soru ${gameState.currentIndex + 1} / ${gameState.questions.length}`;
+            document.getElementById('currentScoreDisplay').textContent = gameState.score;
+
+            const streakBadge = document.getElementById('streakBadge');
+            if (gameState.streak >= 2) {
+                streakBadge.classList.remove('hidden');
+                document.getElementById('streakCount').textContent = gameState.streak;
+            } else {
+                streakBadge.classList.add('hidden');
+            }
+
+            updateLivesUI();
+
+            const feedbackBox = document.getElementById('feedbackBox');
+            const nextBtn = document.getElementById('nextQuestionBtn');
+            const optionsContainer = document.getElementById('optionsContainer');
+            const voiceArea = document.getElementById('voiceControlArea');
+            const powerupsBar = document.getElementById('powerupsBar');
+
+            feedbackBox.classList.add('hidden');
+            nextBtn.classList.add('hidden');
+
+            const promptLabel = document.getElementById('questionPromptLabel');
+            const arabicEl = document.getElementById('questionArabic');
+            const mainTextEl = document.getElementById('questionMainText');
+            const subTextEl = document.getElementById('questionSubText');
+
+            if (gameState.mode === 'voice') {
+                optionsContainer.classList.add('hidden');
+                powerupsBar.classList.add('hidden');
+                voiceArea.classList.remove('hidden');
+
+                promptLabel.textContent = "Mikrofona basılı tutup bu ismin okunuşunu söyleyin";
+                arabicEl.classList.remove('hidden');
+                arabicEl.textContent = q.arabic;
+                mainTextEl.classList.add('hidden');
+                subTextEl.classList.remove('hidden');
+                subTextEl.textContent = q.meaning;
+                document.getElementById('voiceHeardText').textContent = '';
+                document.getElementById('voiceStatusText').innerHTML = 'Mikrofon butonuna <strong>basılı tutun</strong> ve ekrandaki ismin okunuşunu söyleyin.';
+                const fbBox = document.getElementById('voiceFallbackBox');
+                const fbInput = document.getElementById('voiceManualInput');
+                if (fbBox) fbBox.classList.add('hidden');
+                if (fbInput) fbInput.value = '';
+                return;
+            }
+
+            optionsContainer.classList.remove('hidden');
+            powerupsBar.classList.remove('hidden');
+            voiceArea.classList.add('hidden');
+
+            if (gameState.mode === 'reverse') {
+                promptLabel.textContent = "Bu anlam hangi Esma-ül Hüsna'ya aittir?";
+                arabicEl.classList.add('hidden');
+                mainTextEl.classList.remove('hidden');
+                mainTextEl.textContent = q.meaning;
+                subTextEl.classList.remove('hidden');
+                subTextEl.textContent = q.desc;
+            } else {
+                promptLabel.textContent = "Bu Esma-ül Hüsna'nın anlamı nedir?";
+                arabicEl.classList.remove('hidden');
+                arabicEl.textContent = q.arabic;
+                mainTextEl.classList.remove('hidden');
+                mainTextEl.textContent = q.name;
+                subTextEl.classList.add('hidden');
+            }
+
+            const distractors = shuffleArray(esmaData.filter(item => item.id !== q.id)).slice(0, 3);
+            const choices = shuffleArray([q, ...distractors]);
+
+            optionsContainer.innerHTML = '';
+            choices.forEach(choice => {
+                const btn = document.createElement('button');
+                btn.dataset.choiceId = choice.id;
+                btn.className = 'option-btn p-4 rounded-2xl elevated-surface border border-[#d4af37]/30 hover:border-[#fde08d] text-left transition flex items-center justify-between gap-2';
+                if (gameState.mode === 'reverse') {
+                    btn.innerHTML = `<span class="font-bold text-sm sm:text-base text-white">${choice.name}</span><span class="arabic-font text-2xl text-[#fde08d]">${choice.arabic}</span>`;
+                } else {
+                    btn.innerHTML = `<span class="font-semibold text-xs sm:text-sm text-white leading-snug">${choice.meaning}</span>`;
+                }
+                btn.onclick = () => checkAnswer(choice.id === q.id, btn, q);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(isCorrect, clickedBtn, q) {
+            if (gameState.answered) return;
+            gameState.answered = true;
+
+            const allBtns = document.querySelectorAll('.option-btn');
+            allBtns.forEach(b => {
+                b.disabled = true;
+                if (Number(b.dataset.choiceId) === q.id) {
+                    b.classList.add('!border-emerald-400', '!bg-emerald-900/70');
+                }
+            });
+
+            const feedbackBox = document.getElementById('feedbackBox');
+            const feedbackTitle = document.getElementById('feedbackTitle');
+            const feedbackDesc = document.getElementById('feedbackDesc');
+            const nextBtn = document.getElementById('nextQuestionBtn');
+
+            feedbackBox.classList.remove('hidden', 'border-emerald-400', 'bg-emerald-950/70', 'border-rose-400', 'bg-rose-950/70');
+
+            if (isCorrect) {
+                playSound('correct');
+                gameState.streak++;
+                gameState.correctCount++;
+                const basePts = 15 + Math.min(gameState.streak * 3, 15);
+                const gained = gameState.doubleActive ? basePts * 2 : basePts;
+                gameState.doubleActive = false;
+                gameState.score += gained;
+
+                const earnedCoins = Math.max(3, Math.round(gained / 3));
+                playerData.coins += earnedCoins;
+                playerData.stats.totalCorrect = (playerData.stats.totalCorrect || 0) + 1;
+                addWisdomXp(15);
+                incrementQuestProgress('correct', 1);
+                checkAchievements();
+                savePlayerData();
+
+                document.getElementById('currentScoreDisplay').textContent = gameState.score;
+                feedbackBox.classList.add('border-emerald-400', 'bg-emerald-950/70');
+                feedbackTitle.className = 'font-bold text-sm mb-1 text-emerald-300';
+                feedbackTitle.textContent = `Doğru! +${gained} Puan • +${earnedCoins} Altın`;
+                feedbackDesc.textContent = `${q.name}: ${q.desc}`;
+
+                gameState.autoNextTimer = setTimeout(() => nextQuestion(), 1250);
+            } else {
+                playSound('wrong');
+                if (clickedBtn) clickedBtn.classList.add('!border-rose-400', '!bg-rose-900/70');
+                gameState.streak = 0;
+                gameState.doubleActive = false;
+
+                if (gameState.mode !== 'blitz') {
+                    gameState.lives--;
+                    updateLivesUI();
+                }
+
+                feedbackBox.classList.add('border-rose-400', 'bg-rose-950/70');
+                feedbackTitle.className = 'font-bold text-sm mb-1 text-rose-300';
+                feedbackTitle.textContent = `Yanlış Cevap — Doğrusu: ${q.name}`;
+                feedbackDesc.textContent = `${q.meaning}. ${q.desc}`;
+
+                if (gameState.mode !== 'blitz' && gameState.lives <= 0) {
+                    nextBtn.textContent = 'Sonuçları Gör';
+                } else {
+                    nextBtn.textContent = 'Sonraki Soru →';
+                }
+                nextBtn.classList.remove('hidden');
+            }
+        }
+
+        function nextQuestion() {
+            clearTimeout(gameState.autoNextTimer);
+            if (gameState.mode !== 'blitz' && gameState.lives <= 0) {
+                endGame();
+                return;
+            }
+            gameState.currentIndex++;
+            renderQuestion();
+        }
+
+        function usePowerup(type) {
+            if (gameState.answered) return;
+            if ((playerData.inventory[type] || 0) <= 0) {
+                playSound('wrong');
+                return;
+            }
+
+            const q = gameState.questions[gameState.currentIndex];
+            if (type === 'hint') {
+                const wrongBtns = Array.from(document.querySelectorAll('.option-btn'))
+                    .filter(b => Number(b.dataset.choiceId) !== q.id && !b.disabled);
+                if (wrongBtns.length <= 1) return;
+                shuffleArray(wrongBtns).slice(0, 2).forEach(b => {
+                    b.disabled = true;
+                    b.classList.add('opacity-30');
+                });
+                playerData.inventory.hint--;
+                playSound('tap');
+            } else if (type === 'heart') {
+                if (gameState.lives >= 3) return;
+                gameState.lives++;
+                updateLivesUI();
+                playerData.inventory.heart--;
+                playSound('correct');
+            } else if (type === 'double') {
+                if (gameState.doubleActive) return;
+                gameState.doubleActive = true;
+                playerData.inventory.double--;
+                playSound('correct');
+            }
+            savePlayerData();
+        }
+
+        // ==========================================
+        // 7. SESLİ TELAFFUZ MODU (WEB SPEECH API)
+        // ==========================================
+        let recognition = null;
+        let isRecordingVoice = false;
+        let lastTranscript = '';
+
+        function normalizeTurkishEsma(str) {
+            return str
+                .toLocaleLowerCase('tr-TR')
+                .replace(/^(el|er|es|eş|et|ez|ed|en|ül|ul|zül|malik)[-\s']*/i, '')
+                .replace(/[âàá]/g, 'a')
+                .replace(/[îìí]/g, 'i')
+                .replace(/[ûùú]/g, 'u')
+                .replace(/[^a-zçğıöşü]/g, '');
+        }
+
+        function showVoiceFallback(reason) {
+            const fbBox = document.getElementById('voiceFallbackBox');
+            const fbReason = document.getElementById('voiceFallbackReason');
+            if (fbBox && fbReason) {
+                fbReason.textContent = reason;
+                fbBox.classList.remove('hidden');
+            }
+        }
+
+        function evaluateSpokenTranscript(transcript) {
+            const q = gameState.questions[gameState.currentIndex];
+            if (!q || gameState.answered) return false;
+
+            const targetNorm = normalizeTurkishEsma(q.name);
+            const spokenNorm = normalizeTurkishEsma(transcript);
+            if (!spokenNorm) return false;
+
+            return spokenNorm.includes(targetNorm) ||
+                targetNorm.includes(spokenNorm) && spokenNorm.length >= 4 ||
+                (targetNorm.length >= 4 && spokenNorm.includes(targetNorm.slice(0, 4)));
+        }
+
+        function submitManualVoice() {
+            const input = document.getElementById('voiceManualInput');
+            if (!input || gameState.answered) return;
+            const val = input.value.trim();
+            if (!val) return;
+            const q = gameState.questions[gameState.currentIndex];
+            const isMatch = evaluateSpokenTranscript(val);
+            checkAnswer(isMatch, null, q);
+        }
+
+        async function startVoiceRecording(e) {
+            if (e) e.preventDefault();
+            if (gameState.answered || isRecordingVoice) return;
+
+            const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+            const btn = document.getElementById('holdMicBtn');
+            const statusText = document.getElementById('voiceStatusText');
+
+            if (!SpeechRec) {
+                statusText.textContent = 'Bu tarayıcıda ses tanıma desteklenmiyor.';
+                showVoiceFallback('Tarayıcı ses tanıma API’sini desteklemiyor. Aşağıya yazarak devam edebilirsiniz:');
+                return;
+            }
+
+            // Önce mikrofon donanım iznini kontrol et
+            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    stream.getTracks().forEach(track => track.stop());
+                } catch (permErr) {
+                    isRecordingVoice = false;
+                    btn.classList.remove('mic-recording');
+                    statusText.textContent = 'Mikrofon erişimi engellendi.';
+                    showVoiceFallback('Önizleme penceresi mikrofon iznini engelliyor veya izin verilmedi. Tam ekranda açabilir ya da aşağıya yazarak oynayabilirsiniz:');
+                    return;
+                }
+            }
+
+            try {
+                if (recognition) {
+                    try { recognition.abort(); } catch (err) {}
+                }
+                recognition = new SpeechRec();
+                recognition.lang = 'tr-TR';
+                recognition.continuous = true;
+                recognition.interimResults = true;
+                recognition.maxAlternatives = 3;
+                lastTranscript = '';
+                isRecordingVoice = true;
+                btn.classList.add('mic-recording');
+                statusText.textContent = 'Dinleniyor... İsmi söyleyip parmağınızı bırakın.';
+
+                recognition.onresult = (event) => {
+                    let transcript = '';
+                    for (let i = 0; i < event.results.length; i++) {
+                        transcript += event.results[i][0].transcript + ' ';
+                    }
+                    lastTranscript = transcript.trim();
+                    document.getElementById('voiceHeardText').textContent = `Algılanan: "${lastTranscript}"`;
+
+                    if (evaluateSpokenTranscript(lastTranscript)) {
+                        isRecordingVoice = false;
+                        btn.classList.remove('mic-recording');
+                        try { recognition.stop(); } catch (err) {}
+                        const q = gameState.questions[gameState.currentIndex];
+                        checkAnswer(true, null, q);
+                    }
+                };
+
+                recognition.onerror = (event) => {
+                    isRecordingVoice = false;
+                    btn.classList.remove('mic-recording');
+                    if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+                        statusText.textContent = 'Mikrofon izni engellendi.';
+                        showVoiceFallback('Tarayıcı veya önizleme penceresi mikrofonu engelledi. Aşağıya okunuşunu yazarak da oynayabilirsiniz:');
+                    } else if (event.error === 'no-speech') {
+                        statusText.textContent = 'Ses duyulmadı, mikrofona biraz daha yakın konuşun.';
+                    } else {
+                        statusText.textContent = 'Ses algılanamadı, tekrar basılı tutup deneyin.';
+                    }
+                };
+
+                recognition.onend = () => {
+                    isRecordingVoice = false;
+                    btn.classList.remove('mic-recording');
+                    if (!gameState.answered && lastTranscript) {
+                        const q = gameState.questions[gameState.currentIndex];
+                        if (evaluateSpokenTranscript(lastTranscript)) {
+                            checkAnswer(true, null, q);
+                        } else {
+                            statusText.textContent = `"${lastTranscript}" algılandı, tekrar basılı tutup deneyin.`;
+                        }
+                    }
+                };
+
+                recognition.start();
+            } catch (err) {
+                isRecordingVoice = false;
+                btn.classList.remove('mic-recording');
+                showVoiceFallback('Mikrofon başlatılamadı. Aşağıya okunuşunu yazarak devam edebilirsiniz:');
+            }
+        }
+
+        function stopVoiceRecording(e) {
+            if (e) e.preventDefault();
+            const btn = document.getElementById('holdMicBtn');
+            if (btn) btn.classList.remove('mic-recording');
+            if (recognition && isRecordingVoice) {
+                try { recognition.stop(); } catch (err) {}
+            }
+            isRecordingVoice = false;
+        }
+
+        function skipVoiceQuestion() {
+            if (gameState.answered) return;
+            const q = gameState.questions[gameState.currentIndex];
+            checkAnswer(false, null, q);
+        }
+
+        // ==========================================
+        // 8. KART EŞLEŞTİRME (HAFIZA) MODU
+        // ==========================================
+        let memoryState = {
+            difficulty: 'easy',
+            cards: [],
+            flippedIndices: [],
+            matchedPairs: 0,
+            totalPairs: 12,
+            moves: 0,
+            maxMoves: 50,
+            locked: false
+        };
+
+        function startMemoryGame(difficulty) {
+            const pairCount = difficulty === 'hard' ? 50 : difficulty === 'medium' ? 25 : 12;
+            const maxMoves = difficulty === 'hard' ? 200 : difficulty === 'medium' ? 100 : 50;
+            const selected = shuffleArray(esmaData).slice(0, pairCount);
+
+            let deck = [];
+            selected.forEach(item => {
+                deck.push({ pairId: item.id, type: 'name', arabic: item.arabic, text: item.name });
+                deck.push({ pairId: item.id, type: 'meaning', text: item.meaning });
+            });
+
+            if (difficulty === 'easy') {
+                deck.push({ pairId: 'bonus', type: 'bonus', text: 'Bereket Kartı (+10 Hamle)' });
+            }
+
+            deck = shuffleArray(deck);
+
+            memoryState = {
+                difficulty,
+                cards: deck,
+                flippedIndices: [],
+                matchedPairs: 0,
+                totalPairs: pairCount,
+                moves: 0,
+                maxMoves,
+                locked: false
+            };
+
+            gameState.mode = 'memory';
+            showScreen('memory');
+            renderMemoryGrid();
+        }
+
+        function renderMemoryGrid() {
+            const grid = document.getElementById('memoryGrid');
+            document.getElementById('memoryPairsDisplay').textContent = `${memoryState.matchedPairs}/${memoryState.totalPairs}`;
+            document.getElementById('memoryMovesLeftDisplay').textContent = Math.max(0, memoryState.maxMoves - memoryState.moves);
+
+            grid.innerHTML = '';
+            memoryState.cards.forEach((card, index) => {
+                const cardEl = document.createElement('div');
+                cardEl.className = 'memory-card h-24 sm:h-28';
+                cardEl.dataset.index = index;
+
+                let backContent = '';
+                if (card.type === 'bonus') {
+                    backContent = `<i class="fa-solid fa-star text-[#fde08d] text-lg mb-1"></i><span class="text-[11px] font-bold text-[#fde08d]">${card.text}</span>`;
+                } else if (card.type === 'name') {
+                    backContent = `<span class="arabic-font text-xl sm:text-2xl text-[#fde08d] leading-none mb-1">${card.arabic}</span><span class="text-xs font-bold text-white">${card.text}</span>`;
+                } else {
+                    backContent = `<span class="text-[11px] sm:text-xs font-medium text-emerald-100 leading-tight">${card.text}</span>`;
+                }
+
+                cardEl.innerHTML = `
+                    <div class="memory-card-inner">
+                        <div class="memory-front">
+                            <i class="fa-solid fa-star-and-crescent text-[#d4af37]/70 text-lg"></i>
+                        </div>
+                        <div class="memory-back">${backContent}</div>
+                    </div>
+                `;
+
+                cardEl.onclick = () => handleMemoryCardClick(index, cardEl);
+                grid.appendChild(cardEl);
+            });
+        }
+
+        function handleMemoryCardClick(index, cardEl) {
+            if (memoryState.locked) return;
+            if (cardEl.classList.contains('flipped') || cardEl.classList.contains('matched')) return;
+
+            const card = memoryState.cards[index];
+            playSound('tap');
+            cardEl.classList.add('flipped');
+
+            if (card.type === 'bonus') {
+                cardEl.classList.add('matched');
+                memoryState.maxMoves += 10;
+                document.getElementById('memoryMovesLeftDisplay').textContent = Math.max(0, memoryState.maxMoves - memoryState.moves);
+                playSound('correct');
+                return;
+            }
+
+            memoryState.flippedIndices.push({ index, el: cardEl, card });
+
+            if (memoryState.flippedIndices.length === 2) {
+                memoryState.moves++;
+                const rem = Math.max(0, memoryState.maxMoves - memoryState.moves);
+                document.getElementById('memoryMovesLeftDisplay').textContent = rem;
+
+                const [first, second] = memoryState.flippedIndices;
+                if (first.card.pairId === second.card.pairId && first.card.type !== second.card.type) {
+                    first.el.classList.add('matched');
+                    second.el.classList.add('matched');
+                    memoryState.flippedIndices = [];
+                    memoryState.matchedPairs++;
+                    document.getElementById('memoryPairsDisplay').textContent = `${memoryState.matchedPairs}/${memoryState.totalPairs}`;
+                    playSound('correct');
+
+                    if (memoryState.matchedPairs >= memoryState.totalPairs) {
+                        setTimeout(() => finishMemoryGame(), 500);
+                    }
+                } else {
+                    memoryState.locked = true;
+                    setTimeout(() => {
+                        first.el.classList.remove('flipped');
+                        second.el.classList.remove('flipped');
+                        memoryState.flippedIndices = [];
+                        memoryState.locked = false;
+
+                        if (rem <= 0) {
+                            playSound('wrong');
+                            document.getElementById('finalScoreDisplay').textContent = memoryState.matchedPairs * 10;
+                            document.getElementById('finalCorrectDisplay').textContent = `${memoryState.matchedPairs} / ${memoryState.totalPairs} Çift`;
+                            document.getElementById('resultMessage').textContent = "Hamle hakkınız doldu! Tekrar deneyerek tüm çiftleri eşleştirebilirsiniz.";
+                            showScreen('result');
+                        }
+                    }, 750);
+                }
+            }
+        }
+
+        function finishMemoryGame() {
+            playSound('win');
+            const remMoves = Math.max(0, memoryState.maxMoves - memoryState.moves);
+            const totalScore = memoryState.totalPairs * 15 + remMoves * 2;
+            const coinsEarned = Math.max(20, Math.round(totalScore / 4));
+
+            playerData.coins += coinsEarned;
+            if (totalScore > playerData.highScore) playerData.highScore = totalScore;
+            playerData.stats.memoryWins = (playerData.stats.memoryWins || 0) + 1;
+            addWisdomXp(memoryState.totalPairs * 3);
+            const earnedKey = recordStageCompletion();
+
+            incrementQuestProgress('memory', 1);
+            checkAchievements();
+            savePlayerData();
+
+            document.getElementById('finalScoreDisplay').textContent = totalScore;
+            document.getElementById('finalCorrectDisplay').textContent = `${memoryState.matchedPairs} / ${memoryState.totalPairs} Çift`;
+            document.getElementById('resultMessage').textContent = `Harika hafıza! +${coinsEarned} Altın kazandınız.${earnedKey ? ' Tebrikler: 5 bölüm tamamlandığı için +1 Sandık Anahtarı kazandınız!' : ''}`;
+            showScreen('result');
+        }
+
+        function endGame() {
+            clearTimeout(gameState.autoNextTimer);
+            clearInterval(gameState.blitzInterval);
+            playSound('win');
+
+            const bonusCoins = Math.max(10, gameState.correctCount * 4);
+            playerData.coins += bonusCoins;
+            if (gameState.score > playerData.highScore) {
+                playerData.highScore = gameState.score;
+            }
+            const earnedKey = recordStageCompletion();
+            checkAchievements();
+            savePlayerData();
+
+            document.getElementById('finalScoreDisplay').textContent = gameState.score;
+            document.getElementById('finalCorrectDisplay').textContent = gameState.mode === 'blitz'
+                ? `${gameState.correctCount} Doğru`
+                : `${gameState.correctCount} / ${gameState.questions.length}`;
+            document.getElementById('resultMessage').textContent = `Bölüm tamamlandı! +${bonusCoins} Altın ödül kazandınız.${earnedKey ? ' Tebrikler: 5 bölüm tamamlandığı için +1 Sandık Anahtarı kazandınız!' : ''}`;
+            showScreen('result');
+        }
+
+        // ==========================================
+        // 9. HARF TAMAMLAMA (KELİME BULMACA) MODU
+        // ==========================================
+        let wordState = {
+            item: null,
+            cleanWord: '',
+            guessed: new Set(),
+            lives: 6,
+            finished: false
+        };
+
+        function startWordGame() {
+            const item = esmaData[Math.floor(Math.random() * esmaData.length)];
+            const cleanWord = item.name.toLocaleUpperCase('tr-TR');
+            const initialGuessed = new Set([' ', '-', "'", '(', ')', '.']);
+
+            const lettersOnly = [...new Set(cleanWord.replace(/[^A-ZÇĞIİÖŞÜÂÎÛ]/g, '').split(''))];
+            if (lettersOnly.length > 0) {
+                initialGuessed.add(lettersOnly[0]);
+            }
+
+            wordState = {
+                item,
+                cleanWord,
+                guessed: initialGuessed,
+                lives: 6,
+                finished: false
+            };
+
+            showScreen('word');
+            document.getElementById('wordArabicDisplay').textContent = item.arabic;
+            document.getElementById('wordMeaningDisplay').textContent = item.meaning;
+            document.getElementById('wordLivesDisplay').textContent = wordState.lives;
+            document.getElementById('wordResultBanner').classList.add('hidden');
+
+            renderWordSlots();
+            renderWordKeyboard();
+        }
+
+        function normalizeCharForMatch(ch) {
+            return ch
+                .replace(/Â/g, 'A')
+                .replace(/Î/g, 'İ')
+                .replace(/Û/g, 'U');
+        }
+
+        function renderWordSlots() {
+            const container = document.getElementById('wordSlotsContainer');
+            container.innerHTML = '';
+            let allRevealed = true;
+
+            for (const ch of wordState.cleanWord) {
+                const normCh = normalizeCharForMatch(ch);
+                const isKnown = wordState.guessed.has(ch) || wordState.guessed.has(normCh);
+                if (!isKnown) allRevealed = false;
+
+                const box = document.createElement('div');
+                if (ch === ' ' || ch === '-') {
+                    box.className = 'w-5 h-10 flex items-center justify-center text-[#d4af37] font-bold';
+                    box.textContent = ch;
+                } else {
+                    box.className = `w-8 h-11 sm:w-10 sm:h-12 rounded-xl border flex items-center justify-center font-extrabold text-base sm:text-lg ${
+                        isKnown ? 'elevated-surface border-[#fde08d] text-white' : 'bg-[#031714] border-[#d4af37]/30 text-transparent'
+                    }`;
+                    box.textContent = isKnown ? ch : '_';
+                }
+                container.appendChild(box);
+            }
+
+            if (allRevealed && !wordState.finished) {
+                wordState.finished = true;
+                playSound('win');
+                playerData.coins += 15;
+                playerData.stats.wordWins = (playerData.stats.wordWins || 0) + 1;
+                addWisdomXp(20);
+                incrementQuestProgress('word', 1);
+                checkAchievements();
+                savePlayerData();
+
+                const banner = document.getElementById('wordResultBanner');
+                const txt = document.getElementById('wordResultText');
+                banner.classList.remove('hidden', 'border-rose-400', 'bg-rose-950/60');
+                banner.classList.add('border-emerald-400', 'bg-emerald-950/60');
+                txt.className = 'font-bold text-sm mb-3 text-emerald-300';
+                txt.textContent = `Tebrikler! "${wordState.item.name}" ismini çözdünüz (+15 Altın).`;
+            }
+        }
+
+        function renderWordKeyboard() {
+            const alphabet = 'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ'.split('');
+            const kb = document.getElementById('wordKeyboardContainer');
+            kb.innerHTML = '';
+
+            alphabet.forEach(letter => {
+                const btn = document.createElement('button');
+                const used = wordState.guessed.has(letter);
+                btn.disabled = used || wordState.finished;
+                btn.textContent = letter;
+                btn.className = `w-8 h-9 sm:w-9 sm:h-10 rounded-lg font-bold text-xs sm:text-sm border transition ${
+                    used
+                        ? 'opacity-30 bg-[#031714] border-[#d4af37]/20 text-emerald-200 cursor-not-allowed'
+                        : 'elevated-surface border-[#d4af37]/40 text-white hover:bg-[#d4af37] hover:text-[#031714]'
+                }`;
+                btn.onclick = () => guessWordLetter(letter);
+                kb.appendChild(btn);
+            });
+        }
+
+        function guessWordLetter(letter) {
+            if (wordState.finished || wordState.guessed.has(letter)) return;
+            wordState.guessed.add(letter);
+
+            const normalizedWord = normalizeCharForMatch(wordState.cleanWord);
+            if (normalizedWord.includes(letter)) {
+                playSound('correct');
+            } else {
+                playSound('wrong');
+                wordState.lives--;
+                document.getElementById('wordLivesDisplay').textContent = wordState.lives;
+                if (wordState.lives <= 0) {
+                    wordState.finished = true;
+                    for (const ch of wordState.cleanWord) wordState.guessed.add(ch);
+                    const banner = document.getElementById('wordResultBanner');
+                    const txt = document.getElementById('wordResultText');
+                    banner.classList.remove('hidden', 'border-emerald-400', 'bg-emerald-950/60');
+                    banner.classList.add('border-rose-400', 'bg-rose-950/60');
+                    txt.className = 'font-bold text-sm mb-3 text-rose-300';
+                    txt.textContent = `Hakkınız doldu! Doğru isim: ${wordState.item.name}`;
+                }
+            }
+
+            renderWordSlots();
+            renderWordKeyboard();
+        }
+
+        // ==========================================
+        // 10. DİJİTAL ZİKİRMATİK & TESBİHAT
+        // ==========================================
+        let zikirState = {
+            count: 0,
+            target: 33,
+            sessionTotal: 0
+        };
+
+        function initZikirSelect() {
+            const sel = document.getElementById('zikirEsmaSelect');
+            if (!sel) return;
+            sel.innerHTML = '';
+            esmaData.forEach(item => {
+                const opt = document.createElement('option');
+                opt.value = item.id;
+                opt.textContent = `${item.id}. ${item.name} — ${item.meaning}`;
+                sel.appendChild(opt);
+            });
+            changeZikirEsma();
+            updateZikirDisplay();
+        }
+
+        function changeZikirEsma() {
+            const sel = document.getElementById('zikirEsmaSelect');
+            const id = Number(sel ? sel.value : 1);
+            const item = esmaData.find(e => e.id === id) || esmaData[0];
+            document.getElementById('zikirArabic').textContent = `يَا ${item.arabic}`;
+            document.getElementById('zikirName').textContent = `Yâ ${item.name}`;
+            document.getElementById('zikirMeaning').textContent = item.meaning;
+            resetZikir();
+        }
+
+        function setZikirTarget(target) {
+            zikirState.target = target;
+            if (target > 0 && zikirState.count > target) {
+                zikirState.count = target;
+            }
+            const btn33 = document.getElementById('targetBtn33');
+            const btn99 = document.getElementById('targetBtn99');
+            const btnInf = document.getElementById('targetBtnInf');
+
+            [btn33, btn99, btnInf].forEach(b => {
+                if (b) b.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold border transition elevated-surface text-emerald-200 border-[#d4af37]/30';
+            });
+            const activeBtn = target === 33 ? btn33 : target === 99 ? btn99 : btnInf;
+            if (activeBtn) {
+                activeBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold border transition bg-[#d4af37] text-[#031714] border-[#d4af37]';
+            }
+            updateZikirDisplay();
+        }
+
+        function updateZikirDisplay() {
+            document.getElementById('zikirCountDisplay').textContent = zikirState.count;
+            document.getElementById('zikirTargetSuffix').textContent = zikirState.target === 0 ? ' / ∞' : ` / ${zikirState.target}`;
+            document.getElementById('totalZikirSessionDisplay').textContent = playerData.stats.totalZikir || 0;
+
+            const isCompleted = zikirState.target > 0 && zikirState.count >= zikirState.target;
+            const tapBtn = document.getElementById('zikirTapBtn');
+            const notice = document.getElementById('zikirCompletedNotice');
+            if (tapBtn) tapBtn.disabled = isCompleted;
+            if (notice) notice.classList.toggle('hidden', !isCompleted);
+        }
+
+        function incrementZikir() {
+            if (zikirState.target > 0 && zikirState.count >= zikirState.target) return;
+
+            zikirState.count++;
+            zikirState.sessionTotal++;
+            playerData.stats.totalZikir = (playerData.stats.totalZikir || 0) + 1;
+            addWisdomXp(1);
+            incrementQuestProgress('zikir', 1);
+
+            if (playerData.stats.totalZikir % 33 === 0) {
+                playerData.coins += 10;
+                playSound('win');
+            } else {
+                playSound('tap');
+            }
+
+            checkAchievements();
+            savePlayerData();
+            updateZikirDisplay();
+        }
+
+        function resetZikir() {
+            zikirState.count = 0;
+            updateZikirDisplay();
+        }
+
+        // ==========================================
+        // 11. İSLAM MARKETİ & İSLAMİ KUTULAR
+        // ==========================================
+        function showMarketToast(msg, isSuccess = true) {
+            const toast = document.getElementById('marketToast');
+            if (!toast) return;
+            toast.textContent = msg;
+            toast.classList.remove('hidden', 'border-emerald-400', 'bg-emerald-950/80', 'text-emerald-200', 'border-rose-400', 'bg-rose-950/80', 'text-rose-200');
+            if (isSuccess) {
+                toast.classList.add('border-emerald-400', 'bg-emerald-950/80', 'text-emerald-200');
+            } else {
+                toast.classList.add('border-rose-400', 'bg-rose-950/80', 'text-rose-200');
+            }
+        }
+
+        function updateMarketCounts() {
+            const h = document.getElementById('mktHintCount');
+            const r = document.getElementById('mktHeartCount');
+            const d = document.getElementById('mktDoubleCount');
+            if (h) h.textContent = playerData.inventory.hint || 0;
+            if (r) r.textContent = playerData.inventory.heart || 0;
+            if (d) d.textContent = playerData.inventory.double || 0;
+            updateEconomyUI();
+        }
+
+        function buyConsumable(type, price) {
+            if (playerData.coins < price) {
+                playSound('wrong');
+                showMarketToast('Yetersiz altın! Oyun oynayarak veya zikir çekerek altın kazanabilirsiniz.', false);
+                return;
+            }
+            playerData.coins -= price;
+            playerData.inventory[type] = (playerData.inventory[type] || 0) + 1;
+            playSound('correct');
+            savePlayerData();
+            updateMarketCounts();
+            showMarketToast('Ürün başarıyla satın alındı ve çantanıza eklendi!', true);
+        }
+
+        function openIslamicBox(boxType, isFreeReward = false) {
+            const boxBanner = document.getElementById('boxResultBanner');
+            const boxTitle = document.getElementById('boxResultTitle');
+            const boxDesc = document.getElementById('boxResultDesc');
+
+            if (boxType === 'standard') {
+                if (!isFreeReward) {
+                    if (playerData.coins < 60) {
+                        playSound('wrong');
+                        showMarketToast('Bereket Sandığı için 60 Altın gerekiyor!', false);
+                        return;
+                    }
+                    playerData.coins -= 60;
+                }
+
+                const roll = Math.random();
+                let rewardText = '';
+                if (roll < 0.35) {
+                    const gold = 45 + Math.floor(Math.random() * 55);
+                    playerData.coins += gold;
+                    rewardText = `${gold} Altın kazandınız!`;
+                } else if (roll < 0.60) {
+                    playerData.inventory.hint = (playerData.inventory.hint || 0) + 2;
+                    rewardText = `2 adet Hikmet İpucu kazandınız!`;
+                } else if (roll < 0.82) {
+                    playerData.inventory.heart = (playerData.inventory.heart || 0) + 2;
+                    rewardText = `2 adet Şifa Canı kazandınız!`;
+                } else {
+                    playerData.inventory.double = (playerData.inventory.double || 0) + 2;
+                    rewardText = `2 adet Bereket Çarpanı (2x) kazandınız!`;
+                }
+
+                playSound('win');
+                savePlayerData();
+                updateMarketCounts();
+
+                if (boxBanner && boxTitle && boxDesc) {
+                    boxBanner.classList.remove('hidden');
+                    boxTitle.textContent = 'Bereket Sandığı Açıldı!';
+                    boxDesc.textContent = rewardText;
+                }
+            } else if (boxType === 'royal') {
+                if (!isFreeReward) {
+                    if ((playerData.chestKeys || 0) < 3) {
+                        playSound('wrong');
+                        showMarketToast('Hazine-i Hüsna Sandığı için 3 Sandık Anahtarı gerekiyor! Her 5 bölümde 1 anahtar kazanırsınız.', false);
+                        return;
+                    }
+                    playerData.chestKeys -= 3;
+                }
+
+                const lockedThemes = storeThemes.filter(t => !playerData.unlockedThemes.includes(t.id));
+                let rewardText = '';
+                if (lockedThemes.length > 0 && Math.random() < 0.5) {
+                    const chosenTheme = lockedThemes[Math.floor(Math.random() * lockedThemes.length)];
+                    playerData.unlockedThemes.push(chosenTheme.id);
+                    rewardText = `Nadir Ödül: "${chosenTheme.name}" temasının kilidi açıldı!`;
+                } else {
+                    const gold = 140 + Math.floor(Math.random() * 80);
+                    playerData.coins += gold;
+                    playerData.inventory.hint = (playerData.inventory.hint || 0) + 2;
+                    playerData.inventory.double = (playerData.inventory.double || 0) + 2;
+                    rewardText = `${gold} Altın + 2 Hikmet İpucu + 2 Bereket Çarpanı kazandınız!`;
+                }
+
+                playSound('win');
+                savePlayerData();
+                updateMarketCounts();
+                renderMarketThemes();
+
+                if (boxBanner && boxTitle && boxDesc) {
+                    boxBanner.classList.remove('hidden');
+                    boxTitle.textContent = 'Hazine-i Hüsna Sandığı Açıldı!';
+                    boxDesc.textContent = rewardText;
+                }
+            }
+        }
+
+        function renderMarketThemes() {
+            const grid = document.getElementById('themesGrid');
+            if (!grid) return;
+            grid.innerHTML = '';
+
+            storeThemes.forEach(theme => {
+                const unlocked = playerData.unlockedThemes.includes(theme.id);
+                const active = playerData.activeTheme === theme.id;
+
+                const card = document.createElement('div');
+                card.className = `elevated-surface p-4 rounded-2xl border ${active ? 'border-[#fde08d]' : 'border-[#d4af37]/30'} flex flex-col justify-between`;
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <i class="fa-solid ${theme.icon} text-xl text-[#fde08d]"></i>
+                            ${active ? '<span class="text-[11px] font-bold text-emerald-300">Kullanımda</span>' : ''}
+                        </div>
+                        <h4 class="font-bold text-white text-sm mb-1">${theme.name}</h4>
+                        <p class="text-xs text-emerald-200/75 mb-3">${theme.desc}</p>
+                    </div>
+                `;
+
+                const btn = document.createElement('button');
+                if (active) {
+                    btn.className = 'w-full py-2 rounded-xl bg-emerald-800/60 text-emerald-200 text-xs font-bold cursor-default';
+                    btn.textContent = 'Seçili Tema';
+                } else if (unlocked) {
+                    btn.className = 'w-full py-2 rounded-xl elevated-surface border border-[#fde08d] text-[#fde08d] text-xs font-bold hover:bg-[#fde08d] hover:text-[#031714] transition';
+                    btn.textContent = 'Temayı Kullan';
+                    btn.onclick = () => {
+                        applyTheme(theme.id);
+                        savePlayerData();
+                        renderMarketThemes();
+                        showMarketToast(`"${theme.name}" teması uygulandı!`, true);
+                    };
+                } else {
+                    btn.className = 'w-full py-2 rounded-xl gold-btn text-xs';
+                    btn.textContent = `${theme.price} Altın - Kilidi Aç`;
+                    btn.onclick = () => {
+                        if (playerData.coins < theme.price) {
+                            playSound('wrong');
+                            showMarketToast('Bu tema için yeterli altınınız yok.', false);
+                            return;
+                        }
+                        playerData.coins -= theme.price;
+                        playerData.unlockedThemes.push(theme.id);
+                        applyTheme(theme.id);
+                        playSound('win');
+                        savePlayerData();
+                        renderMarketThemes();
+                        showMarketToast(`"${theme.name}" teması açıldı ve uygulandı!`, true);
+                    };
+                }
+
+                card.appendChild(btn);
+                grid.appendChild(card);
+            });
+        }
+
+        // ==========================================
+        // 12. BAŞARIMLAR, GÜNLÜK GÖREVLER & REHBER
+        // ==========================================
+        function checkAchievements() {
+            let anyNew = false;
+            achievementDefinitions.forEach(ach => {
+                if (!playerData.unlockedAchievements.includes(ach.id) && ach.check(playerData.stats)) {
+                    playerData.unlockedAchievements.push(ach.id);
+                    playerData.coins += ach.reward;
+                    anyNew = true;
+                }
+            });
+            if (anyNew) savePlayerData();
+        }
+
+        function renderAchievements() {
+            const grid = document.getElementById('achievementsGrid');
+            if (!grid) return;
+            grid.innerHTML = '';
+
+            achievementDefinitions.forEach(ach => {
+                const unlocked = playerData.unlockedAchievements.includes(ach.id);
+                const card = document.createElement('div');
+                card.className = `p-4 rounded-2xl border flex items-center gap-3.5 ${
+                    unlocked ? 'elevated-surface border-[#fde08d]' : 'bg-[#031714]/60 border-[#d4af37]/20 opacity-70'
+                }`;
+                card.innerHTML = `
+                    <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-xl shrink-0 ${
+                        unlocked ? 'bg-[#d4af37] text-[#031714]' : 'elevated-surface text-emerald-300/40'
+                    }">
+                        <i class="fa-solid ${ach.icon}"></i>
+                    </div>
+                    <div class="flex-grow">
+                        <div class="flex items-center justify-between gap-2">
+                            <h4 class="font-bold text-sm text-white">${ach.title}</h4>
+                            <span class="text-xs font-bold text-[#fde08d]">+${ach.reward} Altın</span>
+                        </div>
+                        <p class="text-xs text-emerald-200/75 mt-0.5">${ach.desc}</p>
+                        <span class="inline-block mt-1.5 text-[11px] font-semibold ${unlocked ? 'text-emerald-300' : 'text-amber-300/60'}">
+                            ${unlocked ? '✓ Tamamlandı' : 'Devam Ediyor'}
+                        </span>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function ensureDailyQuestsDate() {
+            const today = new Date().toISOString().slice(0, 10);
+            if (playerData.dailyQuests.date !== today) {
+                playerData.dailyQuests = { date: today, progress: {}, claimed: [] };
+                savePlayerData();
+            }
+            updateQuestAlertDot();
+        }
+
+        function incrementQuestProgress(key, amount = 1) {
+            ensureDailyQuestsDate();
+            playerData.dailyQuests.progress[key] = (playerData.dailyQuests.progress[key] || 0) + amount;
+            updateQuestAlertDot();
+        }
+
+        function updateQuestAlertDot() {
+            const dot = document.getElementById('questAlertDot');
+            if (!dot) return;
+            const hasClaimable = dailyQuestDefinitions.some(q => {
+                const prog = playerData.dailyQuests.progress[q.key] || 0;
+                const claimed = playerData.dailyQuests.claimed.includes(q.id);
+                return prog >= q.target && !claimed;
+            });
+            dot.classList.toggle('hidden', !hasClaimable);
+        }
+
+        function resetDailyQuestsManual() {
+            playerData.dailyQuests = { date: new Date().toISOString().slice(0, 10), progress: {}, claimed: [] };
+            savePlayerData();
+            renderQuests();
+            updateQuestAlertDot();
+        }
+
+        function renderQuests() {
+            ensureDailyQuestsDate();
+            const container = document.getElementById('questsListContainer');
+            if (!container) return;
+            container.innerHTML = '';
+
+            dailyQuestDefinitions.forEach(q => {
+                const current = Math.min(q.target, playerData.dailyQuests.progress[q.key] || 0);
+                const claimed = playerData.dailyQuests.claimed.includes(q.id);
+                const ready = current >= q.target && !claimed;
+                const pct = Math.round((current / q.target) * 100);
+
+                const row = document.createElement('div');
+                row.className = 'elevated-surface p-4 rounded-2xl border border-[#d4af37]/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+                row.innerHTML = `
+                    <div class="flex items-start gap-3 flex-grow">
+                        <div class="w-10 h-10 rounded-xl bg-[#d4af37]/15 border border-[#d4af37]/30 flex items-center justify-center text-[#fde08d] shrink-0">
+                            <i class="fa-solid ${q.icon}"></i>
+                        </div>
+                        <div class="w-full">
+                            <div class="flex items-center justify-between gap-2">
+                                <h4 class="font-bold text-sm text-white">${q.title}</h4>
+                                <span class="text-xs font-bold text-[#fde08d]">${q.rewardText}</span>
+                            </div>
+                            <p class="text-xs text-emerald-200/75 mt-0.5">${q.desc}</p>
+                            <div class="w-full bg-[#031714] h-2 rounded-full mt-2 overflow-hidden">
+                                <div class="bg-gradient-to-r from-[#d4af37] to-[#fde08d] h-full transition-all" style="width: ${pct}%"></div>
+                            </div>
+                            <p class="text-[11px] text-emerald-300/75 mt-1">${current} / ${q.target}</p>
+                        </div>
+                    </div>
+                `;
+
+                const btn = document.createElement('button');
+                if (claimed) {
+                    btn.className = 'px-4 py-2 rounded-xl bg-emerald-900/50 text-emerald-300 text-xs font-bold shrink-0 cursor-default';
+                    btn.textContent = 'Alındı ✓';
+                } else if (ready) {
+                    btn.className = 'px-4 py-2 rounded-xl gold-btn text-xs shrink-0';
+                    btn.textContent = 'Ödülü Al';
+                    btn.onclick = () => {
+                        playerData.dailyQuests.claimed.push(q.id);
+                        if (q.rewardCoins) playerData.coins += q.rewardCoins;
+                        if (q.rewardHint) playerData.inventory.hint = (playerData.inventory.hint || 0) + q.rewardHint;
+                        playSound('win');
+                        savePlayerData();
+                        updateQuestAlertDot();
+                        renderQuests();
+                        if (q.rewardBox) {
+                            showScreen('market');
+                            openIslamicBox(q.rewardBox, true);
+                        }
+                    };
+                } else {
+                    btn.className = 'px-4 py-2 rounded-xl bg-[#031714] border border-[#d4af37]/25 text-emerald-300/50 text-xs font-semibold shrink-0 cursor-not-allowed';
+                    btn.textContent = 'Devam Ediyor';
+                }
+
+                row.appendChild(btn);
+                container.appendChild(row);
+            });
+        }
+
+        function renderStudyList() {
+            const container = document.getElementById('studyListContainer');
+            const input = document.getElementById('studySearchInput');
+            if (!container) return;
+
+            const term = (input ? input.value : '').toLocaleLowerCase('tr-TR').trim();
+            const filtered = esmaData.filter(item =>
+                item.name.toLocaleLowerCase('tr-TR').includes(term) ||
+                item.meaning.toLocaleLowerCase('tr-TR').includes(term) ||
+                item.desc.toLocaleLowerCase('tr-TR').includes(term) ||
+                String(item.id) === term
+            );
+
+            container.innerHTML = '';
+            filtered.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'elevated-surface p-4 rounded-2xl border border-[#d4af37]/25 flex flex-col justify-between';
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[11px] font-bold text-[#d4af37]">#${item.id}</span>
+                            <span class="arabic-font text-2xl text-[#fde08d]">${item.arabic}</span>
+                        </div>
+                        <h4 class="font-bold text-white text-sm">${item.name}</h4>
+                        <p class="text-xs font-semibold text-emerald-300 mt-0.5">${item.meaning}</p>
+                        <p class="text-[11px] text-emerald-100/75 mt-1.5 leading-relaxed">${item.desc}</p>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        window.onload = function () {
+            loadPlayerData();
+            ensureDailyQuestsDate();
+            refreshReflectionCard();
+            initZikirSelect();
+            renderStudyList();
+        };
+
+        // ==========================================
+        // 13. İKİ KİŞİLİK DÜELLO (1v1 AYNI EKRAN)
+        // ==========================================
+        let duelState = {
+            questions: [],
+            round: 0,
+            totalRounds: 7,
+            p1Score: 0,
+            p2Score: 0,
+            locked: false,
+            flippedTop: true
+        };
+
+        function startDuelGame() {
+            duelState = {
+                questions: shuffleArray(esmaData).slice(0, 7),
+                round: 0,
+                totalRounds: 7,
+                p1Score: 0,
+                p2Score: 0,
+                locked: false,
+                flippedTop: true
+            };
+            showScreen('duel');
+            renderDuelRound();
+        }
+
+        function toggleDuelFlip() {
+            duelState.flippedTop = !duelState.flippedTop;
+            const z2 = document.getElementById('duelPlayer2Zone');
+            if (z2) z2.classList.toggle('rotate-180', duelState.flippedTop);
+        }
+
+        function renderDuelRound() {
+            if (duelState.round >= duelState.totalRounds) {
+                finishDuelGame();
+                return;
+            }
+            duelState.locked = false;
+            const q = duelState.questions[duelState.round];
+            document.getElementById('duelRoundDisplay').textContent = `${duelState.round + 1} / ${duelState.totalRounds}`;
+            document.getElementById('duelP1Score').textContent = duelState.p1Score;
+            document.getElementById('duelP2Score').textContent = duelState.p2Score;
+            document.getElementById('duelStatusBadge').textContent = 'İlk doğru basan puanı alır!';
+
+            const promptHtml = `<span class="arabic-font text-xl ml-1">${q.arabic}</span> ${q.name} — Anlamı nedir?`;
+            document.getElementById('duelP1Prompt').innerHTML = promptHtml;
+            document.getElementById('duelP2Prompt').innerHTML = promptHtml;
+
+            const distractors = shuffleArray(esmaData.filter(item => item.id !== q.id)).slice(0, 3);
+            const choices = shuffleArray([q, ...distractors]);
+
+            [1, 2].forEach(playerNum => {
+                const container = document.getElementById(`duelP${playerNum}Options`);
+                container.innerHTML = '';
+                choices.forEach(c => {
+                    const btn = document.createElement('button');
+                    btn.className = 'p-2.5 rounded-xl bg-[#031714]/90 border border-[#d4af37]/35 hover:border-[#fde08d] text-[11px] sm:text-xs font-semibold text-white text-center leading-tight active:scale-95 transition';
+                    btn.textContent = c.meaning;
+                    btn.onclick = () => handleDuelAnswer(playerNum, c.id === q.id, btn);
+                    container.appendChild(btn);
+                });
+            });
+        }
+
+        function handleDuelAnswer(playerNum, isCorrect, btn) {
+            if (duelState.locked) return;
+            if (isCorrect) {
+                duelState.locked = true;
+                playSound('correct');
+                btn.classList.add('!bg-emerald-700', '!border-emerald-300');
+                if (playerNum === 1) duelState.p1Score++;
+                else duelState.p2Score++;
+                document.getElementById('duelStatusBadge').textContent = `${playerNum}. Oyuncu bildi! (+1 Puan)`;
+                setTimeout(() => {
+                    duelState.round++;
+                    renderDuelRound();
+                }, 900);
+            } else {
+                playSound('wrong');
+                btn.disabled = true;
+                btn.classList.add('!bg-rose-900/70', '!border-rose-400', 'opacity-50');
+            }
+        }
+
+        function finishDuelGame() {
+            playSound('win');
+            const winnerText = duelState.p1Score > duelState.p2Score
+                ? '1. Oyuncu Kazandı!'
+                : duelState.p2Score > duelState.p1Score
+                    ? '2. Oyuncu Kazandı!'
+                    : 'Düello Berabere Bitti!';
+            playerData.coins += 25;
+            addWisdomXp(30);
+            recordStageCompletion();
+            savePlayerData();
+
+            document.getElementById('finalScoreDisplay').textContent = `${duelState.p1Score} - ${duelState.p2Score}`;
+            document.getElementById('finalCorrectDisplay').textContent = winnerText;
+            document.getElementById('resultMessage').textContent = `${winnerText} İlim düellosu tamamlandı (+25 Altın & +30 İlim Puanı).`;
+            showScreen('result');
+        }
+
+        // ==========================================
+        // 14. GÜNLÜK BEREKET ÇARKI
+        // ==========================================
+        let wheelSpinning = false;
+        let wheelCurrentDeg = 0;
+
+        const wheelSegments = [
+            { label: '+40 Altın', apply: () => { playerData.coins += 40; } },
+            { label: '+1 Sandık Anahtarı', apply: () => { playerData.chestKeys = (playerData.chestKeys || 0) + 1; } },
+            { label: '2 Hikmet İpucu', apply: () => { playerData.inventory.hint = (playerData.inventory.hint || 0) + 2; } },
+            { label: '+80 Altın', apply: () => { playerData.coins += 80; } },
+            { label: '2 Bereket Çarpanı (2x)', apply: () => { playerData.inventory.double = (playerData.inventory.double || 0) + 2; } },
+            { label: '+25 Altın & +20 İlim Puanı', apply: () => { playerData.coins += 25; addWisdomXp(20); } }
+        ];
+
+        function initWheelScreen() {
+            const today = new Date().toISOString().slice(0, 10);
+            const spunToday = playerData.lastWheelDate === today;
+            const btn = document.getElementById('spinWheelBtn');
+            const banner = document.getElementById('wheelRewardBanner');
+            if (banner) banner.classList.add('hidden');
+            if (btn) {
+                btn.disabled = spunToday;
+                btn.innerHTML = spunToday
+                    ? '<i class="fa-solid fa-check mr-1.5"></i> Bugünkü Hakkınız Kullanıldı (Yarın Tekrar Gelin)'
+                    : '<i class="fa-solid fa-rotate mr-1.5"></i> Bereket Çarkını Çevir (Ücretsiz)';
+            }
+        }
+
+        function spinDailyWheel() {
+            const today = new Date().toISOString().slice(0, 10);
+            if (wheelSpinning || playerData.lastWheelDate === today) return;
+
+            wheelSpinning = true;
+            const btn = document.getElementById('spinWheelBtn');
+            if (btn) btn.disabled = true;
+
+            const chosenIndex = Math.floor(Math.random() * wheelSegments.length);
+            const segmentAngle = 360 / wheelSegments.length;
+            const targetAngle = 360 - (chosenIndex * segmentAngle + segmentAngle / 2);
+            wheelCurrentDeg += 1440 + targetAngle;
+
+            const disc = document.getElementById('dailyWheelDisc');
+            if (disc) disc.style.transform = `rotate(${wheelCurrentDeg}deg)`;
+            playSound('tap');
+
+            setTimeout(() => {
+                wheelSpinning = false;
+                const reward = wheelSegments[chosenIndex];
+                reward.apply();
+                playerData.lastWheelDate = today;
+                playSound('win');
+                savePlayerData();
+
+                const banner = document.getElementById('wheelRewardBanner');
+                if (banner) {
+                    banner.classList.remove('hidden');
+                    banner.textContent = `Tebrikler! Günlük Bereket Çarkından "${reward.label}" kazandınız!`;
+                }
+                initWheelScreen();
+            }, 4100);
+        }
+    </script>
+</body>
+</html>
