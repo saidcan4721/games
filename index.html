@@ -220,7 +220,9 @@
             border: 1px solid var(--line);
             border-radius: 20px;
             overflow: hidden;
-            transition: .22s ease
+            transition: .22s ease;
+            display: flex;
+            flex-direction: column
         }
 
             .game-card:hover {
@@ -270,7 +272,10 @@
         }
 
         .game-body {
-            padding: 22px
+            padding: 22px;
+            display: flex;
+            flex-direction: column;
+            flex-grow: 1
         }
 
         .tag {
@@ -284,12 +289,14 @@
 
         .game-body p {
             color: var(--muted);
-            min-height: 48px
+            min-height: 48px;
+            flex-grow: 1
         }
 
         .play-link {
             color: var(--lime);
-            font-weight: 800
+            font-weight: 800;
+            margin-top: auto
         }
 
             .play-link:hover {
@@ -383,9 +390,17 @@
         <div class="container py-2">
             <a class="navbar-brand brand fw-bold" href="#anasayfa"><span class="brand-mark">▶</span>Oyun Köşem</a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-controls="menu" aria-expanded="false" aria-label="Menüyü aç"><span class="navbar-toggler-icon"></span></button>
-            <div class="collapse navbar-collapse" id="menu"><ul class="navbar-nav ms-auto gap-lg-3"><li class="nav-item"><a class="nav-link" href="#oyunlar">Oyunlar</a></li><li class="nav-item"><a class="nav-link" href="#hakkimda">Hakkımda</a></li><li class="nav-item"><a class="nav-link" href="#nasil">Nasıl oynanır?</a></li><li class="nav-item"><a class="nav-link" href="iletisim.html">İletişim</a></li></ul></div>
+            <div class="collapse navbar-collapse" id="menu">
+                <ul class="navbar-nav ms-auto gap-lg-3">
+                    <li class="nav-item"><a class="nav-link" href="#oyunlar">Oyunlar</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#hakkimda">Hakkımda</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#nasil">Nasıl oynanır?</a></li>
+                    <li class="nav-item"><a class="nav-link" href="iletisim.html">İletişim</a></li>
+                </ul>
+            </div>
         </div>
     </nav>
+
     <main>
         <header class="hero" id="anasayfa">
             <div class="container">
@@ -394,57 +409,199 @@
                         <div class="eyebrow mb-3">🎮 Küçük fikirler, büyük oyunlar</div>
                         <h1>Merhaba,<br>oyun <span>dünyama</span><br>hoş geldin!</h1>
                         <p class="hero-copy mt-4">Ben 5. sınıfa giden bir öğrenciyim. Yapay zekâdan yardım alarak HTML oyunları geliştiriyorum. Burada yaptığım oyunları deneyebilirsin!</p>
-                        <div class="d-flex flex-wrap gap-3 mt-4"><a class="btn btn-lime" href="#oyunlar">Oyunlara göz at <span aria-hidden="true">↘</span></a><a class="btn btn-ghost" href="#hakkimda">Beni tanı</a></div>
-                    </div><div class="col-lg-5"><div class="hero-art" aria-hidden="true"><div class="orbit"></div><div class="pixel-card"><span class="face">👾</span></div><div class="float one">✨ Yeni fikirler yolda</div><div class="float two">HTML + hayal gücü</div></div></div>
+                        <div class="d-flex flex-wrap gap-3 mt-4">
+                            <a class="btn btn-lime" href="#oyunlar">Oyunlara göz at <span aria-hidden="true">↘</span></a>
+                            <a class="btn btn-ghost" href="#hakkimda">Beni tanı</a>
+                        </div>
+                    </div>
+                    <div class="col-lg-5">
+                        <div class="hero-art" aria-hidden="true">
+                            <div class="orbit"></div>
+                            <div class="pixel-card"><span class="face">👾</span></div>
+                            <div class="float one">✨ Yeni fikirler yolda</div>
+                            <div class="float two">HTML + hayal gücü</div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </header>
+
         <section class="section-pad" id="oyunlar">
             <div class="container">
-                <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4"><div><div class="eyebrow mb-2">Oyun koleksiyonum</div><h2 class="section-title mb-2">Oynamaya hazır mısın?</h2><p class="section-sub mb-0">Bir oyuna tıkla ve eğlenceye başla.</p></div><span class="tag">5 oyun</span></div>
-                <div class="row g-4">
-                    <div class="col-md-6 col-lg-4"><article class="game-card"><div class="game-art art-purple"><span class="game-emoji">🐦</span></div><div class="game-body"><div class="d-flex justify-content-between align-items-center mb-3"><span class="tag">Atari</span><span class="small text-secondary">⏱ Süresiz</span></div><h3 class="h4 fw-bold">Cyber Flappy Ultimate</h3><p>Engelleri aş, farklı kuşları keşfet ve rekorunu geliştirmeye çalış!</p><a class="play-link" href="games/cyber-flappy-ultimate/index.html" aria-label="Cyber Flappy Ultimate oyununu aç">Oyunu oyna <span aria-hidden="true">→</span></a></div></article></div>        <div class="col-md-6 col-lg-4"><article class="game-card"><div class="game-art art-orange"><span class="game-emoji">🏎️</span></div><div class="game-body"><div class="d-flex justify-content-between align-items-center mb-3"><span class="tag">3D Yarış</span><span class="small text-secondary">⏱ Süresiz</span></div><h3 class="h4 fw-bold">Nitro Tünel</h3><p>3D pistte yarış, engellerden kaç ve Türkiye turunda yeni yerler keşfet!</p><a class="play-link" href="oyna.html?game=nitro">Oyunu oyna <span aria-hidden="true">→</span></a></div></article></div>
-                    <div class="col-md-6 col-lg-4"><article class="game-card"><div class="game-art art-green"><span class="game-emoji">🐸</span></div><div class="game-body"><div class="d-flex justify-content-between align-items-center mb-3"><span class="tag">Macera</span><span class="small text-secondary">⏱ 5 dk</span></div><h3 class="h4 fw-bold">Kurbağa Zıplaması</h3><p>Kurbağaya yardım et, en yükseğe zıpla ve en yüksek puanı toplamaya çalış!</p><a class="play-link" href="games/3d_kurba_ziplamasi/3d_kurba_ziplamasi.html" aria-label="Kurbağa Zıplaması oyununu aç">Oyunu oyna <span aria-hidden="true">→</span></a></div></article></div>
-                    <div class="col-md-6 col-lg-4"><article class="game-card"><div class="game-art art-purple"><span class="game-emoji">🪐</span></div><div class="game-body"><div class="d-flex justify-content-between align-items-center mb-3"><span class="tag">Uzay</span><span class="small text-secondary">⏱ 3 dk</span></div><h3 class="h4 fw-bold">Astro Strike 3D</h3><p>Gezegenleri keşfet ve uzay geminle düşmanlarla savaş!</p><a class="play-link" href="games/astro-strike-3d/index.html" aria-label="Astro Strike 3D oyununu aç">Oyunu oyna <span aria-hidden="true">→</span></a></div></article></div>
-                    <div class="col-md-6 col-lg-4">
-                        <article class="game-card">
-                            <div class="game-art art-purple"><span class="game-emoji">🧠</span></div><div class="game-body">
-                                <div class="d-flex justify-content-between align-items-center mb-3">
-                            <span class="tag">İslami Wow</span><span class="small text-secondary">⏱ Süresiz</span></div>
-                            <h3 class="h4 fw-bold">İslami Wow</h3><p>
-                                    500 bölümlük çapraz bulmaca yolculuğunda harfleri birleştirin, İslami terimleri keşfedin.
-                                </p><a class="play-link" href="games/islami-wow/index.html" aria-label="İslami Wow oyununu aç">Oyunu oyna <span aria-hidden="true">→</span></a>
-                            </div>
-                        </article>
+                <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
+                    <div>
+                        <div class="eyebrow mb-2">Oyun koleksiyonum</div>
+                        <h2 class="section-title mb-2">Oynamaya hazır mısın?</h2>
+                        <p class="section-sub mb-0">Bir oyuna tıkla ve eğlenceye başla.</p>
                     </div>
-                    <div class="col-md-6 col-lg-4">
-                        <article class="game-card">
-                            <div class="game-art art-purple"><span class="game-emoji">🔭</span></div><div class="game-body">
-                                <div class="d-flex justify-content-between align-items-center mb-3">
-                            <span class="tag">Kozmik Bilim Expresi</span><span class="small text-secondary">⏱ Süresiz</span></div>
-                            <h3 class="h4 fw-bold">Kozmik Bilim Expresi</h3><p>
-                                                                                <div class="story-box">
-                                                                                    🔭Unutkanlık Sisi yüzünden sönen <strong>Büyük Bilgi Feneri</strong>'ni yeniden yakmak için gezegenlerdeki <strong>Bilgi Kristallerini</strong> topla, doğru enerji kürelerinden geç ve her gezegenin uyuyan <strong>Bilgi Muhafızını</strong> uyandır!
-                                                                                </div>
-                                </p><a class="play-link" href="games/kozmik_bilim_ekspresi.html" aria-label="Kozmik Bilim Expresi oyununu aç">Oyunu oyna <span aria-hidden="true">→</span></a>
-                            </div>
-                        </article>
+                    <span class="tag" id="oyun-sayisi">Yükleniyor...</span>
+                </div>
+
+                <!-- Oyun kartları buraya otomatik eklenecek -->
+                <div class="row g-4" id="oyun-listesi">
+                    <div class="col-12 text-center py-5">
+                        <div class="spinner-border text-light" role="status"></div>
+                        <p class="text-secondary mt-2">Oyunlar taranıyor...</p>
                     </div>
-                </div><p class="small text-secondary mt-3">Diğer oyunlar geliştikçe buraya eklenecek. Şimdilik Nitro Tünel ve Cyber Flappy Ultimate oyununu oynayabilirsin!</p>
+                </div>
             </div>
         </section>
-        <section class="section-pad pt-0" id="hakkimda"><div class="container"><div class="about-box"><div class="row align-items-center g-4"><div class="col-md-2"><div class="about-icon">💡</div></div><div class="col-md-10"><div class="eyebrow mb-2">Biraz da benden</div><h2 class="section-title h2">Merak ediyorum, deniyorum, üretiyorum.</h2><p class="mb-0">Oyun oynamayı ve yeni şeyler öğrenmeyi seviyorum. Yapay zekâyı bir yardımcı gibi kullanıp kendi oyun fikirlerimi HTML ile gerçeğe dönüştürüyorum. Her yeni deneme bana başka bir şey öğretiyor!</p></div></div></div></div></section>
-        <section class="section-pad pt-0" id="nasil"><div class="container"><div class="row g-4 align-items-center"><div class="col-lg-5"><div class="eyebrow mb-2">Kolayca başla</div><h2 class="section-title">Oyunlar nasıl açılır?</h2><p class="section-sub">Oyunlar tarayıcında çalışır. İndirme gerekmez.</p></div><div class="col-lg-7"><div class="d-grid gap-3"><div class="steps"><span class="step-num">1</span><div><strong>Bir oyun seç</strong><div class="step-text">Yukarıdaki oyun kartlarından ilgini çekene tıkla.</div></div></div><div class="steps"><span class="step-num">2</span><div><strong>Oyna ve keşfet</strong><div class="step-text">Bilgisayar, tablet veya telefonunda deneyebilirsin.</div></div></div><div class="steps"><span class="step-num">3</span><div><strong>Tekrar gel</strong><div class="step-text">Yeni oyunlar ekledikçe bu sayfa büyüyecek!</div></div></div></div></div></div></div></section>
+
+        <section class="section-pad pt-0" id="hakkimda">
+            <div class="container">
+                <div class="about-box">
+                    <div class="row align-items-center g-4">
+                        <div class="col-md-2"><div class="about-icon">💡</div></div>
+                        <div class="col-md-10">
+                            <div class="eyebrow mb-2">Biraz da benden</div>
+                            <h2 class="section-title h2">Merak ediyorum, deniyorum, üretiyorum.</h2>
+                            <p class="mb-0">Oyun oynamayı ve yeni şeyler öğrenmeyi seviyorum. Yapay zekâyı bir yardımcı gibi kullanıp kendi oyun fikirlerimi HTML ile gerçeğe dönüştürüyorum. Her yeni deneme bana başka bir şey öğretiyor!</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section-pad pt-0" id="nasil">
+            <div class="container">
+                <div class="row g-4 align-items-center">
+                    <div class="col-lg-5">
+                        <div class="eyebrow mb-2">Kolayca başla</div>
+                        <h2 class="section-title">Oyunlar nasıl açılır?</h2>
+                        <p class="section-sub">Oyunlar tarayıcında çalışır. İndirme gerekmez.</p>
+                    </div>
+                    <div class="col-lg-7">
+                        <div class="d-grid gap-3">
+                            <div class="steps"><span class="step-num">1</span><div><strong>Bir oyun seç</strong><div class="step-text">Yukarıdaki oyun kartlarından ilgini çekene tıkla.</div></div></div>
+                            <div class="steps"><span class="step-num">2</span><div><strong>Oyna ve keşfet</strong><div class="step-text">Bilgisayar, tablet veya telefonunda deneyebilirsin.</div></div></div>
+                            <div class="steps"><span class="step-num">3</span><div><strong>Tekrar gel</strong><div class="step-text">Yeni oyunlar ekledikçe bu sayfa büyüyecek!</div></div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
     </main>
-    <footer class="footer"><div class="container d-flex flex-wrap justify-content-between gap-2"><span>© <span id="yil">2026</span> <strong>Oyun Köşem</strong></span><span>Merakla yapıldı 💚</span></div></footer>
+
+    <footer class="footer">
+        <div class="container d-flex flex-wrap justify-content-between gap-2">
+            <span>© <span id="yil">2026</span> <strong>Oyun Köşem</strong></span>
+            <span>Merakla yapıldı 💚</span>
+        </div>
+    </footer>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script>document.getElementById('yil').textContent = new Date().getFullYear();</script>
+    <script>
+        document.getElementById('yil').textContent = new Date().getFullYear();
+
+// BURAYI KENDİ BİLGİLERİNLE DOLDUR:
+const GITHUB_USER = 'saidcan4721';
+        const GITHUB_REPO = 'games';
+        const BRANCH = 'main';
+
+        const colors = ['art-purple', 'art-orange', 'art-green'];
+        const emojis = ['🎮', '🚀', '🕹️', '👾', '🧩', '🏆', '⚡', '🎯'];
+
+        async function oyunlariYukle() {
+            const listeAlani = document.getElementById('oyun-listesi');
+            const sayacAlani = document.getElementById('oyun-sayisi');
+
+            // Önbelleği (cache) devre dışı bırakmak için o anki zaman damgası
+            const zamanDamgasi = Date.now();
+
+            try {
+                // Her sayfa yüklemesinde taze veri çekmek için zaman damgası ve no-store kullanıyoruz
+                const apiUrl = `https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/git/trees/${BRANCH}?recursive=1&t=${zamanDamgasi}`;
+                const response = await fetch(apiUrl, { cache: 'no-store' });
+
+                if (!response.ok) throw new Error('GitHub API yanıt vermedi.');
+
+                const data = await response.json();
+
+                const htmlDosyalari = data.tree.filter(item =>
+                    item.type === 'blob' &&
+                    item.path.startsWith('games/') &&
+                    item.path.toLowerCase().endsWith('.html')
+                );
+
+                sayacAlani.textContent = `${htmlDosyalari.length} oyun`;
+
+                if (htmlDosyalari.length === 0) {
+                    listeAlani.innerHTML = '<div class="col-12"><p class="text-secondary">Henüz games klasöründe oyun bulunamadı.</p></div>';
+                    return;
+                }
+
+                const oyunKartlari = await Promise.all(htmlDosyalari.map(async (dosya, index) => {
+                    let baslik = dosya.path.split('/').pop().replace('.html', '');
+                    let aciklama = 'Tarayıcında hemen oynamaya başla!';
+
+                    try {
+                        const encodedPath = dosya.path.split('/').map(encodeURIComponent).join('/');
+                        // Dosya içeriğini de önbelleğe takılmadan güncel haliyle çek
+                        const rawUrl = `https://raw.githubusercontent.com/${GITHUB_USER}/${GITHUB_REPO}/${BRANCH}/${encodedPath}?t=${zamanDamgasi}`;
+
+                        const htmlRes = await fetch(rawUrl, { cache: 'no-store' });
+                        if (htmlRes.ok) {
+                            const htmlText = await htmlRes.text();
+
+                            const titleMatch = htmlText.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+                            if (titleMatch && titleMatch[1].trim() !== '') {
+                                const txt = document.createElement('textarea');
+                                txt.innerHTML = titleMatch[1].trim();
+                                baslik = txt.value;
+                            }
+
+                            const descMatch = htmlText.match(/<meta[^>]*name=["']description["'][^>]*content=["']([^"']*)["']/i);
+                            if (descMatch && descMatch[1].trim() !== '') {
+                                const txtDesc = document.createElement('textarea');
+                                txtDesc.innerHTML = descMatch[1].trim();
+                                aciklama = txtDesc.value;
+                            }
+                        }
+                    } catch (e) {
+                        console.warn('Dosya içeriği okunamadı:', dosya.path, e);
+                    }
+
+                    const renk = colors[index % colors.length];
+                    const emoji = emojis[index % emojis.length];
+                    const guvenliLink = dosya.path.split('/').map(encodeURIComponent).join('/');
+
+                    return `
+                        <div class="col-md-6 col-lg-4">
+                            <article class="game-card">
+                                <div class="game-art ${renk}">
+                                    <span class="game-emoji">${emoji}</span>
+                                </div>
+                                <div class="game-body">
+                                    <div class="d-flex justify-content-between align-items-center mb-3">
+                                        <span class="tag">HTML Oyun</span>
+                                        <span class="small text-secondary">⏱ Süresiz</span>
+                                    </div>
+                                    <h3 class="h4 fw-bold">${baslik}</h3>
+                                    <p>${aciklama}</p>
+                                    <a class="play-link" href="${guvenliLink}" aria-label="${baslik} oyununu aç">
+                                        Oyunu oyna <span aria-hidden="true">→</span>
+                                    </a>
+                                </div>
+                            </article>
+                        </div>
+                    `;
+                }));
+
+                listeAlani.innerHTML = oyunKartlari.join('');
+
+            } catch (error) {
+                console.error(error);
+                sayacAlani.textContent = 'Hata';
+                listeAlani.innerHTML = `
+                    <div class="col-12">
+                        <p class="text-danger">Oyunlar yüklenirken bir sorun oluştu. GitHub kullanıcı adı ve repo adının doğru olduğundan emin ol.</p>
+                    </div>
+                `;
+            }
+        }
+
+        // Sayfa ve DOM tamamen yüklendiğinde taramayı başlat
+        window.addEventListener('DOMContentLoaded', oyunlariYukle);
+    </script>
 </body>
 </html>
-
-
-
-
-
-
-
