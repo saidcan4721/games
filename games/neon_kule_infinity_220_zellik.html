@@ -298,7 +298,7 @@
                         <input type="checkbox" id="aurora-toggle" checked class="accent-fuchsia-400">
                         <span>🌌 Aurora</span>
                     </label>
-                    <button onclick="redeemPromoCode()" class="bg-indigo-600/60 hover:bg-indigo-500 border border-indigo-400 px-2.5 py-0.5 rounded-lg text-indigo-100 font-bold">
+                    <button onclick="redeemPromoCode()" class="bg-indigo-600/50 border border-indigo-400/50 px-2 py-0.5 rounded text-indigo-200 font-bold">
                         🎟️ Kod Gir
                     </button>
                 </div>
@@ -480,32 +480,17 @@
             </button>
         </div>
     </div>
-
-    <!-- Sağ Altta 5 Saniye Görünen Tek Seferlik Sürpriz Kod Pop-up -->
-    <div id="live-code-popup" onclick="quickFillLiveCode()" class="hidden interactive cursor-pointer absolute bottom-14 right-3 z-30 bg-gradient-to-r from-indigo-900/95 via-fuchsia-900/95 to-slate-900/95 border border-amber-400/80 px-3 py-2 rounded-2xl shadow-[0_0_20px_rgba(251,191,36,0.45)] animate-bounce">
-        <div class="flex items-center gap-2">
-            <span class="text-base">🎁</span>
-            <div class="text-left">
-                <div class="text-[9px] text-amber-300 font-bold uppercase tracking-wider">Sürpriz Kod (5 sn!)</div>
-                <div id="live-code-text" class="text-xs font-extrabold text-white tracking-widest">NEON777</div>
-                <div class="text-[8px] text-cyan-300">Tıkla & Tek Seferlik Kullan!</div>
-            </div>
-        </div>
-        <div class="w-full h-1 bg-slate-800 rounded-full mt-1 overflow-hidden">
-            <div id="live-code-bar" class="h-full bg-amber-400 w-full transition-all duration-100"></div>
-        </div>
-    </div>
 </div>
 
-<!-- Özel Modal (Tek Seferlik Kod Girişi) -->
+<!-- Özel Modal (Promo Kod Girişi için - alert/prompt yasak) -->
 <div id="promo-modal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-cyan-500/50 p-4 rounded-2xl max-w-xs w-full text-center space-y-3">
-        <div class="text-sm font-bold text-cyan-300">🎟️ Tek Seferlik Kod Kullan</div>
-        <div class="text-[11px] text-slate-400">Sağ altta 5 saniyeliğine beliren sürpriz kodları yakalayıp buraya yaz!</div>
-        <input id="promo-input" type="text" placeholder="Kodu buraya yaz..." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-center uppercase tracking-widest text-white font-bold">
+        <div class="text-sm font-bold text-cyan-300">🎟️ Hediye Kodu Kullan</div>
+        <div class="text-[11px] text-slate-400">İpucu: <span class="text-amber-300 font-bold">INFINITY220</span> veya <span class="text-amber-300 font-bold">NEON2026</span></div>
+        <input id="promo-input" type="text" placeholder="Kodu buraya yaz..." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-center uppercase text-white">
         <div class="flex gap-2">
-            <button onclick="submitPromoCode()" class="flex-1 bg-cyan-600 hover:bg-cyan-500 py-1.5 rounded-xl text-xs font-bold">Kodu Kullan</button>
-            <button onclick="closePromoModal()" class="flex-1 bg-slate-700 hover:bg-slate-600 py-1.5 rounded-xl text-xs font-bold">Kapat</button>
+            <button onclick="submitPromoCode()" class="flex-1 bg-cyan-600 py-1.5 rounded-xl text-xs font-bold">Onayla</button>
+            <button onclick="closePromoModal()" class="flex-1 bg-slate-700 py-1.5 rounded-xl text-xs font-bold">Kapat</button>
         </div>
     </div>
 </div>
@@ -814,101 +799,101 @@
 
     function redeemPromoCode() {
         document.getElementById('promo-modal').classList.remove('hidden');
-        setTimeout(() => document.getElementById('promo-input').focus(), 50);
     }
     function closePromoModal() {
         document.getElementById('promo-modal').classList.add('hidden');
     }
-
-    // Sağ Altta 5 Saniye Görünen Tek Seferlik Sürpriz Kod Havuzu & Zamanlayıcısı
-    const ONE_TIME_CODES = {
-        'NEON777': { gems: 35, powerup: 'magnet', label: '+35 💎 & +1 Mıknatıs!' },
-        'KULE50': { gems: 50, powerup: 'shield', label: '+50 💎 & +1 Kalkan!' },
-        'UZAY99': { gems: 45, powerup: 'slow', label: '+45 💎 & +1 Yavaşlat!' },
-        'BOSS2026': { gems: 60, powerup: 'autopilot', label: '+60 💎 & +1 Oto-Pilot!' },
-        'LAZER88': { gems: 40, powerup: 'wide', label: '+40 💎 & +1 Dev Blok!' },
-        'GALAKSI5': { gems: 55, powerup: 'megashield', label: '+55 💎 & +1 Mega Kalkan!' },
-        'INFINITY220': { gems: 75, powerup: 'autopilot', label: '+75 💎 & +1 Oto-Pilot!' },
-        'NEON2026': { gems: 50, powerup: 'gemrain', label: '+50 💎 & +1 Elmas Yağmuru!' }
-    };
-
-    let currentLiveCode = null;
-    let liveCodeHideTimeout = null;
-    let liveCodeBarInterval = null;
-
-    function triggerRandomLiveCode() {
-        const availableCodes = Object.keys(ONE_TIME_CODES).filter(c => !saveData.usedCodes.includes(c));
-        if (availableCodes.length === 0) return;
-
-        const chosen = availableCodes[Math.floor(Math.random() * availableCodes.length)];
-        currentLiveCode = chosen;
-
-        const popup = document.getElementById('live-code-popup');
-        const bar = document.getElementById('live-code-bar');
-        document.getElementById('live-code-text').textContent = chosen;
-        bar.style.width = '100%';
-        popup.classList.remove('hidden');
-
-        let remainingMs = 5000;
-        clearInterval(liveCodeBarInterval);
-        liveCodeBarInterval = setInterval(() => {
-            remainingMs -= 100;
-            bar.style.width = `${Math.max(0, (remainingMs / 5000) * 100)}%`;
-            if (remainingMs <= 0) clearInterval(liveCodeBarInterval);
-        }, 100);
-
-        clearTimeout(liveCodeHideTimeout);
-        liveCodeHideTimeout = setTimeout(() => {
-            popup.classList.add('hidden');
-            currentLiveCode = null;
-        }, 5000);
-    }
-
-    function quickFillLiveCode() {
-        if (!currentLiveCode) return;
-        document.getElementById('promo-input').value = currentLiveCode;
-        document.getElementById('live-code-popup').classList.add('hidden');
-        clearTimeout(liveCodeHideTimeout);
-        clearInterval(liveCodeBarInterval);
-        redeemPromoCode();
-    }
-
     function submitPromoCode() {
         const code = document.getElementById('promo-input').value.trim().toUpperCase();
         if (!code) return;
         if (saveData.usedCodes.includes(code)) {
-            showToast('⚠️ Bu tek seferlik kod daha önce kullanıldı!');
+            showToast('⚠️ Bu kod zaten kullanıldı!');
             closePromoModal();
             return;
         }
-        const reward = ONE_TIME_CODES[code];
-        if (reward) {
+        if (code === 'INFINITY220' || code === 'NEON2026' || code === 'OMEGA') {
             saveData.usedCodes.push(code);
-            saveData.gems += reward.gems;
-            if (reward.powerup && saveData.powerups[reward.powerup] !== undefined) {
-                saveData.powerups[reward.powerup] += 1;
-            }
-            if (currentLiveCode === code) {
-                document.getElementById('live-code-popup').classList.add('hidden');
-                currentLiveCode = null;
-            }
+            saveData.gems += 50;
+            saveData.powerups.autopilot += 2;
             playSound('boss');
-            showToast(`🎉 Tek Seferlik Kod Kullanıldı: ${reward.label}`);
+            showToast('🎉 Kod Kabul Edildi: +50 💎 & +2 Oto-Pilot!');
             saveGame();
         } else {
-            showToast('❌ Geçersiz veya Süresi Dolmuş Kod!');
+            showToast('❌ Geçersiz Kod!');
         }
         document.getElementById('promo-input').value = '';
         closePromoModal();
     }
 
-    // Ara sıra sağ altta 5 saniyelik sürpriz kod çıkar
-    setInterval(() => {
-        if (Math.random() < 0.65) {
-            triggerRandomLiveCode();
+    // XP, Seviye & Prestij
+    function addXP(amount) {
+        const skillMult = 1 + ((saveData.skills && saveData.skills.xpBoost ? saveData.skills.xpBoost : 0) * 0.15);
+        const petMult = saveData.activePet === 'fairy' ? 1.5 : 1.0;
+        const presMult = 1 + ((saveData.prestige || 0) * 0.25);
+        const finalXP = Math.max(1, Math.round(amount * skillMult * petMult * presMult));
+        saveData.xp = (saveData.xp || 0) + finalXP;
+        earnedXpRun += finalXP;
+        const needed = saveData.level * 100;
+        while (saveData.xp >= needed) {
+            saveData.xp -= needed;
+            saveData.level++;
+            saveData.gems += 15;
+            addFloatingText(canvas.width / 2, canvas.height * 0.4, `🎉 SEVİYE ${saveData.level}! (+15💎)`, '#f0abfc');
+            playSound('boss');
         }
-    }, 18000);
-    setTimeout(triggerRandomLiveCode, 5000);
+    }
+
+    function doPrestige() {
+        if (saveData.level < 10) {
+            showToast('⚠️ Prestij için en az Seviye 10 olmalısın!');
+            return;
+        }
+        saveData.level = 1;
+        saveData.xp = 0;
+        saveData.prestige++;
+        saveData.gems += 100;
+        playSound('boss');
+        showToast(`⭐ PRESTİJ ${saveData.prestige}! Kalıcı +25% XP & +100💎!`);
+        checkAchievements();
+        saveGame();
+    }
+
+    function grantGems(amount) {
+        const finalAmt = doubleGemsActive ? amount * 2 : amount;
+        saveData.gems += finalAmt;
+        earnedGemsRun += finalAmt;
+        return finalAmt;
+    }
+
+    // Yetenek Yükseltme
+    function upgradeSkill(id) {
+        const sk = SKILLS.find(s => s.id === id);
+        const curLvl = saveData.skills[id] || 0;
+        if (curLvl >= sk.max) return;
+        const price = sk.cost * (curLvl + 1);
+        if (saveData.gems < price) {
+            showToast('💎 Yetersiz Elmas!');
+            return;
+        }
+        saveData.gems -= price;
+        saveData.skills[id] = curLvl + 1;
+        playSound('powerup');
+        checkAchievements();
+        saveGame();
+    }
+
+    // Sezon Bileti Ödülü Alma
+    function claimPassReward(lvl) {
+        if (saveData.level < lvl || saveData.claimedPassLevels.includes(lvl)) return;
+        saveData.claimedPassLevels.push(lvl);
+        const rewardGems = lvl * 10;
+        saveData.gems += rewardGems;
+        saveData.powerups.magnet++;
+        playSound('gem');
+        showToast(`🎟️ Seviye ${lvl} Ödülü: +${rewardGems}💎 & +1 Mıknatıs!`);
+        saveGame();
+    }
+
     // Mağaza, Petler, Şans Çarkı, Zar & Sürpriz Kasa
     function buyPowerup(type, cost) {
         if (saveData.gems < cost) {
