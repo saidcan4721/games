@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dünyanın En Sinir Bozucu Oyunu</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@700&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        /* Kasıtlı olarak kötü ve göz yoran tasarım elementleri */
+        body {
+            font-family: 'Comic Neue', cursive;
+            background-color: #d4d0c8; /* Eski Windows grisi */
+            overflow: hidden;
+            user-select: none;
+            transition: background-color 0.2s;
+        }
+
+        .retro-border {
+            border-top: 3px solid #ffffff;
+            border-left: 3px solid #ffffff;
+            border-right: 3px solid #404040;
+            border-bottom: 3px solid #404040;
+            background-color: #d4d0c8;
+        }
+
+        .retro-button {
+            border-top: 2px solid #ffffff;
+            border-left: 2px solid #ffffff;
+            border-right: 2px solid #404040;
+            border-bottom: 2px solid #404040;
+            background-color: #d4d0c8;
+            transition: transform 0.05s;
+        }
+
+        .retro-button:active {
+            border-top: 2px solid #404040;
+            border-left: 2px solid #404040;
+            border-right: 2px solid #ffffff;
+            border-bottom: 2px solid #ffffff;
+        }
+
+        /* Sinir bozucu titreme animasyonu */
+        @keyframes shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            10% { transform: translate(-1px, -2px) rotate(-1deg); }
+            20% { transform: translate(-3px, 0px) rotate(1deg); }
+            30% { transform: translate(3px, 2px) rotate(0deg); }
+            40% { transform: translate(1px, -1px) rotate(1deg); }
+            50% { transform: translate(-1px, 2px) rotate(-1deg); }
+            60% { transform: translate(-3px, 1px) rotate(0deg); }
+            70% { transform: translate(3px, 1px) rotate(-1deg); }
+            80% { transform: translate(-1px, -1px) rotate(1deg); }
+            90% { transform: translate(1px, 2px) rotate(0deg); }
+            100% { transform: translate(1px, -2px) rotate(-1deg); }
+        }
+
+        .shake-screen {
+            animation: shake 0.3s infinite;
+        }
+
+        /* Göz kanatan renk modu */
+        .eye-bleed {
+            background-color: #ff00ff !important;
+            color: #00ff00 !important;
+        }
+
+        /* Ekranı 180 derece ters çevirme (Tüm Bölümler Kaos Modu) */
+        .upside-down {
+            transform: rotate(180deg);
+            transition: transform 0.5s ease-in-out;
+        }
+
+        #canvas-container {
+            position: relative;
+            width: 100%;
+            height: 300px;
+            background: #000080; /* Mavi ekran mavisi */
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col items-center justify-center p-4">
+
+    <!-- Üst Bilgi Çubuğu (Sürekli laf sokar) -->
+    <div id="taunt-banner" class="w-full max-w-lg retro-border p-2 mb-4 text-center font-bold text-red-700 text-sm sm:text-base shadow-md">
+        Hoş geldin! Tüm bölümlerde kaos aktif. Muhtemelen ilk 10 saniyede pes edeceksin.
+    </div>
+
+    <!-- Ana Oyun Penceresi -->
+    <div id="main-window" class="w-full max-w-lg retro-border p-4 shadow-2xl relative">
+        <!-- Global Sahte Bağlantı Koptu Ekranı (Tüm bölümlerde çıkar!) -->
+        <div id="global-lag" class="hidden absolute inset-0 bg-black bg-opacity-85 flex flex-col items-center justify-center text-white z-40">
+            <p class="text-base font-bold text-yellow-400 animate-pulse">Bağlantı koptu! Yeniden bağlanılıyor...</p>
+            <p class="text-xs mt-1">(İnternet kablonu kontrol et)</p>
+        </div>
+
+        <!-- Global Sahte Sistem Hatası Pop-up'ı (Tüm bölümlerde çıkar!) -->
+        <div id="global-popup" class="hidden absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-64 retro-border p-3 z-50 shadow-2xl">
+            <div class="bg-red-700 text-white px-2 py-0.5 text-xs font-bold mb-2">Kritik Sistem Uyarısı!</div>
+            <p class="text-xs mb-3 text-black">Çok sinirli görünüyorsunuz. İlerlemeniz sıfırlansın mı?</p>
+            <div class="flex justify-end gap-2">
+                <button id="g-popup-yes" class="retro-button px-3 py-1 text-xs text-black">Evet (Sıfırla)</button>
+                <button id="g-popup-no" class="retro-button px-3 py-1 text-xs text-black">Hayır (Devam)</button>
+            </div>
+        </div>
+
+        <!-- Pencere Başlığı -->
+        <div class="bg-gradient-to-r from-blue-900 to-blue-600 text-white px-2 py-1 flex justify-between items-center mb-4">
+            <span class="font-bold text-sm">Ultra_Sabır_Testi_v9.9_Kabus.exe</span>
+            <div class="flex gap-1">
+                <button id="mute-troll-btn" class="retro-button text-black px-2 text-xs font-bold">🔊 Sesi Kapat</button>
+                <button id="fake-close-btn" class="retro-button text-black px-2 text-xs font-bold">X</button>
+            </div>
+        </div>
+
+        <!-- AŞAMA 0: İmkansız CAPTCHA (Yeni!) -->
+        <div id="stage-0" class="flex flex-col items-center justify-center h-64 relative">
+            <p class="text-center mb-2 text-base font-bold">Önce insan olduğunu kanıtla (Robotlar giremez):</p>
+            <div class="retro-border p-4 bg-white flex items-center gap-3 mb-4 relative w-64 h-16 overflow-hidden">
+                <input type="checkbox" id="captcha-box" class="w-6 h-6 cursor-pointer absolute transition-all duration-150" style="left: 16px;">
+                <span class="ml-10 text-sm font-bold text-black">Ben bir robot değilim</span>
+            </div>
+            <p id="captcha-msg" class="text-xs text-red-600 font-bold h-4"></p>
+        </div>
+
+        <!-- AŞAMA 1: Kaçan Başlat Butonu -->
+        <div id="stage-1" class="hidden flex-col items-center justify-center h-64 relative">
+            <p class="text-center mb-6 text-lg font-bold">Oynamak için aşağıdaki butona bas. Çok kolay!</p>
+            <button id="runaway-btn" class="retro-button px-6 py-3 font-bold text-lg cursor-pointer absolute" style="top: 60%; left: 50%; transform: translate(-50%, -50%);">
+                BAŞLA
+            </button>
+            <p id="stage1-hint" class="text-xs text-gray-600 mt-32 opacity-0">İpucu: Yakalayamazsın ki haha!</p>
+        </div>
+
+        <!-- AŞAMA 2: %99'da Takılan ve Geri Giden Yükleme Ekranı -->
+        <div id="stage-2" class="hidden flex-col items-center justify-center h-64">
+            <p id="loading-text" class="mb-2 font-bold text-center">Oyun dosyaları yükleniyor... Lütfen bekleyin.</p>
+            <div class="w-full h-8 retro-border p-1 bg-white mb-4">
+                <div id="progress-bar" class="h-full bg-blue-800 w-0 transition-all duration-300"></div>
+            </div>
+            <p id="percent-text" class="font-mono text-xl font-bold mb-4">%0</p>
+            <button id="help-load-btn" class="retro-button px-4 py-2 text-sm hidden">İttirerek Yükle</button>
+        </div>
+
+        <!-- AŞAMA 3: Ters Kontroller, Ters Ekran ve Kayan Butonlar -->
+        <div id="stage-3" class="hidden flex-col items-center">
+            <div class="flex justify-between w-full mb-2 text-xs font-bold">
+                <span id="chaos-status" class="text-purple-800">Mod: Ultra Kaos</span>
+                <span id="death-counter" class="text-red-600">Başarısızlık: 0</span>
+            </div>
+            
+            <!-- Oyun Alanı -->
+            <div id="canvas-container" class="retro-border overflow-hidden mb-3">
+                <canvas id="game-canvas"></canvas>
+            </div>
+
+            <!-- Mobil ve Masaüstü Kontrolleri (Ters Çalışır ve Yer Değiştirir!) -->
+            <div id="controls-grid" class="grid grid-cols-3 gap-2 w-48">
+                <div></div>
+                <button id="btn-up" class="retro-button p-3 font-bold active:bg-gray-400">▲</button>
+                <div></div>
+                <button id="btn-left" class="retro-button p-3 font-bold active:bg-gray-400">◄</button>
+                <button id="btn-down" class="retro-button p-3 font-bold active:bg-gray-400">▼</button>
+                <button id="btn-right" class="retro-button p-3 font-bold active:bg-gray-400">►</button>
+            </div>
+            <p class="text-[11px] text-gray-700 mt-2 text-center">Hedef: Yeşil kareye ulaş. (Not: Ekran dönebilir, tuşlar karışabilir.)</p>
+        </div>
+
+        <!-- AŞAMA 4: Sahte Kazanma Ekranı -->
+        <div id="stage-4" class="hidden flex-col items-center justify-center h-64 text-center">
+            <h2 class="text-2xl font-bold text-green-700 mb-2">TEBRİKLER!</h2>
+            <p class="mb-4 text-sm">Hiç kimsenin sevmediği bu oyunu bitirdin. Ödülünü almak için tıkla:</p>
+            <button id="reward-btn" class="retro-button px-6 py-3 font-bold bg-yellow-300 animate-bounce">
+                ÖDÜLÜ AL
+            </button>
+        </div>
+
+        <!-- TÜM BÖLÜMLERDE GEÇERLİ IŞINLANAN "BÖLÜMÜ ATLA" TUŞU -->
+        <button id="teleport-skip-btn" class="retro-button px-2 py-1 text-[11px] font-bold text-blue-900 bg-yellow-200 absolute z-30 shadow-md cursor-pointer" style="bottom: 8px; right: 8px;">
+            Bölümü Atla (0/100)
+        </button>
+    </div>
+
+    <!-- Alt Durum Çubuğu -->
+    <div class="w-full max-w-lg flex justify-between text-xs text-gray-600 mt-2 px-1">
+        <span>FPS: 7 (Ultra Kasıtlı)</span>
+        <span id="timer-text">Boşa Harcanan Süre: 0 sn</span>
+    </div>
+
+    <script>
+        // Ses Efektleri için Web Audio API (Harici dosya yok, tamamen sinir bozucu bip sesleri)
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        let volumeMultiplier = 0.1; // Sesi kapatmaya bastıkça artacak!
+
+        function playAnnoyingBeep(freq = 440, type = 'square', duration = 0.15) {
+            try {
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(Math.min(volumeMultiplier, 1.0), audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {
+                // Tarayıcı ses izni henüz verilmediyse sessizce geç
+            }
+        }
+
+        // Sürekli laf sokan üst bilgi çubuğu
+        const tauntBanner = document.getElementById('taunt-banner');
+        const taunts = [
+            "Hala burada mısın? Gerçekten yapacak daha iyi bir işin yok mu?",
+            "Reflekslerin bir kaplumbağayı bile kıskandırır.",
+            "Bu oyunu kimse sevmiyor, sen neden zorluyorsun?",
+            "Sinirlenince çok komik görünüyorsun!",
+            "İpucu: Alt + F4 basarsan gizli bölüm açılır. (Şaka şaka)",
+            "Klavyeye biraz daha yavaş bas, kıracaksın!",
+            "Şu ana kadar geçen sürede kitap okuyabilirdin."
+        ];
+
+        function randomTaunt() {
+            const msg = taunts[Math.floor(Math.random() * taunts.length)];
+            tauntBanner.innerText = msg;
+        }
+
+        // Bastıkça sesi daha da açan troll susturma butonu
+        const muteTrollBtn = document.getElementById('mute-troll-btn');
+        muteTrollBtn.addEventListener('click', () => {
+            volumeMultiplier = Math.min(1.0, volumeMultiplier + 0.25);
+            playAnnoyingBeep(950, 'sawtooth', 0.35);
+            muteTrollBtn.innerText = `🔊 Ses: %${Math.round(volumeMultiplier * 100)}`;
+            tauntBanner.innerText = "Sesi kapatmaya bastıkça daha da açılıyor! Haha!";
+        });
+
+        // Boşa Harcanan Süre Sayacı ve GLOBAL KAOS TETİKLEYİCİLERİ
+        let secondsWasted = 0;
+        const mainWindow = document.getElementById('main-window');
+        const globalLag = document.getElementById('global-lag');
+        const globalPopup = document.getElementById('global-popup');
+
+        function isBlockedByGlobalModal() {
+            return !globalLag.classList.contains('hidden') || !globalPopup.classList.contains('hidden');
+        }
+
+        // Tüm bölümlerde çalışan Global Kaos Döngüsü
+        setInterval(() => {
+            secondsWasted++;
+            document.getElementById('timer-text').innerText = `Boşa Harcanan Süre: ${secondsWasted} sn`;
+            
+            // Her 5 saniyede bir ekranı 180 derece ters çevir (Tüm bölümlerde!)
+            if (secondsWasted % 5 === 0) {
+                mainWindow.classList.toggle('upside-down');
+                playAnnoyingBeep(330, 'triangle', 0.2);
+                tauntBanner.innerText = "Ekran biraz döndü sanki? Tüm bölümlerde böyle!";
+            }
+
+            // Her 6 saniyede bir laf sok
+            if (secondsWasted % 6 === 0) randomTaunt();
+
+            // Her 11 saniyede bir sahte internet kesintisi (Tüm bölümlerde!)
+            if (secondsWasted % 11 === 0 && !isBlockedByGlobalModal()) {
+                globalLag.classList.remove('hidden');
+                playAnnoyingBeep(180, 'sawtooth', 0.4);
+                setTimeout(() => {
+                    globalLag.classList.add('hidden');
+                    tauntBanner.innerText = "Bağlantı geldi ama neredeydin unuttuk!";
+                }, 2000);
+            }
+
+            // Her 17 saniyede bir tuzak pop-up çıkar (Tüm bölümlerde!)
+            if (secondsWasted % 17 === 0 && !isBlockedByGlobalModal()) {
+                globalPopup.classList.remove('hidden');
+                playAnnoyingBeep(500, 'square', 0.3);
+            }
+        }, 1000);
+
+        // Global Tuzak Pop-up Butonları
+        document.getElementById('g-popup-yes').addEventListener('click', () => {
+            globalPopup.classList.add('hidden');
+            playAnnoyingBeep(100, 'sawtooth', 0.6);
+            resetEntireGame("Kendi isteğinle sıfırladın! En başa döndün!");
+        });
+
+        document.getElementById('g-popup-no').addEventListener('click', () => {
+            globalPopup.classList.add('hidden');
+            playAnnoyingBeep(700, 'sine', 0.1);
+            tauntBanner.innerText = "Ucuz kurtuldun... Şimdilik.";
+        });
+
+        // Sahte Kapatma Butonu (Basınca ekranı titretir ve renkleri bozar)
+        document.getElementById('fake-close-btn').addEventListener('click', () => {
+            playAnnoyingBeep(150, 'sawtooth', 0.4);
+            document.body.classList.add('shake-screen', 'eye-bleed');
+            tauntBanner.innerText = "KAÇAMAZSIN! Bu pencere kapanmaz!";
+            setTimeout(() => {
+                document.body.classList.remove('shake-screen', 'eye-bleed');
+            }, 1500);
+        });
+
+        // ==========================================
+        // AŞAMA 0: İMKANSIZ CAPTCHA MANTIĞI
+        // ==========================================
+        const stage0 = document.getElementById('stage-0');
+        const captchaBox = document.getElementById('captcha-box');
+        const captchaMsg = document.getElementById('captcha-msg');
+        let captchaAttempts = 0;
+
+        captchaBox.addEventListener('mouseover', () => {
+            if (isBlockedByGlobalModal()) return;
+            if (captchaAttempts < 4) {
+                captchaAttempts++;
+                playAnnoyingBeep(700, 'square', 0.05);
+                captchaBox.style.left = captchaBox.style.left === '16px' ? '210px' : '16px';
+                captchaMsg.innerText = "Çok yavaşsın, robot gibi hareket ediyorsun!";
+            }
+        });
+
+        captchaBox.addEventListener('click', (e) => {
+            if (isBlockedByGlobalModal()) { e.preventDefault(); return; }
+            if (captchaAttempts < 4) {
+                e.preventDefault();
+                captchaAttempts++;
+                captchaBox.style.left = captchaBox.style.left === '16px' ? '210px' : '16px';
+                captchaMsg.innerText = "Dokunmatik de işlemez! Tekrar dene.";
+                return;
+            }
+            captchaMsg.innerText = "Doğrulanıyor... %0.1";
+            playAnnoyingBeep(500, 'sine', 0.2);
+            setTimeout(() => {
+                stage0.classList.add('hidden');
+                stage1.classList.remove('hidden');
+                stage1.classList.add('flex');
+                tauntBanner.innerText = "Tebrikler, insanmışsın. Şimdi asıl işkence başlıyor.";
+            }, 1000);
+        });
+
+        // ==========================================
+        // AŞAMA 1: KAÇAN BUTON MANTIĞI
+        // ==========================================
+        const runawayBtn = document.getElementById('runaway-btn');
+        const stage1 = document.getElementById('stage-1');
+        let dodgeCount = 0;
+
+        function dodgeButton(e) {
+            if (isBlockedByGlobalModal()) return;
+            if (dodgeCount >= 10) {
+                runawayBtn.innerText = "TAMAM BAS";
+                return;
+            }
+            dodgeCount++;
+            playAnnoyingBeep(600 + dodgeCount * 50, 'triangle', 0.05);
+            
+            const containerRect = stage1.getBoundingClientRect();
+            const maxX = containerRect.width - runawayBtn.offsetWidth - 20;
+            const maxY = containerRect.height - runawayBtn.offsetHeight - 20;
+            
+            const randomX = Math.max(10, Math.floor(Math.random() * maxX));
+            const randomY = Math.max(10, Math.floor(Math.random() * maxY));
+            
+            runawayBtn.style.left = `${randomX}px`;
+            runawayBtn.style.top = `${randomY}px`;
+            runawayBtn.style.transform = 'none';
+
+            if (dodgeCount === 4) {
+                document.getElementById('stage1-hint').classList.remove('opacity-0');
+                tauntBanner.innerText = "Neredeyse yakalıyordun! (Hiç alakası yok)";
+            }
+        }
+
+        runawayBtn.addEventListener('mouseover', dodgeButton);
+        runawayBtn.addEventListener('touchstart', (e) => {
+            if (dodgeCount < 10) {
+                e.preventDefault();
+                dodgeButton();
+            }
+        });
+
+        runawayBtn.addEventListener('click', () => {
+            if (isBlockedByGlobalModal()) return;
+            playAnnoyingBeep(800, 'sine', 0.2);
+            stage1.classList.add('hidden');
+            stage1.classList.remove('flex');
+            startStage2();
+        });
+
+        // ==========================================
+        // AŞAMA 2: %99'DA TAKILAN YÜKLEME EKRANI
+        // ==========================================
+        const stage2 = document.getElementById('stage-2');
+        const progressBar = document.getElementById('progress-bar');
+        const percentText = document.getElementById('percent-text');
+        const helpLoadBtn = document.getElementById('help-load-btn');
+        const loadingText = document.getElementById('loading-text');
+        let progress = 0;
+        let loadClicks = 0;
+        let loadInterval = null;
+
+        function startStage2() {
+            stage2.classList.remove('hidden');
+            stage2.classList.add('flex');
+            
+            clearInterval(loadInterval);
+            loadInterval = setInterval(() => {
+                if (isBlockedByGlobalModal()) return;
+                if (progress < 99) {
+                    progress += Math.floor(Math.random() * 15) + 5;
+                    if (progress > 99) progress = 99;
+                    progressBar.style.width = `${progress}%`;
+                    percentText.innerText = `%${progress}`;
+                } else {
+                    clearInterval(loadInterval);
+                    loadingText.innerText = "Hata: Son %1'lik kısım sıkıştı!";
+                    helpLoadBtn.classList.remove('hidden');
+                    tauntBanner.innerText = "Klasik... Tam bitecekken takıldı.";
+                }
+            }, 300);
+        }
+
+        helpLoadBtn.addEventListener('click', () => {
+            if (isBlockedByGlobalModal()) return;
+            loadClicks++;
+            playAnnoyingBeep(300 + loadClicks * 40, 'square', 0.08);
+            
+            if (loadClicks < 5) {
+                percentText.innerText = `%99.${loadClicks * 2}`;
+                loadingText.innerText = `Biraz daha hızlı tıkla! (${5 - loadClicks} kaldı)`;
+            } else if (loadClicks === 5) {
+                // Tam bitti derken geri düşür!
+                progress = 12;
+                progressBar.style.width = '12%';
+                percentText.innerText = '%12';
+                loadingText.innerText = "Çok sert bastın, dosyalar yere döküldü! Tekrar bas!";
+                playAnnoyingBeep(120, 'sawtooth', 0.5);
+            } else if (loadClicks >= 14) {
+                stage2.classList.add('hidden');
+                stage2.classList.remove('flex');
+                startStage3();
+            } else {
+                progress += 11;
+                progressBar.style.width = `${progress}%`;
+                percentText.innerText = `%${progress}`;
+            }
+        });
+
+        // ==========================================
+        // AŞAMA 3: TERS KONTROLLER VE LABİRENT
+        // ==========================================
+        const stage3 = document.getElementById('stage-3');
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+        let deaths = 0;
+        let gameActive = false;
+
+        // Oyuncu ve Hedef
+        let player = { x: 20, y: 20, size: 16, speed: 12 };
+        let goal = { x: 200, y: 200, size: 22 };
+        let obstacles = [];
+
+        function resizeCanvas() {
+            const container = document.getElementById('canvas-container');
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+            goal.x = canvas.width - 45;
+            goal.y = canvas.height - 45;
+            
+            // Sinir bozucu hareketli engeller
+            obstacles = [
+                { x: canvas.width * 0.32, y: 0, w: 18, h: canvas.height * 0.68, dy: 2.5 },
+                { x: canvas.width * 0.64, y: canvas.height * 0.32, w: 18, h: canvas.height * 0.68, dy: -2.5 }
+            ];
+        }
+
+        function resetPlayer() {
+            deaths++;
+            document.getElementById('death-counter').innerText = `Başarısızlık: ${deaths}`;
+            player.x = 20;
+            player.y = 20;
+            playAnnoyingBeep(110, 'sawtooth', 0.3);
+            if (deaths % 2 === 0) randomTaunt();
+        }
+
+        function movePlayer(dir) {
+            if (!gameActive || isBlockedByGlobalModal()) return;
+
+            // KONTROLLER TAMAMEN TERS!
+            if (dir === 'UP') player.y += player.speed;
+            if (dir === 'DOWN') player.y -= player.speed;
+            if (dir === 'LEFT') player.x += player.speed;
+            if (dir === 'RIGHT') player.x -= player.speed;
+
+            checkCollisions();
+        }
+
+        function checkCollisions() {
+            // Duvarlara çarpma
+            if (player.x < 0 || player.x + player.size > canvas.width ||
+                player.y < 0 || player.y + player.size > canvas.height) {
+                resetPlayer();
+                return;
+            }
+
+            // Engellere çarpma
+            for (let obs of obstacles) {
+                if (player.x < obs.x + obs.w &&
+                    player.x + player.size > obs.x &&
+                    player.y < obs.y + obs.h &&
+                    player.y + player.size > obs.y) {
+                    resetPlayer();
+                    return;
+                }
+            }
+
+            // Hedefe ulaşma
+            if (player.x < goal.x + goal.size &&
+                player.x + player.size > goal.x &&
+                player.y < goal.y + goal.size &&
+                player.y + player.size > goal.y) {
+                gameActive = false;
+                stage3.classList.add('hidden');
+                stage3.classList.remove('flex');
+                startStage4();
+            }
+        }
+
+        function gameLoop() {
+            if (!gameActive) return;
+
+            // Arka plan (Göz yoran mavi)
+            ctx.fillStyle = '#000080';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Engelleri hareket ettir ve çiz
+            ctx.fillStyle = '#ff0000';
+            for (let obs of obstacles) {
+                if (!isBlockedByGlobalModal()) {
+                    obs.y += obs.dy;
+                    if (obs.y <= 0 || obs.y + obs.h >= canvas.height) {
+                        obs.dy *= -1;
+                    }
+                }
+                ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+            }
+
+            // Hedefi çiz
+            ctx.fillStyle = '#00ff00';
+            ctx.fillRect(goal.x, goal.y, goal.size, goal.size);
+
+            // Oyuncuyu çiz
+            ctx.fillStyle = '#ffff00';
+            ctx.fillRect(player.x, player.y, player.size, player.size);
+
+            // Sürekli çarpışma kontrolü
+            checkCollisions();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function startStage3() {
+            stage3.classList.remove('hidden');
+            stage3.classList.add('flex');
+            resizeCanvas();
+            gameActive = true;
+            tauntBanner.innerText = "Hedefe ulaş! (Kaos her yerde devam ediyor!)";
+            gameLoop();
+        }
+
+        // Klavye ve Dokunmatik Kontroller
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowUp' || e.key === 'w') movePlayer('UP');
+            if (e.key === 'ArrowDown' || e.key === 's') movePlayer('DOWN');
+            if (e.key === 'ArrowLeft' || e.key === 'a') movePlayer('LEFT');
+            if (e.key === 'ArrowRight' || e.key === 'd') movePlayer('RIGHT');
+        });
+
+        document.getElementById('btn-up').addEventListener('click', () => movePlayer('UP'));
+        document.getElementById('btn-down').addEventListener('click', () => movePlayer('DOWN'));
+        document.getElementById('btn-left').addEventListener('click', () => movePlayer('LEFT'));
+        document.getElementById('btn-right').addEventListener('click', () => movePlayer('RIGHT'));
+
+        window.addEventListener('resize', () => {
+            if (gameActive) resizeCanvas();
+        });
+
+        // ==========================================
+        // AŞAMA 4: BÜYÜK FİNAL TROLLÜ VE GENEL SIFIRLAMA
+        // ==========================================
+        const stage4 = document.getElementById('stage-4');
+        function startStage4() {
+            stage4.classList.remove('hidden');
+            stage4.classList.add('flex');
+            tauntBanner.innerText = "İnanılmaz... Gerçekten buraya kadar geldin mi?";
+            playAnnoyingBeep(523.25, 'sine', 0.2);
+        }
+
+        function resetEntireGame(customMessage) {
+            gameActive = false;
+            clearInterval(loadInterval);
+            
+            // Tüm aşamaları gizle
+            [stage1, stage2, stage3, stage4].forEach(st => {
+                st.classList.add('hidden');
+                st.classList.remove('flex');
+            });
+
+            // Değişkenleri sıfırla
+            captchaAttempts = 0;
+            captchaBox.checked = false;
+            captchaBox.style.left = '16px';
+            captchaMsg.innerText = "";
+            dodgeCount = 0;
+            progress = 0;
+            loadClicks = 0;
+            player.x = 20;
+            player.y = 20;
+            runawayBtn.innerText = "BAŞLA";
+            helpLoadBtn.classList.add('hidden');
+            
+            stage0.classList.remove('hidden');
+            tauntBanner.innerText = customMessage;
+        }
+
+        document.getElementById('reward-btn').addEventListener('click', () => {
+            if (isBlockedByGlobalModal()) return;
+            playAnnoyingBeep(100, 'sawtooth', 0.8);
+            resetEntireGame("Ödülün: EN BAŞTAN (CAPTCHA'DAN) BAŞLAMAK! Haha!");
+        });
+
+        // ==========================================
+        // 100 KEZ IŞINLANAN "BÖLÜMÜ ATLA" BUTONU
+        // ==========================================
+        const skipBtn = document.getElementById('teleport-skip-btn');
+        let skipTeleports = 0;
+
+        function resetSkipButton() {
+            skipTeleports = 0;
+            skipBtn.innerText = "Bölümü Atla (0/100)";
+            skipBtn.style.top = 'auto';
+            skipBtn.style.left = 'auto';
+            skipBtn.style.bottom = '8px';
+            skipBtn.style.right = '8px';
+            skipBtn.classList.remove('bg-green-300');
+            skipBtn.classList.add('bg-yellow-200');
+        }
+
+        function teleportSkipBtn(e) {
+            if (isBlockedByGlobalModal()) return;
+            if (skipTeleports >= 100) return;
+
+            if (e && e.type === 'touchstart') {
+                e.preventDefault();
+            }
+
+            skipTeleports++;
+            playAnnoyingBeep(400 + (skipTeleports * 6), 'square', 0.04);
+
+            if (skipTeleports >= 100) {
+                skipBtn.innerText = "Tamam Atla";
+                skipBtn.classList.remove('bg-yellow-200');
+                skipBtn.classList.add('bg-green-300');
+                tauntBanner.innerText = "İnanmıyorum, gerçekten 100 kere kovaladın mı?! Bas bari!";
+                return;
+            }
+
+            skipBtn.innerText = `Bölümü Atla (${skipTeleports}/100)`;
+
+            const winRect = mainWindow.getBoundingClientRect();
+            const maxX = Math.max(10, winRect.width - skipBtn.offsetWidth - 16);
+            const maxY = Math.max(35, winRect.height - skipBtn.offsetHeight - 16);
+
+            const randX = Math.floor(Math.random() * maxX) + 8;
+            const randY = Math.floor(Math.random() * (maxY - 30)) + 32;
+
+            skipBtn.style.bottom = 'auto';
+            skipBtn.style.right = 'auto';
+            skipBtn.style.left = `${randX}px`;
+            skipBtn.style.top = `${randY}px`;
+
+            if (skipTeleports === 25) tauntBanner.innerText = "Daha 75 ışınlanma kaldı, parmağın yorulmadı mı?";
+            if (skipTeleports === 50) tauntBanner.innerText = "Yarıladın! Sadece 50 kere daha yakalaman lazım!";
+            if (skipTeleports === 90) tauntBanner.innerText = "Son 10! Sakın pes etme (ya da et, senin kararın)!";
+        }
+
+        skipBtn.addEventListener('mouseover', teleportSkipBtn);
+        skipBtn.addEventListener('touchstart', teleportSkipBtn);
+
+        skipBtn.addEventListener('click', () => {
+            if (isBlockedByGlobalModal()) return;
+            if (skipTeleports < 100) {
+                teleportSkipBtn();
+                return;
+            }
+
+            // 100 tamamlandıysa mevcut bölümü atla!
+            playAnnoyingBeep(900, 'sine', 0.25);
+            resetSkipButton();
+
+            if (!stage0.classList.contains('hidden')) {
+                stage0.classList.add('hidden');
+                stage1.classList.remove('hidden');
+                stage1.classList.add('flex');
+                tauntBanner.innerText = "CAPTCHA'yı atladın! Şimdi kaçan butonu yakala.";
+            } else if (!stage1.classList.contains('hidden')) {
+                stage1.classList.add('hidden');
+                stage1.classList.remove('flex');
+                startStage2();
+            } else if (!stage2.classList.contains('hidden')) {
+                clearInterval(loadInterval);
+                stage2.classList.add('hidden');
+                stage2.classList.remove('flex');
+                startStage3();
+            } else if (!stage3.classList.contains('hidden')) {
+                gameActive = false;
+                stage3.classList.add('hidden');
+                stage3.classList.remove('flex');
+                startStage4();
+            } else if (!stage4.classList.contains('hidden')) {
+                resetEntireGame("Finali bile atladın ama ödül yine en başa dönmek! Haha!");
+            }
+        });
+    </script>
+</body>
+</html>
