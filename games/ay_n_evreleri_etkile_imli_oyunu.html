@@ -1,0 +1,1520 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ay'ın Evreleri - Etkileşimli Uzay Oyunu</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(ellipse at bottom, #1B2735 0%, #090A0F 100%);
+            color: #ffffff;
+            overflow-x: hidden;
+            user-select: none;
+        }
+        h1, h2, .game-font {
+            font-family: 'Fredoka', sans-serif;
+        }
+        
+        /* Yıldızlı Arka Plan Animasyonu */
+        .stars {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+        
+        /* Özel Kaydırma Çubuğu */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+
+        /* Buton Efektleri */
+        .btn-space {
+            background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.3);
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-space:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+        }
+        .btn-space:active {
+            transform: translateY(1px);
+        }
+
+        .btn-amber {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            box-shadow: 0 4px 15px rgba(245, 158, 11, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.3);
+            transition: all 0.2s ease;
+        }
+        .btn-amber:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(245, 158, 11, 0.6);
+        }
+
+        /* Canvas ve Kart Parlamaları */
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { filter: drop-shadow(0 0 15px rgba(253, 224, 71, 0.5)); }
+            50% { filter: drop-shadow(0 0 25px rgba(253, 224, 71, 0.8)); }
+        }
+        .sun-glow {
+            animation: pulseGlow 4s infinite ease-in-out;
+        }
+        @keyframes floatBadge {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-3px); }
+        }
+        .badge-float {
+            animation: floatBadge 2.5s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between relative">
+
+    <!-- Arka Plan Yıldızları Canvas -->
+    <canvas id="starCanvas" class="stars"></canvas>
+
+    <!-- Üst Bilgi Çubuğu (Header) -->
+    <header class="relative z-10 w-full max-w-6xl mx-auto p-4 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-slate-300 to-white shadow-[0_0_15px_rgba(255,255,255,0.6)] flex items-center justify-center text-slate-900 font-bold text-xl">
+                🌙
+            </div>
+            <div>
+                <h1 class="text-xl sm:text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-indigo-300 via-white to-amber-200">
+                    Ay'ın Evreleri: Uzay Görevi
+                </h1>
+                <p class="text-xs text-slate-400">Yörüngede yıldızları topla, gizli astronomi olaylarını keşfet!</p>
+            </div>
+        </div>
+
+        <!-- Mod Değiştirici, Rozetler ve Skor -->
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+            <!-- Rütbe Rozeti -->
+            <div class="glass-panel px-3 py-1.5 rounded-full flex items-center gap-1.5 border border-purple-500/30 badge-float">
+                <span id="rankIcon" class="text-base">🧑‍🚀</span>
+                <span class="font-semibold text-xs sm:text-sm text-purple-200" id="rankDisplay">Çaylak Kaşif</span>
+            </div>
+
+            <!-- Skor ve Seri -->
+            <div class="glass-panel px-3.5 py-1.5 rounded-full flex items-center gap-2">
+                <span class="text-amber-400 text-base">⭐</span>
+                <span class="font-bold text-xs sm:text-sm" id="scoreDisplay">0</span>
+                <span id="streakBadge" class="hidden text-xs font-bold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40">🔥 2x</span>
+            </div>
+
+            <!-- Can Göstergesi (Görev & Bilgi Yarışması Modlarında Görünür) -->
+            <div id="livesDisplay" class="hidden glass-panel px-3 py-1.5 rounded-full flex items-center gap-1 border border-rose-500/40 text-xs sm:text-sm font-bold text-rose-300">
+                <span>❤️❤️❤️</span>
+            </div>
+
+            <!-- Uzay Marketi Butonu -->
+            <button id="shopBtn" class="bg-emerald-600 hover:bg-emerald-500 px-3.5 py-2 rounded-full font-semibold text-xs sm:text-sm text-white flex items-center gap-1.5 shadow-lg shadow-emerald-600/30 transition cursor-pointer">
+                <span>🛒</span>
+                <span>Market</span>
+            </button>
+
+            <!-- Mod Seçici Butonlar -->
+            <button id="toggleModeBtn" class="btn-amber px-4 py-2 rounded-full font-semibold text-xs sm:text-sm text-slate-950 flex items-center gap-2 cursor-pointer">
+                <span id="modeIcon">🎯</span>
+                <span id="modeText">Görev Modu</span>
+            </button>
+            <button id="quizModeBtn" class="btn-space px-4 py-2 rounded-full font-semibold text-xs sm:text-sm text-white flex items-center gap-2 cursor-pointer">
+                <span>🧠</span>
+                <span>Bilgi Yarışması</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Ana Oyun Alanı -->
+    <main class="relative z-10 flex-grow w-full max-w-6xl mx-auto px-4 py-2 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        
+        <!-- Sol/Orta Alan: Etkileşimli Güneş-Dünya-Ay Yörünge Simülasyonu -->
+        <div class="lg:col-span-8 glass-panel rounded-3xl p-4 flex flex-col items-center relative overflow-hidden">
+            
+            <!-- Görev Bildirim Banner'ı (Görev Modunda Görünür) -->
+            <div id="missionBanner" class="hidden w-full mb-3 bg-indigo-950/90 border border-indigo-500/50 rounded-2xl p-3 text-center shadow-lg transition-all relative overflow-hidden">
+                <div class="flex items-center justify-between px-2">
+                    <span class="text-xs uppercase tracking-wider text-indigo-300 font-bold">🎯 Aktif Uzay Görevi</span>
+                    <span id="timerBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">⏱️ 20s</span>
+                </div>
+                <h2 id="missionTargetText" class="text-lg sm:text-xl font-bold text-amber-300 mt-1">
+                    Ay'ı "Dolunay" evresine getir!
+                </h2>
+                <p id="missionHint" class="text-xs text-slate-300 mt-1">İpucu: Ay'ı yörüngede tutarak sürükle ve konumu onayla.</p>
+            </div>
+
+            <!-- Bilgi Yarışması Kartı (Bilgi Yarışması Modunda Görünür) -->
+            <div id="quizBanner" class="hidden w-full mb-3 bg-purple-950/90 border border-purple-500/50 rounded-2xl p-4 text-center shadow-lg">
+                <span class="text-xs uppercase tracking-wider text-purple-300 font-bold block">🧠 Uzay Bilgi Yarışması</span>
+                <h2 id="quizQuestionText" class="text-base sm:text-lg font-bold text-white mt-1 mb-3">
+                    Soru yükleniyor...
+                </h2>
+                <div id="quizOptions" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-left">
+                    <!-- Seçenekler JS ile eklenecek -->
+                </div>
+            </div>
+
+            <!-- Özel Astronomik Olay Bildirimi (Tutulmalar & Gelgit) -->
+            <div id="astroEventPill" class="hidden mb-2 px-4 py-1.5 rounded-full bg-gradient-to-r from-amber-500/20 via-rose-500/20 to-indigo-500/20 border border-amber-400/40 text-xs font-semibold text-amber-200 flex items-center gap-2">
+                <span id="astroEventIcon">🌑</span>
+                <span id="astroEventText">Güneş Tutulması Kuşağı!</span>
+            </div>
+
+            <!-- Etkileşimli Yörünge Canvas -->
+            <div class="w-full relative flex justify-center items-center" style="min-height: 360px;">
+                <canvas id="orbitCanvas" class="w-full h-full rounded-2xl cursor-grab active:cursor-grabbing"></canvas>
+                
+                <!-- Güneş Işınları Göstergesi (Sol Taraf) -->
+                <div class="absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none flex flex-col items-center opacity-80">
+                    <span class="text-amber-300 text-xs font-bold tracking-widest uppercase [writing-mode:vertical-lr] rotate-180">
+                        ☀️ GÜNEŞ IŞIĞI ➔
+                    </span>
+                </div>
+            </div>
+
+            <!-- Alt Kontrol Butonları (Canvas Dışında) -->
+            <div class="w-full mt-4 flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+                <button id="prevPhaseBtn" class="bg-slate-800 hover:bg-slate-700 text-white px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-slate-600 transition cursor-pointer">
+                    ◀ Önceki Evre
+                </button>
+                
+                <button id="autoOrbitBtn" class="bg-slate-800 hover:bg-slate-700 text-indigo-300 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-indigo-500/40 transition flex items-center gap-2 cursor-pointer">
+                    <span id="playIcon">▶️</span> <span id="playText">Yörüngeyi Oynat</span>
+                </button>
+
+                <button id="nextPhaseBtn" class="bg-slate-800 hover:bg-slate-700 text-white px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-slate-600 transition cursor-pointer">
+                    Sonraki Evre ▶
+                </button>
+
+                <button id="toggleLabelsBtn" class="bg-slate-800 hover:bg-slate-700 text-emerald-300 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-emerald-500/40 transition cursor-pointer" title="Yörüngedeki evre isimlerini göster/gizle">
+                    🏷️ Etiketler: Kapalı
+                </button>
+            </div>
+        </div>
+
+        <!-- Sağ Alan: Dünyadan Görünüm & Bilgi Paneli -->
+        <div class="lg:col-span-4 flex flex-col gap-4">
+            
+            <!-- Dünyadan Ay Nasıl Görünür Kartı -->
+            <div class="glass-panel rounded-3xl p-5 flex flex-col items-center text-center relative">
+                <span class="px-3 py-1 bg-slate-800/80 text-indigo-300 rounded-full text-xs font-semibold border border-slate-700 mb-3">
+                    🔭 Dünyadan Görünüm
+                </span>
+
+                <!-- Dünyadan Görünüm Canvas -->
+                <div class="w-36 h-36 sm:w-44 sm:h-44 rounded-full bg-slate-950 border-2 border-slate-800 shadow-inner flex items-center justify-center mb-2 relative">
+                    <canvas id="earthViewCanvas"></canvas>
+                </div>
+
+                <!-- Evre Adı (Görselin Hemen Altında) -->
+                <div class="mb-2">
+                    <span class="text-[11px] uppercase tracking-wider text-slate-400 block mb-0.5">Şu Anki Evre</span>
+                    <h2 id="phaseName" class="text-2xl sm:text-3xl font-bold text-amber-300 tracking-wide drop-shadow">Yeni Ay</h2>
+                </div>
+
+                <!-- Aydınlanma Yüzdesi ve Gün -->
+                <div class="flex items-center gap-2 mt-1">
+                    <span class="text-xs text-slate-400">Aydınlanma:</span>
+                    <span id="illuminationBadge" class="text-xs font-bold px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                        %0
+                    </span>
+                    <span class="text-xs text-slate-400">| Gün:</span>
+                    <span id="dayBadge" class="text-xs font-bold text-amber-300">1 / 29.5</span>
+                </div>
+
+                <!-- Açıklama Metni -->
+                <p id="phaseDescription" class="text-sm text-slate-300 mt-3 leading-relaxed">
+                    Ay, Dünya ile Güneş arasındadır. Güneş'e bakan yüzü aydınlanırken Dünya'ya bakan yüzü karanlıkta kalır.
+                </p>
+
+                <!-- Gelgit ve Astronomi Etkisi Göstergesi -->
+                <div class="w-full mt-3 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs">
+                    <span class="text-slate-400">🌊 Deniz Gelgit Etkisi:</span>
+                    <span id="tideEffectBadge" class="font-bold text-cyan-300 bg-cyan-950/60 px-2.5 py-0.5 rounded-full border border-cyan-500/30">
+                        Yüksek (Büyük Gelgit)
+                    </span>
+                </div>
+
+                <!-- Görev Onay Butonu (Sadece Görev Modunda Aktif) -->
+                <button id="checkMissionBtn" class="hidden w-full mt-4 btn-space py-3 px-6 rounded-2xl font-bold text-white text-base tracking-wide cursor-pointer">
+                    🚀 Konumu Onayla!
+                </button>
+            </div>
+
+            <!-- Başarımlar & Uzay İpuçları Kutusu -->
+            <div class="glass-panel rounded-2xl p-4 flex flex-col gap-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider text-indigo-300">🏆 Keşif Rozetleri</span>
+                    <span id="discoveredCount" class="text-xs text-slate-400">1 / 8 Evre Keşfedildi</span>
+                </div>
+                <div id="badgeContainer" class="flex flex-wrap gap-1.5">
+                    <!-- Rozet ikonları JS ile dolacak -->
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Özel Mesaj / Geri Bildirim Modalı (Alert yerine) -->
+    <div id="feedbackModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div class="glass-panel max-w-sm w-full rounded-3xl p-6 text-center border border-indigo-500/40 transform transition-all scale-100">
+            <div id="modalEmoji" class="text-5xl mb-3">🎉</div>
+            <h3 id="modalTitle" class="text-2xl font-bold text-white game-font mb-2">Harika İş!</h3>
+            <p id="modalMessage" class="text-sm text-slate-300 mb-5">Ay'ı doğru konuma yerleştirdin!</p>
+            <button id="modalCloseBtn" class="w-full btn-space py-3 rounded-xl font-bold text-white cursor-pointer">
+                Devam Et
+            </button>
+        </div>
+    </div>
+
+    <!-- Uzay Marketi Modalı -->
+    <div id="shopModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="glass-panel max-w-lg w-full rounded-3xl p-6 border border-emerald-500/40 relative">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl">🛒</span>
+                    <h3 class="text-xl sm:text-2xl font-bold text-white game-font">Uzay Marketi</h3>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span class="text-xs sm:text-sm font-bold bg-amber-500/20 text-amber-300 px-3 py-1 rounded-full border border-amber-400/40">
+                        ⭐ <span id="shopScoreDisplay">0</span>
+                    </span>
+                    <button id="closeShopBtn" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold cursor-pointer">
+                        ✕
+                    </button>
+                </div>
+            </div>
+
+            <p class="text-xs text-slate-300 mb-4">Topladığın yıldız puanlarıyla yeni Ay görünümleri, yörünge temaları ve ekstra can satın al!</p>
+
+            <div id="shopItemsContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[60vh] overflow-y-auto pr-1">
+                <!-- Market ürünleri JS ile oluşturulacak -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * AY'IN EVRELERİ ETKİLEŞİMLİ OYUNU
+         * Güneş solda sabit kabul edilir. 
+         * Açı (angle): Radyan cinsinden Ay'ın Dünya etrafındaki konumu.
+         * angle = Math.PI (180 derece -> Sol taraf, Güneş ile Dünya arası) = YENİ AY
+         * angle = 0 veya 2*Math.PI (0 derece -> Sağ taraf, Dünya'nın arkası) = DOLUNAY
+         * Yörünge hareketi saat yönünün tersinedir (Kuzey Kutbu'ndan bakış).
+         */
+
+        // Ses Efektleri için Basit Web Audio API Sentezleyici (Harici dosya gerektirmez)
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playSound(type) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            const now = audioCtx.currentTime;
+            if (type === 'success') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(523.25, now); // C5
+                osc.frequency.setValueAtTime(659.25, now + 0.1); // E5
+                osc.frequency.setValueAtTime(783.99, now + 0.2); // G5
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                osc.start(now);
+                osc.stop(now + 0.4);
+            } else if (type === 'error') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(180, now);
+                osc.frequency.linearRampToValueAtTime(120, now + 0.25);
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                osc.start(now);
+                osc.stop(now + 0.3);
+            } else if (type === 'click') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(400, now);
+                gain.gain.setValueAtTime(0.08, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+                osc.start(now);
+                osc.stop(now + 0.08);
+            }
+        }
+
+        // 8 Ana Evre Tanımları (Yeni Ay'dan başlayarak saat yönünün tersine)
+        // phaseProgress: 0 (Yeni Ay) -> 0.25 (İlk Dördün) -> 0.5 (Dolunay) -> 0.75 (Son Dördün) -> 1.0 (Yeni Ay)
+        const MOON_PHASES = [
+            {
+                id: 'new_moon',
+                name: 'Yeni Ay',
+                progress: 0.0,
+                desc: 'Ay, Dünya ile Güneş arasındadır. Güneş\'e bakan yüzü aydınlanırken Dünya\'ya bakan yüzü karanlıkta kalır.',
+                hint: 'Ay\'ı Güneş ile Dünya\'nın tam arasına (sol tarafa) getir.'
+            },
+            {
+                id: 'waxing_crescent',
+                name: 'Hilal (Büyüyen)',
+                progress: 0.125,
+                desc: 'Yeni Ay\'dan sonra Ay\'ın sağ kenarı ince bir yay şeklinde aydınlanmaya başlar. Ters "C" harfine benzer.',
+                hint: 'Yeni Ay konumundan saat yönünün tersine (aşağı-sağa) biraz ilerlet.'
+            },
+            {
+                id: 'first_quarter',
+                name: 'İlk Dördün',
+                progress: 0.25,
+                desc: 'Yeni Ay\'dan yaklaşık 1 hafta sonradır. Ay\'ın sağ yarısı aydınlık görünür ve "D" harfine benzer.',
+                hint: 'Ay\'ı Dünya\'nın tam altına (90 derece güney yörüngeye) getir.'
+            },
+            {
+                id: 'waxing_gibbous',
+                name: 'Şişkin Ay (Büyüyen)',
+                progress: 0.375,
+                desc: 'İlk Dördün ile Dolunay arasındaki evredir. Ay\'ın yarısından fazlası aydınlanmıştır.',
+                hint: 'İlk Dördün ile Dolunay arasındaki sağ alt bölgeye yerleştir.'
+            },
+            {
+                id: 'full_moon',
+                name: 'Dolunay',
+                progress: 0.5,
+                desc: 'Dünya, Güneş ile Ay arasındadır. Ay\'ın Dünya\'ya bakan yüzünün tamamı Güneş ışığı alır ve parlak bir daire görünür.',
+                hint: 'Ay\'ı Dünya\'nın tam arkasına (en sağ tarafa) getir.'
+            },
+            {
+                id: 'waning_gibbous',
+                name: 'Şişkin Ay (Küçülen)',
+                progress: 0.625,
+                desc: 'Dolunay\'dan sonra Ay\'ın sağ kenarından itibaren karanlıklaşma başlar. Sol tarafı şişkin şekilde aydınlıktır.',
+                hint: 'Dolunay\'dan sonra saat yönünün tersine (sağ üst bölgeye) ilerlet.'
+            },
+            {
+                id: 'last_quarter',
+                name: 'Son Dördün',
+                progress: 0.75,
+                desc: 'Dolunay\'dan yaklaşık 1 hafta sonradır. Bu kez Ay\'ın sol yarısı aydınlıktır ve ters "D" harfine benzer.',
+                hint: 'Ay\'ı Dünya\'nın tam üstüne (kuzey yörüngeye) getir.'
+            },
+            {
+                id: 'waning_crescent',
+                name: 'Hilal (Küçülen)',
+                progress: 0.875,
+                desc: 'Yeni Ay\'a dönmeden önceki son evredir. Ay\'ın sol kenarı ince bir "C" harfi gibi görünür.',
+                hint: 'Son Dördün ile Yeni Ay arasındaki sol üst bölgeye getir.'
+            }
+        ];
+
+        // Oyun Durumu (State)
+        let state = {
+            // progress: 0.0 (Yeni Ay) ile 1.0 arası döngüsel değer
+            progress: 0.0,
+            isDragging: false,
+            isAutoOrbiting: false,
+            showOrbitLabels: false,
+            mode: 'explore', // 'explore', 'mission' veya 'quiz'
+            score: 0,
+            streak: 0,
+            lives: 3,
+            maxLives: 3,
+            timeLeft: 20,
+            timerInterval: null,
+            currentMission: null,
+            lastMissionId: null,
+            discoveredPhases: new Set(['new_moon']),
+            collectibles: [], // Yörüngede toplanabilir yıldızlar ve uydular
+            particles: [], // Toplama efekti parçacıkları
+            ownedItems: new Set(['theme_classic', 'orbit_classic']),
+            equippedMoonTheme: 'theme_classic',
+            equippedOrbitTheme: 'orbit_classic'
+        };
+
+        // Uzay Marketi Ürünleri
+        const SHOP_ITEMS = [
+            {
+                id: 'extra_life',
+                type: 'consumable',
+                icon: '❤️',
+                name: '+1 Ekstra Can',
+                desc: 'Görev ve Bilgi Yarışması modunda canını yeniler.',
+                price: 150
+            },
+            {
+                id: 'theme_blood',
+                type: 'moon_theme',
+                icon: '🩸',
+                name: 'Kızıl Kanlı Ay',
+                desc: 'Ay\'a gizemli kızıl-turuncu bir görünüm kazandırır.',
+                price: 250
+            },
+            {
+                id: 'theme_blue',
+                type: 'moon_theme',
+                icon: '💎',
+                name: 'Kristal Mavi Ay',
+                desc: 'Buzul mavisi parlayan nadir Mavi Ay teması.',
+                price: 400
+            },
+            {
+                id: 'theme_gold',
+                type: 'moon_theme',
+                icon: '🌕',
+                name: 'Altın Süper Ay',
+                desc: 'Göz kamaştıran altın sarısı Süper Ay görünümü.',
+                price: 600
+            },
+            {
+                id: 'orbit_neon',
+                type: 'orbit_theme',
+                icon: '🛸',
+                name: 'Neon Lazer Yörünge',
+                desc: 'Yörünge çizgisini parlak mor-cyan neon ışığına çevirir.',
+                price: 300
+            },
+            {
+                id: 'orbit_gold',
+                type: 'orbit_theme',
+                icon: '✨',
+                name: 'Yıldız Tozu Yörünge',
+                desc: 'Yörünge hattını altın yıldız parıltısıyla süsler.',
+                price: 500
+            }
+        ];
+
+        // Bilgi Yarışması Soruları
+        const QUIZ_QUESTIONS = [
+            {
+                q: "Ay'ın Dünya ile Güneş arasına girdiği ve Dünya'dan görünmediği evre hangisidir?",
+                options: ["Dolunay", "Yeni Ay", "İlk Dördün", "Son Dördün"],
+                answer: 1
+            },
+            {
+                q: "Ay'ın Dünya'dan bakıldığında 'D' harfi şeklinde sağ yarısının aydınlık göründüğü evre nedir?",
+                options: ["İlk Dördün", "Son Dördün", "Yeni Ay", "Şişkin Ay"],
+                answer: 0
+            },
+            {
+                q: "Ay'ın kendi ekseni ve Dünya etrafındaki bir tam turu yaklaşık kaç gün sürer?",
+                options: ["7 gün", "15 gün", "29.5 gün", "365 gün"],
+                answer: 2
+            },
+            {
+                q: "Güneş tutulması Ay'ın hangi evresinde gerçekleşebilir?",
+                options: ["Dolunay", "İlk Dördün", "Yeni Ay", "Son Dördün"],
+                answer: 2
+            },
+            {
+                q: "Ay tutulması Ay'ın hangi evresinde gerçekleşebilir?",
+                options: ["Yeni Ay", "Dolunay", "Hilal", "İlk Dördün"],
+                answer: 1
+            },
+            {
+                q: "Ters 'D' harfi şeklinde sol yarısı aydınlık görünen evre hangisidir?",
+                options: ["İlk Dördün", "Dolunay", "Son Dördün", "Yeni Ay"],
+                answer: 2
+            }
+        ];
+
+        // DOM Elementleri
+        const starCanvas = document.getElementById('starCanvas');
+        const orbitCanvas = document.getElementById('orbitCanvas');
+        const earthViewCanvas = document.getElementById('earthViewCanvas');
+        const starCtx = starCanvas.getContext('2d');
+        const orbitCtx = orbitCanvas.getContext('2d');
+        const earthViewCtx = earthViewCanvas.getContext('2d');
+
+        const phaseNameEl = document.getElementById('phaseName');
+        const illuminationBadgeEl = document.getElementById('illuminationBadge');
+        const dayBadgeEl = document.getElementById('dayBadge');
+        const phaseDescEl = document.getElementById('phaseDescription');
+        const scoreDisplayEl = document.getElementById('scoreDisplay');
+        const livesDisplayEl = document.getElementById('livesDisplay');
+        const streakBadgeEl = document.getElementById('streakBadge');
+        const rankIconEl = document.getElementById('rankIcon');
+        const rankDisplayEl = document.getElementById('rankDisplay');
+        const timerBadgeEl = document.getElementById('timerBadge');
+        const astroEventPillEl = document.getElementById('astroEventPill');
+        const astroEventIconEl = document.getElementById('astroEventIcon');
+        const astroEventTextEl = document.getElementById('astroEventText');
+        const tideEffectBadgeEl = document.getElementById('tideEffectBadge');
+        const discoveredCountEl = document.getElementById('discoveredCount');
+        const badgeContainerEl = document.getElementById('badgeContainer');
+        
+        const shopBtn = document.getElementById('shopBtn');
+        const shopModal = document.getElementById('shopModal');
+        const closeShopBtn = document.getElementById('closeShopBtn');
+        const shopScoreDisplayEl = document.getElementById('shopScoreDisplay');
+        const shopItemsContainerEl = document.getElementById('shopItemsContainer');
+
+        const toggleModeBtn = document.getElementById('toggleModeBtn');
+        const quizModeBtn = document.getElementById('quizModeBtn');
+        const toggleLabelsBtn = document.getElementById('toggleLabelsBtn');
+        const modeIconEl = document.getElementById('modeIcon');
+        const modeTextEl = document.getElementById('modeText');
+        const missionBannerEl = document.getElementById('missionBanner');
+        const quizBannerEl = document.getElementById('quizBanner');
+        const quizQuestionTextEl = document.getElementById('quizQuestionText');
+        const quizOptionsEl = document.getElementById('quizOptions');
+        const missionTargetTextEl = document.getElementById('missionTargetText');
+        const missionHintEl = document.getElementById('missionHint');
+        const checkMissionBtn = document.getElementById('checkMissionBtn');
+
+        const prevPhaseBtn = document.getElementById('prevPhaseBtn');
+        const nextPhaseBtn = document.getElementById('nextPhaseBtn');
+        const autoOrbitBtn = document.getElementById('autoOrbitBtn');
+        const playIconEl = document.getElementById('playIcon');
+        const playTextEl = document.getElementById('playText');
+
+        const feedbackModal = document.getElementById('feedbackModal');
+        const modalEmoji = document.getElementById('modalEmoji');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalMessage = document.getElementById('modalMessage');
+        const modalCloseBtn = document.getElementById('modalCloseBtn');
+
+        // Arka Plan Yıldızları Oluşturma
+        let stars = [];
+        function initStars() {
+            starCanvas.width = window.innerWidth;
+            starCanvas.height = window.innerHeight;
+            stars = [];
+            const count = Math.floor((starCanvas.width * starCanvas.height) / 6000);
+            for (let i = 0; i < count; i++) {
+                stars.push({
+                    x: Math.random() * starCanvas.width,
+                    y: Math.random() * starCanvas.height,
+                    radius: Math.random() * 1.5 + 0.3,
+                    alpha: Math.random(),
+                    speed: Math.random() * 0.015 + 0.005
+                });
+            }
+        }
+
+        function drawStars() {
+            starCtx.clearRect(0, 0, starCanvas.width, starCanvas.height);
+            stars.forEach(s => {
+                s.alpha += s.speed;
+                if (s.alpha > 1 || s.alpha < 0.2) s.speed *= -1;
+                starCtx.beginPath();
+                starCtx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+                starCtx.fillStyle = `rgba(255, 255, 255, ${Math.max(0.1, Math.min(1, s.alpha))})`;
+                starCtx.fill();
+            });
+        }
+
+        // Canvas Boyutlandırma (Responsive)
+        function resizeCanvases() {
+            initStars();
+
+            // Orbit Canvas
+            const orbitContainer = orbitCanvas.parentElement;
+            const dpr = window.devicePixelRatio || 1;
+            const rect = orbitContainer.getBoundingClientRect();
+            orbitCanvas.width = rect.width * dpr;
+            orbitCanvas.height = Math.max(360, Math.min(460, rect.width * 0.62)) * dpr;
+            orbitCtx.scale(dpr, dpr);
+
+            // Earth View Canvas
+            const evContainer = earthViewCanvas.parentElement;
+            const evRect = evContainer.getBoundingClientRect();
+            earthViewCanvas.width = evRect.width * dpr;
+            earthViewCanvas.height = evRect.height * dpr;
+            earthViewCtx.scale(dpr, dpr);
+        }
+
+        // Progress (0..1) -> Canvas Açısı (Radyan) Dönüşümü
+        // progress = 0 (Yeni Ay) -> Açı = Math.PI (Sol)
+        // Saat yönünün tersi hareket için canvas'ta açı AZALIR (veya ekran koordinatında Y aşağı olduğu için açı azalırken saat yönü tersine döner)
+        // Kontrol: Math.PI (Sol) -> Math.PI/2 (Alt) -> 0 (Sağ) -> -Math.PI/2 (Üst) -> -Math.PI (Sol)
+        function progressToAngle(p) {
+            return Math.PI - (p * Math.PI * 2);
+        }
+
+        function angleToProgress(angle) {
+            // angle: -PI ile +PI arası
+            let p = (Math.PI - angle) / (Math.PI * 2);
+            p = ((p % 1) + 1) % 1; // 0 ile 1 arasına normalize et
+            return p;
+        }
+
+        // Mevcut Progress değerine en yakın evreyi bul
+        function getCurrentPhaseInfo(p) {
+            let closest = MOON_PHASES[0];
+            let minDiff = 1;
+
+            MOON_PHASES.forEach(phase => {
+                // Döngüsel mesafe hesabı
+                let diff = Math.abs(p - phase.progress);
+                if (diff > 0.5) diff = 1 - diff;
+                if (diff < minDiff) {
+                    minDiff = diff;
+                    closest = phase;
+                }
+            });
+            return { phase: closest, distance: minDiff };
+        }
+
+        // Yörünge Canvas Çizimi (Güneş Işınları, Dünya, Yörünge ve Ay)
+        function drawOrbitView() {
+            const dpr = window.devicePixelRatio || 1;
+            const width = orbitCanvas.width / dpr;
+            const height = orbitCanvas.height / dpr;
+
+            orbitCtx.clearRect(0, 0, width, height);
+
+            // Merkez koordinatlar (Dünya hafif sağda, Güneş ışınları soldan geliyor)
+            const centerX = width * 0.54;
+            const centerY = height * 0.5;
+            const orbitRadius = Math.min(width * 0.36, height * 0.38);
+
+            // 1. Sol Taraftan Gelen Güneş Parıltısı ve Işınları
+            const sunGlow = orbitCtx.createRadialGradient(0, centerY, 10, 0, centerY, width * 0.45);
+            sunGlow.addColorStop(0, 'rgba(253, 224, 71, 0.35)');
+            sunGlow.addColorStop(0.5, 'rgba(245, 158, 11, 0.08)');
+            sunGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            orbitCtx.fillStyle = sunGlow;
+            orbitCtx.fillRect(0, 0, width, height);
+
+            // Güneş Işın Okları (Arka planda hafif çizgiler)
+            orbitCtx.strokeStyle = 'rgba(253, 224, 71, 0.12)';
+            orbitCtx.lineWidth = 1.5;
+            for (let y = height * 0.15; y <= height * 0.85; y += height * 0.175) {
+                orbitCtx.beginPath();
+                orbitCtx.moveTo(15, y);
+                orbitCtx.lineTo(width * 0.88, y);
+                orbitCtx.stroke();
+            }
+
+            // 2. Yörünge Çemberi (Kesikli Çizgi)
+            orbitCtx.beginPath();
+            orbitCtx.arc(centerX, centerY, orbitRadius, 0, Math.PI * 2);
+            if (state.equippedOrbitTheme === 'orbit_neon') {
+                orbitCtx.strokeStyle = 'rgba(192, 132, 252, 0.75)';
+                orbitCtx.shadowColor = '#a855f7';
+                orbitCtx.shadowBlur = 10;
+            } else if (state.equippedOrbitTheme === 'orbit_gold') {
+                orbitCtx.strokeStyle = 'rgba(251, 191, 36, 0.75)';
+                orbitCtx.shadowColor = '#f59e0b';
+                orbitCtx.shadowBlur = 10;
+            } else {
+                orbitCtx.strokeStyle = 'rgba(148, 163, 184, 0.3)';
+                orbitCtx.shadowBlur = 0;
+            }
+            orbitCtx.setLineDash([6, 6]);
+            orbitCtx.lineWidth = 2;
+            orbitCtx.stroke();
+            orbitCtx.setLineDash([]);
+            orbitCtx.shadowBlur = 0;
+
+            // 8 Ana Evre Nokta İşaretçileri (Yörünge üzerinde küçük rehber noktalar)
+            MOON_PHASES.forEach(ph => {
+                const a = progressToAngle(ph.progress);
+                const px = centerX + Math.cos(a) * orbitRadius;
+                const py = centerY + Math.sin(a) * orbitRadius;
+
+                orbitCtx.beginPath();
+                orbitCtx.arc(px, py, 4, 0, Math.PI * 2);
+                orbitCtx.fillStyle = state.discoveredPhases.has(ph.id) ? 'rgba(251, 191, 36, 0.7)' : 'rgba(148, 163, 184, 0.4)';
+                orbitCtx.fill();
+
+                // İsteğe bağlı yörünge etiketleri (Keşif modunda ve açıksa)
+                if (state.showOrbitLabels && state.mode === 'explore') {
+                    const labelDist = orbitRadius + 24;
+                    const lx = centerX + Math.cos(a) * labelDist;
+                    const ly = centerY + Math.sin(a) * labelDist;
+                    orbitCtx.fillStyle = 'rgba(203, 213, 225, 0.85)';
+                    orbitCtx.font = '600 10px Inter, sans-serif';
+                    orbitCtx.textAlign = 'center';
+                    orbitCtx.textBaseline = 'middle';
+                    orbitCtx.fillText(ph.name.split(' ')[0], lx, ly);
+                }
+            });
+
+            // Toplanabilir Uzay Yıldızları ve Uydular (Yörünge üzerinde)
+            state.collectibles.forEach(item => {
+                const a = progressToAngle(item.progress);
+                const ix = centerX + Math.cos(a) * orbitRadius;
+                const iy = centerY + Math.sin(a) * orbitRadius;
+                const pulse = Math.sin(Date.now() * 0.006) * 3;
+
+                orbitCtx.save();
+                orbitCtx.font = `${18 + pulse}px sans-serif`;
+                orbitCtx.textAlign = 'center';
+                orbitCtx.textBaseline = 'middle';
+                orbitCtx.fillText(item.icon, ix, iy);
+                orbitCtx.restore();
+            });
+
+            // Parçacık Efektleri (Yıldız toplanınca)
+            for (let i = state.particles.length - 1; i >= 0; i--) {
+                const pt = state.particles[i];
+                pt.x += pt.vx;
+                pt.y += pt.vy;
+                pt.alpha -= 0.03;
+                if (pt.alpha <= 0) {
+                    state.particles.splice(i, 1);
+                } else {
+                    orbitCtx.beginPath();
+                    orbitCtx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+                    orbitCtx.fillStyle = `rgba(253, 224, 71, ${pt.alpha})`;
+                    orbitCtx.fill();
+                }
+            }
+
+            // 3. Dünya Çizimi (Merkezde)
+            const earthRadius = Math.max(22, orbitRadius * 0.22);
+            
+            // Dünya Atmosfer Halesi
+            const earthHalo = orbitCtx.createRadialGradient(centerX, centerY, earthRadius * 0.8, centerX, centerY, earthRadius * 1.45);
+            earthHalo.addColorStop(0, 'rgba(56, 189, 248, 0.4)');
+            earthHalo.addColorStop(1, 'rgba(56, 189, 248, 0)');
+            orbitCtx.fillStyle = earthHalo;
+            orbitCtx.beginPath();
+            orbitCtx.arc(centerX, centerY, earthRadius * 1.45, 0, Math.PI * 2);
+            orbitCtx.fill();
+
+            // Dünya Gövdesi (Okyanus)
+            orbitCtx.save();
+            orbitCtx.beginPath();
+            orbitCtx.arc(centerX, centerY, earthRadius, 0, Math.PI * 2);
+            orbitCtx.clip();
+
+            orbitCtx.fillStyle = '#0284c7';
+            orbitCtx.fillRect(centerX - earthRadius, centerY - earthRadius, earthRadius * 2, earthRadius * 2);
+
+            // Basit Kıtalar (Yeşil şekiller)
+            orbitCtx.fillStyle = '#22c55e';
+            orbitCtx.beginPath();
+            orbitCtx.arc(centerX - earthRadius * 0.3, centerY - earthRadius * 0.2, earthRadius * 0.45, 0, Math.PI * 2);
+            orbitCtx.arc(centerX + earthRadius * 0.35, centerY + earthRadius * 0.25, earthRadius * 0.38, 0, Math.PI * 2);
+            orbitCtx.fill();
+
+            // Dünya'nın Gece Tarafı Gölgesi (Sağ yarısı karanlık, çünkü Güneş solda!)
+            orbitCtx.fillStyle = 'rgba(2, 6, 23, 0.65)';
+            orbitCtx.fillRect(centerX, centerY - earthRadius, earthRadius, earthRadius * 2);
+            orbitCtx.restore();
+
+            // Dünya Etiketi
+            orbitCtx.fillStyle = '#bae6fd';
+            orbitCtx.font = '600 12px Inter, sans-serif';
+            orbitCtx.textAlign = 'center';
+            orbitCtx.fillText('Dünya', centerX, centerY + earthRadius + 16);
+
+            // 4. Ay Çizimi (Yörünge Üzerinde)
+            const angle = progressToAngle(state.progress);
+            const moonX = centerX + Math.cos(angle) * orbitRadius;
+            const moonY = centerY + Math.sin(angle) * orbitRadius;
+            const moonRadius = Math.max(15, orbitRadius * 0.14);
+
+            // Ay'ın tamamını önce aydınlık renk çiz (Temaya göre)
+            let moonLitColor = '#f1f5f9';
+            let moonCraterColor = '#cbd5e1';
+            if (state.equippedMoonTheme === 'theme_blood') {
+                moonLitColor = '#fca5a5';
+                moonCraterColor = '#ef4444';
+            } else if (state.equippedMoonTheme === 'theme_blue') {
+                moonLitColor = '#bae6fd';
+                moonCraterColor = '#38bdf8';
+            } else if (state.equippedMoonTheme === 'theme_gold') {
+                moonLitColor = '#fde047';
+                moonCraterColor = '#eab308';
+            }
+
+            orbitCtx.fillStyle = moonLitColor;
+            orbitCtx.fillRect(moonX - moonRadius, moonY - moonRadius, moonRadius * 2, moonRadius * 2);
+
+            // Krater detayları
+            orbitCtx.fillStyle = moonCraterColor;
+            orbitCtx.beginPath();
+            orbitCtx.arc(moonX - moonRadius * 0.3, moonY - moonRadius * 0.2, moonRadius * 0.22, 0, Math.PI * 2);
+            orbitCtx.arc(moonX - moonRadius * 0.2, moonY + moonRadius * 0.4, moonRadius * 0.15, 0, Math.PI * 2);
+            orbitCtx.fill();
+
+            // Ay'ın Sağ Yarısını Karanlık Yap (Uzaydan üstten bakışta Güneş'e bakmayan taraf)
+            orbitCtx.fillStyle = '#0f172a';
+            orbitCtx.fillRect(moonX, moonY - moonRadius, moonRadius, moonRadius * 2);
+            orbitCtx.restore();
+
+            // Ay Kenar Çizgisi
+            orbitCtx.beginPath();
+            orbitCtx.arc(moonX, moonY, moonRadius, 0, Math.PI * 2);
+            orbitCtx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+            orbitCtx.lineWidth = 1;
+            orbitCtx.stroke();
+
+            // Ay Etiketi
+            orbitCtx.fillStyle = '#fde047';
+            orbitCtx.font = '700 12px Inter, sans-serif';
+            orbitCtx.fillText('Ay', moonX, moonY - moonRadius - 10);
+
+            // Koordinatları etkileşim için sakla
+            orbitCanvas.moonPos = { x: moonX, y: moonY, r: moonRadius + 15, centerX, centerY, orbitRadius };
+        }
+
+        // Dünyadan Ay'ın Görünümünü Çizme (Gerçekçi Evre Geometrisi)
+        function drawEarthView() {
+            const dpr = window.devicePixelRatio || 1;
+            const width = earthViewCanvas.width / dpr;
+            const height = earthViewCanvas.height / dpr;
+            const cx = width / 2;
+            const cy = height / 2;
+            const r = Math.min(width, height) * 0.42;
+
+            earthViewCtx.clearRect(0, 0, width, height);
+
+            // Dolunay parıltısı (Aydınlanma arttıkça artar)
+            const illumination = 0.5 * (1 - Math.cos(state.progress * Math.PI * 2));
+            if (illumination > 0.1) {
+                const glow = earthViewCtx.createRadialGradient(cx, cy, r * 0.9, cx, cy, r * 1.25);
+                glow.addColorStop(0, `rgba(254, 249, 195, ${illumination * 0.45})`);
+                glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                earthViewCtx.fillStyle = glow;
+                earthViewCtx.beginPath();
+                earthViewCtx.arc(cx, cy, r * 1.25, 0, Math.PI * 2);
+                earthViewCtx.fill();
+            }
+
+            earthViewCtx.save();
+            earthViewCtx.beginPath();
+            earthViewCtx.arc(cx, cy, r, 0, Math.PI * 2);
+            earthViewCtx.clip();
+
+            // 1. Karanlık Ay Yüzeyi (Arka plan)
+            earthViewCtx.fillStyle = '#1e293b';
+            earthViewCtx.fillRect(cx - r, cy - r, r * 2, r * 2);
+
+            // 2. Aydınlık Kısım Çizimi
+            // p = 0 (Yeni Ay) -> p = 0.5 (Dolunay) -> p = 1 (Yeni Ay)
+            const p = state.progress;
+            const phaseAngle = p * Math.PI * 2; // 0 -> 2*PI
+
+            let earthMoonColor = '#fefce8';
+            if (state.equippedMoonTheme === 'theme_blood') earthMoonColor = '#fca5a5';
+            else if (state.equippedMoonTheme === 'theme_blue') earthMoonColor = '#bae6fd';
+            else if (state.equippedMoonTheme === 'theme_gold') earthMoonColor = '#fde047';
+
+            earthViewCtx.fillStyle = earthMoonColor; // Seçili Ay teması rengi
+
+            // Yarım daire + Elips yöntemi ile kusursuz evre çizimi
+            earthViewCtx.beginPath();
+            if (p <= 0.5) {
+                // Büyüyen Evreler (Yeni Ay -> İlk Dördün -> Dolunay): Sağ taraf aydınlık
+                // Sağ yarım çember
+                earthViewCtx.arc(cx, cy, r, -Math.PI / 2, Math.PI / 2, false);
+                // Terminator (Aydınlık-karanlık sınırı) elipsi
+                const rx = Math.abs(Math.cos(phaseAngle)) * r;
+                const anticlockwise = p < 0.25; // Hilal ise içeri oyuk, Şişkin ise dışa bombeli
+                earthViewCtx.ellipse(cx, cy, rx, r, 0, Math.PI / 2, -Math.PI / 2, anticlockwise);
+            } else {
+                // Küçülen Evreler (Dolunay -> Son Dördün -> Yeni Ay): Sol taraf aydınlık
+                // Sol yarım çember
+                earthViewCtx.arc(cx, cy, r, Math.PI / 2, -Math.PI / 2, false);
+                const rx = Math.abs(Math.cos(phaseAngle)) * r;
+                const anticlockwise = p > 0.75; // Hilal ise içeri oyuk, Şişkin ise dışa bombeli
+                earthViewCtx.ellipse(cx, cy, rx, r, 0, -Math.PI / 2, Math.PI / 2, anticlockwise);
+            }
+            earthViewCtx.closePath();
+            earthViewCtx.fill();
+
+            // Ay Yüzeyi Krater Dokusu (Hem aydınlık hem karanlık yüzde hafif görünür)
+            const craters = [
+                { dx: -0.35, dy: -0.25, cr: 0.18 },
+                { dx: 0.25, dy: -0.35, cr: 0.14 },
+                { dx: 0.1, dy: 0.15, cr: 0.22 },
+                { dx: -0.2, dy: 0.4, cr: 0.15 },
+                { dx: 0.45, dy: 0.2, cr: 0.12 },
+                { dx: -0.45, dy: 0.05, cr: 0.1 }
+            ];
+
+            craters.forEach(c => {
+                earthViewCtx.beginPath();
+                earthViewCtx.arc(cx + c.dx * r, cy + c.dy * r, c.cr * r, 0, Math.PI * 2);
+                earthViewCtx.fillStyle = 'rgba(100, 116, 139, 0.22)';
+                earthViewCtx.fill();
+            });
+
+            earthViewCtx.restore();
+
+            // Dış Çerçeve
+            earthViewCtx.beginPath();
+            earthViewCtx.arc(cx, cy, r, 0, Math.PI * 2);
+            earthViewCtx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+            earthViewCtx.lineWidth = 1.5;
+            earthViewCtx.stroke();
+        }
+
+        // Kullanıcı Arayüzü Bilgilerini Güncelle
+        function updateUI() {
+            const { phase, distance } = getCurrentPhaseInfo(state.progress);
+            const illumination = Math.round(0.5 * (1 - Math.cos(state.progress * Math.PI * 2)) * 100);
+            const lunarDay = (state.progress * 29.5).toFixed(1);
+
+            // Keşif modunda evreyi keşfedilenlere ekle
+            if (state.mode === 'explore' && distance < 0.04 && !state.discoveredPhases.has(phase.id)) {
+                state.discoveredPhases.add(phase.id);
+                state.score += 25;
+                playSound('success');
+                renderBadges();
+            }
+
+            // Görev veya Quiz modundaysak evre adını gizleyebiliriz ki kopya olmasın!
+            if (state.mode === 'mission') {
+                phaseNameEl.textContent = '??? (Konumu Ayarla)';
+                phaseDescEl.textContent = 'Görev Modu aktif! Ay\'ı yörüngede sürükleyerek istenen evreye getir ve "Konumu Onayla" butonuna bas.';
+            } else if (state.mode === 'quiz') {
+                phaseNameEl.textContent = '??? (Bilgi Yarışması)';
+                phaseDescEl.textContent = 'Bilgi Yarışması aktif! Soruyu cevaplayana kadar evre isimleri ve açıklamaları gizlendi.';
+            } else {
+                phaseNameEl.textContent = phase.name;
+                phaseDescEl.textContent = phase.desc;
+            }
+
+            // Astronomik Olay Kontrolü (Güneş / Ay Tutulması)
+            if (state.mode === 'explore') {
+                if (state.progress < 0.025 || state.progress > 0.975) {
+                    astroEventPillEl.classList.remove('hidden');
+                    astroEventIconEl.textContent = '🌑';
+                    astroEventTextEl.textContent = 'Güneş Tutulması Hizası! (Ay Güneş ışığını kesebilir)';
+                } else if (Math.abs(state.progress - 0.5) < 0.025) {
+                    astroEventPillEl.classList.remove('hidden');
+                    astroEventIconEl.textContent = '🩸';
+                    astroEventTextEl.textContent = 'Ay Tutulması Hizası! (Dünya\'nın gölgesi Ay\'a düşebilir)';
+                } else {
+                    astroEventPillEl.classList.add('hidden');
+                }
+            } else {
+                astroEventPillEl.classList.add('hidden');
+            }
+
+            // Deniz Gelgit Etkisi Hesaplama (Yeni Ay ve Dolunay'da Büyük Gelgit)
+            const alignment = Math.abs(Math.cos(state.progress * Math.PI * 2));
+            if (alignment > 0.75) {
+                tideEffectBadgeEl.textContent = '🌊 Çok Yüksek (Büyük Gelgit)';
+                tideEffectBadgeEl.className = 'font-bold text-amber-300 bg-amber-950/60 px-2.5 py-0.5 rounded-full border border-amber-500/30';
+            } else if (alignment < 0.35) {
+                tideEffectBadgeEl.textContent = '💧 Düşük (Küçük Gelgit)';
+                tideEffectBadgeEl.className = 'font-bold text-slate-300 bg-slate-800/80 px-2.5 py-0.5 rounded-full border border-slate-600/40';
+            } else {
+                tideEffectBadgeEl.textContent = '🌊 Orta Seviye Gelgit';
+                tideEffectBadgeEl.className = 'font-bold text-cyan-300 bg-cyan-950/60 px-2.5 py-0.5 rounded-full border border-cyan-500/30';
+            }
+
+            // Toplanabilir yıldız çarpışma kontrolü
+            checkCollectibles();
+
+            illuminationBadgeEl.textContent = `%${illumination}`;
+            dayBadgeEl.textContent = `${lunarDay} / 29.5`;
+            scoreDisplayEl.textContent = `${state.score}`;
+
+            // Can Göstergesi Güncelleme
+            if (state.mode === 'mission' || state.mode === 'quiz') {
+                livesDisplayEl.classList.remove('hidden');
+                const hearts = '❤️'.repeat(Math.max(0, state.lives)) + '🖤'.repeat(Math.max(0, state.maxLives - state.lives));
+                livesDisplayEl.innerHTML = `<span>${hearts}</span>`;
+            } else {
+                livesDisplayEl.classList.add('hidden');
+            }
+
+            // Seri (Streak) Göstergesi
+            if (state.streak >= 2) {
+                streakBadgeEl.classList.remove('hidden');
+                streakBadgeEl.textContent = `🔥 ${state.streak}x Seri`;
+            } else {
+                streakBadgeEl.classList.add('hidden');
+            }
+
+            // Rütbe Güncelleme
+            updateRank();
+        }
+
+        function updateRank() {
+            if (state.score >= 1000) {
+                rankIconEl.textContent = '👑';
+                rankDisplayEl.textContent = 'Galaksi Lordu';
+            } else if (state.score >= 600) {
+                rankIconEl.textContent = '🚀';
+                rankDisplayEl.textContent = 'Kıdemli Astronot';
+            } else if (state.score >= 250) {
+                rankIconEl.textContent = '🛰️';
+                rankDisplayEl.textContent = 'Uzay Pilotu';
+            } else {
+                rankIconEl.textContent = '🧑‍🚀';
+                rankDisplayEl.textContent = 'Çaylak Kaşif';
+            }
+        }
+
+        function renderBadges() {
+            discoveredCountEl.textContent = `${state.discoveredPhases.size} / 8 Evre Keşfedildi`;
+            badgeContainerEl.innerHTML = '';
+            MOON_PHASES.forEach(ph => {
+                const unlocked = state.discoveredPhases.has(ph.id);
+                const chip = document.createElement('span');
+                chip.className = unlocked
+                    ? 'text-[11px] px-2 py-1 rounded-lg bg-amber-500/20 text-amber-200 border border-amber-400/40 font-semibold'
+                    : 'text-[11px] px-2 py-1 rounded-lg bg-slate-900/80 text-slate-500 border border-slate-800';
+                chip.textContent = unlocked ? `✨ ${ph.name}` : '🔒 ???';
+                badgeContainerEl.appendChild(chip);
+            });
+        }
+
+        // Yörüngede Toplanabilir Yıldız & Uydu Oluşturma
+        function spawnCollectible() {
+            if (state.collectibles.length >= 2) return;
+            const icons = ['⭐', '☄️', '🛰️', '🛸'];
+            const icon = icons[Math.floor(Math.random() * icons.length)];
+            // Ay'dan uzak bir konum seç
+            let p = (state.progress + 0.2 + Math.random() * 0.6) % 1;
+            state.collectibles.push({
+                progress: p,
+                icon: icon,
+                points: icon === '🛸' ? 50 : 20
+            });
+        }
+
+        function checkCollectibles() {
+            if (!orbitCanvas.moonPos) return;
+            for (let i = state.collectibles.length - 1; i >= 0; i--) {
+                const item = state.collectibles[i];
+                let diff = Math.abs(state.progress - item.progress);
+                if (diff > 0.5) diff = 1 - diff;
+                if (diff < 0.035) {
+                    // Toplandı!
+                    state.score += item.points;
+                    playSound('success');
+                    // Parçacık oluştur
+                    const { x, y } = orbitCanvas.moonPos;
+                    for (let k = 0; k < 12; k++) {
+                        state.particles.push({
+                            x, y,
+                            vx: (Math.random() - 0.5) * 5,
+                            vy: (Math.random() - 0.5) * 5,
+                            size: Math.random() * 3 + 1.5,
+                            alpha: 1
+                        });
+                    }
+                    state.collectibles.splice(i, 1);
+                    setTimeout(spawnCollectible, 2500);
+                }
+            }
+        }
+
+        // Etkileşim (Fare ve Dokunmatik Sürükleme) Yardımcıları
+        function getPointerPos(e) {
+            const rect = orbitCanvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return {
+                x: clientX - rect.left,
+                y: clientY - rect.top
+            };
+        }
+
+        function handleStart(e) {
+            if (!orbitCanvas.moonPos) return;
+            const pos = getPointerPos(e);
+            const { x, y, r, centerX, centerY, orbitRadius } = orbitCanvas.moonPos;
+            const distToMoon = Math.hypot(pos.x - x, pos.y - y);
+            const distToCenter = Math.hypot(pos.x - centerX, pos.y - centerY);
+
+            if (distToMoon <= r + 15 || Math.abs(distToCenter - orbitRadius) <= 35) {
+                state.isDragging = true;
+                if (state.isAutoOrbiting) toggleAutoOrbit();
+                updateAngleFromPointer(pos);
+                if (e.cancelable) e.preventDefault();
+            }
+        }
+
+        function handleMove(e) {
+            if (!state.isDragging) return;
+            const pos = getPointerPos(e);
+            updateAngleFromPointer(pos);
+            if (e.cancelable) e.preventDefault();
+        }
+
+        function handleEnd() {
+            state.isDragging = false;
+        }
+
+        function updateAngleFromPointer(pos) {
+            const { centerX, centerY } = orbitCanvas.moonPos;
+            const angle = Math.atan2(pos.y - centerY, pos.x - centerX);
+            state.progress = angleToProgress(angle);
+        }
+
+        // Event Listeners (Mouse + Touch)
+        orbitCanvas.addEventListener('mousedown', handleStart);
+        window.addEventListener('mousemove', handleMove);
+        window.addEventListener('mouseup', handleEnd);
+
+        orbitCanvas.addEventListener('touchstart', handleStart, { passive: false });
+        window.addEventListener('touchmove', handleMove, { passive: false });
+        window.addEventListener('touchend', handleEnd);
+
+        // Önceki / Sonraki Evre Butonları
+        prevPhaseBtn.addEventListener('click', () => {
+            playSound('click');
+            if (state.isAutoOrbiting) toggleAutoOrbit();
+            // Mevcut ilerlemeden bir önceki 0.125 katına git
+            let currentStep = Math.round(state.progress * 8);
+            currentStep = (currentStep - 1 + 8) % 8;
+            state.progress = currentStep / 8;
+        });
+
+        nextPhaseBtn.addEventListener('click', () => {
+            playSound('click');
+            if (state.isAutoOrbiting) toggleAutoOrbit();
+            let currentStep = Math.round(state.progress * 8);
+            currentStep = (currentStep + 1) % 8;
+            state.progress = currentStep / 8;
+        });
+
+        // Otomatik Yörünge Oynat / Durdur
+        function toggleAutoOrbit() {
+            state.isAutoOrbiting = !state.isAutoOrbiting;
+            playIconEl.textContent = state.isAutoOrbiting ? '⏸️' : '▶️';
+            playTextEl.textContent = state.isAutoOrbiting ? 'Duraklat' : 'Yörüngeyi Oynat';
+        }
+        autoOrbitBtn.addEventListener('click', () => {
+            playSound('click');
+            toggleAutoOrbit();
+        });
+
+        // Oyun Modu Değiştirme (Keşif <-> Görev)
+        toggleModeBtn.addEventListener('click', () => {
+            playSound('click');
+            clearInterval(state.timerInterval);
+            quizBannerEl.classList.add('hidden');
+
+            if (state.mode !== 'mission') {
+                state.mode = 'mission';
+                state.lives = state.maxLives;
+                state.streak = 0;
+                modeIconEl.textContent = '🔭';
+                modeTextEl.textContent = 'Keşif Modu';
+                missionBannerEl.classList.remove('hidden');
+                checkMissionBtn.classList.remove('hidden');
+                startNewMission();
+            } else {
+                state.mode = 'explore';
+                modeIconEl.textContent = '🎯';
+                modeTextEl.textContent = 'Görev Modu';
+                missionBannerEl.classList.add('hidden');
+                checkMissionBtn.classList.add('hidden');
+            }
+        });
+
+        // Bilgi Yarışması Modu Aç/Kapat
+        quizModeBtn.addEventListener('click', () => {
+            playSound('click');
+            clearInterval(state.timerInterval);
+            missionBannerEl.classList.add('hidden');
+            checkMissionBtn.classList.add('hidden');
+
+            if (state.mode !== 'quiz') {
+                state.mode = 'quiz';
+                state.lives = state.maxLives;
+                state.streak = 0;
+                modeIconEl.textContent = '🔭';
+                modeTextEl.textContent = 'Keşif Modu';
+                quizBannerEl.classList.remove('hidden');
+                loadQuizQuestion();
+            } else {
+                state.mode = 'explore';
+                quizBannerEl.classList.add('hidden');
+            }
+        });
+
+        // Etiketleri Göster/Gizle
+        toggleLabelsBtn.addEventListener('click', () => {
+            playSound('click');
+            state.showOrbitLabels = !state.showOrbitLabels;
+            toggleLabelsBtn.textContent = state.showOrbitLabels ? '🏷️ Etiketler: Açık' : '🏷️ Etiketler: Kapalı';
+        });
+
+        function loadQuizQuestion() {
+            const qObj = QUIZ_QUESTIONS[Math.floor(Math.random() * QUIZ_QUESTIONS.length)];
+            quizQuestionTextEl.textContent = qObj.q;
+            quizOptionsEl.innerHTML = '';
+
+            qObj.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'bg-slate-900/90 hover:bg-indigo-900/80 border border-purple-500/40 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-200 transition cursor-pointer flex items-center gap-2';
+                btn.innerHTML = `<span class="w-5 h-5 rounded-full bg-purple-500/30 text-purple-200 flex items-center justify-center text-xs font-bold">${['A','B','C','D'][idx]}</span> <span>${opt}</span>`;
+                btn.onclick = () => {
+                    if (idx === qObj.answer) {
+                        playSound('success');
+                        state.streak++;
+                        const bonus = state.streak >= 2 ? 150 : 100;
+                        state.score += bonus;
+                        showModal('🧠', `Doğru Cevap! (+${bonus} Puan)`, 'Harika astronomi bilgisi! Yeni soruya geçmeye hazır mısın?', true);
+                    } else {
+                        playSound('error');
+                        state.streak = 0;
+                        state.lives--;
+                        if (state.lives <= 0) {
+                            showModal('💔', 'Canların Tükendi!', `Doğru cevap: "${qObj.options[qObj.answer]}". Tüm canlarını kaybettin! Keşif moduna dönülüyor.`, false, true);
+                        } else {
+                            showModal('❌', `Yanlış Cevap! (${state.lives} Can Kaldı)`, `Doğru cevap: "${qObj.options[qObj.answer]}". Yeni soruyla devam edelim!`, true);
+                        }
+                    }
+                };
+                quizOptionsEl.appendChild(btn);
+            });
+        }
+
+        // Yeni Uzay Görevi Başlatma
+        function startNewMission() {
+            clearInterval(state.timerInterval);
+            // Bir öncekiyle aynı olmayan rastgele bir evre seç
+            let candidates = MOON_PHASES.filter(p => p.id !== state.lastMissionId);
+            const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+            state.currentMission = chosen;
+            state.lastMissionId = chosen.id;
+
+            missionTargetTextEl.textContent = `Ay'ı "${chosen.name}" evresine getir!`;
+            missionHintEl.textContent = `İpucu: ${chosen.hint}`;
+
+            // 20 saniyelik geri sayım başlat
+            state.timeLeft = 20;
+            timerBadgeEl.textContent = `⏱️ ${state.timeLeft}s`;
+            state.timerInterval = setInterval(() => {
+                if (state.mode !== 'mission') {
+                    clearInterval(state.timerInterval);
+                    return;
+                }
+                state.timeLeft--;
+                timerBadgeEl.textContent = `⏱️ ${state.timeLeft}s`;
+                if (state.timeLeft <= 0) {
+                    clearInterval(state.timerInterval);
+                    state.streak = 0;
+                    state.lives--;
+                    playSound('error');
+                    if (state.lives <= 0) {
+                        showModal('💔', 'Canların Tükendi!', `Süre doldu ve son canını kaybettin! Hedef "${state.currentMission.name}" evresiydi.`, false, true);
+                    } else {
+                        showModal('⏰', `Süre Doldu! (${state.lives} Can Kaldı)`, `Zaman doldu! Hedef "${state.currentMission.name}" evresiydi. Yeni görev geliyor!`, true);
+                    }
+                }
+            }, 1000);
+        }
+
+        // Görev Kontrolü
+        checkMissionBtn.addEventListener('click', () => {
+            if (!state.currentMission) return;
+
+            let diff = Math.abs(state.progress - state.currentMission.progress);
+            if (diff > 0.5) diff = 1 - diff;
+
+            // Tolerans: +/- 0.055 (yaklaşık +/- 20 derece)
+            if (diff <= 0.055) {
+                clearInterval(state.timerInterval);
+                playSound('success');
+                state.streak++;
+                const timeBonus = state.timeLeft * 5;
+                const totalEarned = 100 + timeBonus;
+                state.score += totalEarned;
+                state.discoveredPhases.add(state.currentMission.id);
+                renderBadges();
+                // Ay'ı tam hedef noktaya oturt
+                state.progress = state.currentMission.progress;
+                showModal(
+                    '🎉',
+                    `Görev Başarılı! (+${totalEarned} Puan)`,
+                    `Tebrikler! Hız bonusu (+${timeBonus}) ile Ay'ı "${state.currentMission.name}" konumuna yerleştirdin.`,
+                    true
+                );
+            } else {
+                playSound('error');
+                state.streak = 0;
+                state.lives--;
+                const { phase } = getCurrentPhaseInfo(state.progress);
+                if (state.lives <= 0) {
+                    clearInterval(state.timerInterval);
+                    showModal(
+                        '💔',
+                        'Oyun Bitti! Canların Tükendi',
+                        `Şu an Ay "${phase.name}" konumuna daha yakındı. Tüm canlarını kaybettin! Tekrar oynamak için modu yeniden seçebilirsin.`,
+                        false,
+                        true
+                    );
+                } else {
+                    showModal(
+                        '🛸',
+                        `Yanlış Konum! (${state.lives} Can Kaldı)`,
+                        `Şu an Ay "${phase.name}" konumuna daha yakın görünüyor. İpucunu okuyarak tekrar dene!`,
+                        false
+                    );
+                }
+            }
+        });
+
+        // Modal Göster / Gizle
+        let shouldAdvanceMission = false;
+        let shouldExitToExplore = false;
+        function showModal(emoji, title, message, advance, exitToExplore = false) {
+            modalEmoji.textContent = emoji;
+            modalTitle.textContent = title;
+            modalMessage.textContent = message;
+            shouldAdvanceMission = advance;
+            shouldExitToExplore = exitToExplore;
+            feedbackModal.classList.remove('hidden');
+            feedbackModal.classList.add('flex');
+        }
+
+        modalCloseBtn.addEventListener('click', () => {
+            playSound('click');
+            feedbackModal.classList.add('hidden');
+            feedbackModal.classList.remove('flex');
+            if (shouldExitToExplore) {
+                state.mode = 'explore';
+                state.lives = state.maxLives;
+                modeIconEl.textContent = '🎯';
+                modeTextEl.textContent = 'Görev Modu';
+                missionBannerEl.classList.add('hidden');
+                quizBannerEl.classList.add('hidden');
+                checkMissionBtn.classList.add('hidden');
+                return;
+            }
+            if (shouldAdvanceMission) {
+                if (state.mode === 'mission') startNewMission();
+                if (state.mode === 'quiz') loadQuizQuestion();
+            }
+        });
+
+        // Uzay Marketi İşlemleri
+        function renderShop() {
+            shopScoreDisplayEl.textContent = state.score;
+            shopItemsContainerEl.innerHTML = '';
+
+            SHOP_ITEMS.forEach(item => {
+                const isOwned = state.ownedItems.has(item.id);
+                const isEquipped = state.equippedMoonTheme === item.id || state.equippedOrbitTheme === item.id;
+                const isFullLives = item.id === 'extra_life' && state.lives >= state.maxLives;
+
+                const card = document.createElement('div');
+                card.className = 'bg-slate-900/90 border border-slate-700/80 rounded-2xl p-3.5 flex flex-col justify-between gap-2';
+
+                let btnText = `⭐ ${item.price} Satın Al`;
+                let btnClass = state.score >= item.price
+                    ? 'bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer'
+                    : 'bg-slate-800 text-slate-500 cursor-not-allowed';
+
+                if (item.id === 'extra_life') {
+                    if (isFullLives) {
+                        btnText = 'Canlar Dolu (3/3)';
+                        btnClass = 'bg-slate-800 text-slate-400 cursor-not-allowed';
+                    }
+                } else if (isEquipped) {
+                    btnText = '✅ Kullanımda';
+                    btnClass = 'bg-indigo-600/40 text-indigo-200 border border-indigo-400/50 cursor-default';
+                } else if (isOwned) {
+                    btnText = 'Kullan';
+                    btnClass = 'bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer';
+                }
+
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center gap-2 mb-1">
+                            <span class="text-2xl">${item.icon}</span>
+                            <h4 class="font-bold text-sm text-white">${item.name}</h4>
+                        </div>
+                        <p class="text-xs text-slate-400 leading-relaxed">${item.desc}</p>
+                    </div>
+                    <button class="w-full py-2 px-3 rounded-xl text-xs font-bold transition ${btnClass}">
+                        ${btnText}
+                    </button>
+                `;
+
+                const actionBtn = card.querySelector('button');
+                actionBtn.onclick = () => {
+                    if (item.id === 'extra_life') {
+                        if (isFullLives || state.score < item.price) {
+                            playSound('error');
+                            return;
+                        }
+                        state.score -= item.price;
+                        state.lives = Math.min(state.maxLives, state.lives + 1);
+                        playSound('success');
+                        renderShop();
+                        return;
+                    }
+
+                    if (isEquipped) return;
+
+                    if (isOwned) {
+                        playSound('click');
+                        if (item.type === 'moon_theme') state.equippedMoonTheme = item.id;
+                        if (item.type === 'orbit_theme') state.equippedOrbitTheme = item.id;
+                        renderShop();
+                        return;
+                    }
+
+                    if (state.score >= item.price) {
+                        state.score -= item.price;
+                        state.ownedItems.add(item.id);
+                        if (item.type === 'moon_theme') state.equippedMoonTheme = item.id;
+                        if (item.type === 'orbit_theme') state.equippedOrbitTheme = item.id;
+                        playSound('success');
+                        renderShop();
+                    } else {
+                        playSound('error');
+                    }
+                };
+
+                shopItemsContainerEl.appendChild(card);
+            });
+        }
+
+        shopBtn.addEventListener('click', () => {
+            playSound('click');
+            renderShop();
+            shopModal.classList.remove('hidden');
+            shopModal.classList.add('flex');
+        });
+
+        closeShopBtn.addEventListener('click', () => {
+            playSound('click');
+            shopModal.classList.add('hidden');
+            shopModal.classList.remove('flex');
+        });
+
+        // Ana Animasyon Döngüsü
+        function animate() {
+            drawStars();
+
+            if (state.isAutoOrbiting && !state.isDragging) {
+                state.progress = (state.progress + 0.0015) % 1;
+            }
+
+            drawOrbitView();
+            drawEarthView();
+            updateUI();
+
+            requestAnimationFrame(animate);
+        }
+
+        // Pencere Yüklendiğinde ve Boyut Değiştiğinde Başlat
+        window.addEventListener('resize', resizeCanvases);
+        window.onload = function () {
+            resizeCanvases();
+            renderBadges();
+            spawnCollectible();
+            spawnCollectible();
+            animate();
+        };
+    </script>
+</body>
+</html>
