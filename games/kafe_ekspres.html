@@ -1,0 +1,1449 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Kafe Ekspres</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #0f172a;
+            color: #f8fafc;
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            width: 100vw;
+        }
+        .font-game {
+            font-family: 'Fredoka', sans-serif;
+        }
+        #game-container {
+            position: relative;
+            flex-grow: 1;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #1e293b;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .hud-panel {
+            background: rgba(15, 23, 42, 0.88);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(251, 191, 36, 0.3);
+        }
+        .dpad-btn {
+            background: rgba(30, 41, 59, 0.85);
+            border: 2px solid rgba(251, 191, 36, 0.45);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+            transition: transform 0.08s, background-color 0.08s;
+        }
+        .dpad-btn:active {
+            transform: scale(0.92);
+            background: rgba(251, 191, 36, 0.35);
+        }
+        @keyframes ringShake {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(-12deg); }
+            75% { transform: rotate(12deg); }
+        }
+        .ringing {
+            animation: ringShake 0.25s infinite;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Üst Kontrol ve Bilgi Paneli -->
+    <header class="hud-panel z-20 px-3 sm:px-5 py-2.5 flex flex-wrap justify-between items-center gap-2 border-b border-amber-500/20">
+        <div class="flex items-center gap-2">
+            <span class="text-2xl">☕</span>
+            <h1 class="font-game font-bold text-lg sm:text-xl text-amber-400 tracking-wide">
+                KAFE EKSPRES
+            </h1>
+        </div>
+
+        <!-- Orta Durum Göstergeleri -->
+        <div class="flex items-center gap-3 sm:gap-5 text-xs sm:text-sm font-semibold">
+            <div class="bg-slate-800/90 px-3 py-1 rounded-xl border border-slate-700 flex items-center gap-1.5">
+                <span class="text-emerald-400">💵</span>
+                <span id="money-display" class="text-emerald-300 font-bold text-base">200</span>
+                <span class="text-slate-400">₺</span>
+            </div>
+
+            <div class="bg-slate-800/90 px-3 py-1 rounded-xl border border-slate-700 flex items-center gap-1.5">
+                <span>📞</span>
+                <span id="call-timer-display" class="text-amber-300 font-bold">02:00</span>
+            </div>
+
+            <button id="btn-open-shop" class="bg-amber-500 hover:bg-amber-400 text-slate-950 px-3 py-1 rounded-xl font-bold shadow transition flex items-center gap-1">
+                <span>🛒</span>
+                <span>Market & Kafe</span>
+            </button>
+        </div>
+
+        <!-- Sağ Butonlar -->
+        <div class="flex items-center gap-2">
+            <button id="btn-force-call" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow transition">
+                📲 Hemen Sipariş Al
+            </button>
+            <button id="btn-settings" class="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 transition" title="Ayarlar">
+                ⚙️
+            </button>
+            <button id="btn-sound" class="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 transition" title="Ses">
+                🔊
+            </button>
+        </div>
+    </header>
+
+    <!-- Oyun Sahnesi -->
+    <div id="game-container">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Aktif Sipariş Kartı (Sol Üst) -->
+        <div id="order-card" class="hud-panel absolute top-3 left-3 z-10 rounded-2xl p-3 max-w-xs w-64 shadow-xl transition-all">
+            <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Paket Teslimat</span>
+                <span id="order-badge" class="text-xs px-2 py-0.5 rounded-full bg-slate-700 text-slate-300">Bekleniyor</span>
+            </div>
+            <p id="order-text" class="text-xs sm:text-sm text-slate-200 leading-snug">
+                Telefon çaldığında kafedeki telefona yaklaşıp siparişi al!
+            </p>
+            <div id="order-reward-box" class="hidden mt-2 pt-2 border-t border-slate-700/80 flex justify-between items-center text-xs">
+                <span class="text-slate-400">Teslimat Ücreti:</span>
+                <span id="order-reward" class="text-emerald-400 font-bold">+120 ₺</span>
+            </div>
+        </div>
+
+        <!-- Etkileşim İpucu Butonu (Alt Orta) -->
+        <div id="action-prompt" class="hidden absolute bottom-24 sm:bottom-8 left-1/2 -translate-x-1/2 z-20">
+            <button id="btn-interact" class="px-5 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-game font-bold text-base sm:text-lg shadow-lg shadow-amber-500/40 border-2 border-white/40 animate-bounce">
+                E - Etkileşime Geç
+            </button>
+        </div>
+
+        <!-- Bildirim Mesajı (Toast) -->
+        <div id="toast-msg" class="hidden absolute top-20 left-1/2 -translate-x-1/2 z-30 bg-slate-900/95 border border-amber-400/50 text-amber-200 px-4 py-2 rounded-2xl text-sm font-bold shadow-2xl">
+        </div>
+
+        <!-- Market & Kafe Büyütme Menüsü -->
+        <div id="shop-modal" class="hidden absolute inset-0 z-30 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+            <div class="hud-panel max-w-xl w-full rounded-3xl p-5 sm:p-6 shadow-2xl border-amber-400/50 max-h-[88vh] flex flex-col">
+                <div class="flex justify-between items-center pb-3 border-b border-slate-700">
+                    <div class="flex items-center gap-2">
+                        <span class="text-2xl">🛒</span>
+                        <h2 class="font-game text-xl sm:text-2xl font-bold text-amber-400">Şehir Marketi & Kafe</h2>
+                    </div>
+                    <button id="btn-close-shop" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold">✕</button>
+                </div>
+
+                <div class="overflow-y-auto space-y-4 py-4 pr-1 text-sm">
+                    <!-- Kafe Arsa Büyütme -->
+                    <div class="bg-slate-900/90 p-3.5 rounded-2xl border border-amber-500/30 flex justify-between items-center gap-3">
+                        <div>
+                            <div class="font-bold text-amber-300 text-base">🏗️ Arsa Al & Kafeyi Genişlet (3 Katlı)</div>
+                            <p class="text-xs text-slate-300 mt-0.5">Kafenin katlarını yükseltir. (Mevcut Kat: <span id="cafe-lvl-txt">1</span>/3)</p>
+                        </div>
+                        <button id="buy-land" class="shrink-0 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold shadow">
+                            100 ₺ Al
+                        </button>
+                    </div>
+
+                    <!-- Masa ve Sandalye Satın Alma -->
+                    <div class="bg-slate-900/90 p-3.5 rounded-2xl border border-slate-700 flex justify-between items-center gap-3">
+                        <div>
+                            <div class="font-bold text-sky-300 text-base">🪑 Yeni Masa & Sandalye Takımı</div>
+                            <p class="text-xs text-slate-300 mt-0.5">Kafeye yeni masa ekler. (Mevcut: <span id="table-count-txt">1</span>/<span id="max-table-txt">3</span>)</p>
+                        </div>
+                        <button id="buy-table" class="shrink-0 px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold shadow">
+                            80 ₺ Al
+                        </button>
+                    </div>
+
+                    <!-- Yiyecek Menüsü Genişletme (100 Öğe Kataloğu) -->
+                    <div class="pt-2 border-t border-slate-700">
+                        <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+                            <div class="font-bold text-slate-200">📦 Şehir Kataloğu (<span id="catalog-count">0</span>/100 Öğe Açıldı)</div>
+                            <div class="flex gap-1.5 text-xs">
+                                <button id="tab-foods" class="px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold">🍽️ Yemek</button>
+                                <button id="tab-decor" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 font-bold">🛋️ Dekor</button>
+                                <button id="tab-upgrades" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 font-bold">⚡ Geliştirme</button>
+                            </div>
+                        </div>
+                        <div id="food-shop-list" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Ayarlar Menüsü (Bilgisayar & Mobil Uyumlu) -->
+        <div id="settings-modal" class="hidden absolute inset-0 z-30 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+            <div class="hud-panel max-w-md w-full rounded-3xl p-6 shadow-2xl border-amber-400/50 flex flex-col">
+                <div class="flex justify-between items-center pb-3 border-b border-slate-700 mb-4">
+                    <div class="flex items-center gap-2">
+                        <span class="text-2xl">⚙️</span>
+                        <h2 class="font-game text-xl font-bold text-amber-400">Oyun Ayarları</h2>
+                    </div>
+                    <button id="btn-close-settings" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold">✕</button>
+                </div>
+
+                <div class="space-y-4 text-sm">
+                    <!-- Ses Seviyesi -->
+                    <div class="bg-slate-900/90 p-3.5 rounded-2xl border border-slate-700">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="font-bold text-slate-200">🔊 Efekt Sesleri</span>
+                            <span id="vol-label" class="text-amber-300 font-bold">100%</span>
+                        </div>
+                        <input type="range" id="volume-slider" min="0" max="100" value="80" class="w-full accent-amber-500 cursor-pointer">
+                    </div>
+
+                    <!-- Dokunmatik Kontrol Boyutu / Gizleme -->
+                    <div class="bg-slate-900/90 p-3.5 rounded-2xl border border-slate-700 flex justify-between items-center">
+                        <div>
+                            <div class="font-bold text-slate-200">📱 Mobil Tuşları</div>
+                            <p class="text-xs text-slate-400 mt-0.5">Ekrandaki sanal joystick ve butonlar</p>
+                        </div>
+                        <button id="toggle-dpad" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold text-xs">
+                            Açık / Otomatik
+                        </button>
+                    </div>
+
+                    <!-- Cihaz Kontrol Bilgisi -->
+                    <div class="bg-slate-900/90 p-3.5 rounded-2xl border border-slate-700 text-xs text-slate-300 space-y-1">
+                        <p class="font-bold text-amber-300 mb-1">💻 Kontrol Bilgileri:</p>
+                        <p>• <b>Bilgisayar:</b> W, A, S, D veya Yön Tuşları (Hareket), E (Etkileşim).</p>
+                        <p>• <b>Mobil / Tablet:</b> Sol alttaki yön tuşları ve sağdaki E butonuna dokun.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Başlangıç Ekranı -->
+        <div id="start-modal" class="absolute inset-0 z-40 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+            <div class="hud-panel max-w-md w-full rounded-3xl p-6 sm:p-8 text-center shadow-2xl border-amber-400/50">
+                <div class="text-5xl mb-3">☕🚗🏪</div>
+                <h2 class="font-game text-2xl sm:text-3xl font-bold text-amber-400 mb-3">
+                    Kafe Ekspres
+                </h2>
+                <p class="text-slate-300 text-sm sm:text-base leading-relaxed mb-5">
+                    Kendi kafeni işlet ve büyüt! <b>Her 2 dakikada bir</b> telefon çalar; siparişi hazırla, arabana atla ve müşteriye götür. Kazandığın parayla <b>Marketten</b> masa-sandalye ve yemek/dekor al, <b>100 ₺'ye arsa satın alarak</b> kafeni genişlet ve gelen müşterilere servis yap!
+                </p>
+                <div class="bg-slate-900/90 rounded-2xl p-3.5 mb-6 text-xs sm:text-sm text-left space-y-1.5 text-amber-200 border border-amber-500/20">
+                    <p>🚶 <b>Yürüyüş & Sürüş:</b> W-A-S-D / Ok Tuşları veya Mobil D-Pad</p>
+                    <p>⚡ <b>Etkileşim (Telefon / Tezgâh / Araba / Market):</b> E Tuşu veya E Butonu</p>
+                </div>
+                <button id="btn-start" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-game font-bold text-lg shadow-lg shadow-amber-500/30 transition transform hover:scale-[1.02]">
+                    Kafeyi Aç!
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobil Dokunmatik Kontroller (Her Boyutta Görünür ve Sabit) -->
+        <div id="mobile-controls-wrapper" class="absolute bottom-6 left-4 right-4 z-30 flex justify-between items-end pointer-events-none">
+            <div class="grid grid-cols-3 gap-2 w-40 h-40 pointer-events-auto">
+                <div></div>
+                <button id="m-up" class="dpad-btn rounded-2xl flex items-center justify-center text-2xl text-amber-300 active:bg-amber-500/40">▲</button>
+                <div></div>
+                <button id="m-left" class="dpad-btn rounded-2xl flex items-center justify-center text-2xl text-amber-300 active:bg-amber-500/40">◀</button>
+                <button id="m-down" class="dpad-btn rounded-2xl flex items-center justify-center text-2xl text-amber-300 active:bg-amber-500/40">▼</button>
+                <button id="m-right" class="dpad-btn rounded-2xl flex items-center justify-center text-2xl text-amber-300 active:bg-amber-500/40">▶</button>
+            </div>
+            <div class="pointer-events-auto">
+                <button id="m-action" class="dpad-btn w-20 h-20 rounded-full flex items-center justify-center font-game font-bold text-xl text-amber-300 bg-amber-500/20 active:bg-amber-500/50 border-2 border-amber-400">
+                    E
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * KAFE EKSPRES - 2D Kafe İşletme, Arsa Genişletme, Market & Araç Teslimat Oyunu
+         */
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const container = document.getElementById('game-container');
+
+        // UI Elementleri
+        const moneyDisplay = document.getElementById('money-display');
+        const callTimerDisplay = document.getElementById('call-timer-display');
+        const orderBadge = document.getElementById('order-badge');
+        const orderText = document.getElementById('order-text');
+        const orderRewardBox = document.getElementById('order-reward-box');
+        const orderReward = document.getElementById('order-reward');
+        const actionPrompt = document.getElementById('action-prompt');
+        const btnInteract = document.getElementById('btn-interact');
+        const startModal = document.getElementById('start-modal');
+        const shopModal = document.getElementById('shop-modal');
+        const toastMsg = document.getElementById('toast-msg');
+
+        // Ses Sistemi (Tone.js)
+        let soundOn = true;
+        let synth = null;
+        let soundVolume = -10;
+
+        function initAudio() {
+            if (!synth) {
+                synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                synth.volume.value = soundVolume;
+            }
+        }
+
+        function playTone(notes, duration = '16n') {
+            if (!soundOn) return;
+            try {
+                if (Tone.context.state !== 'running') Tone.start();
+                initAudio();
+                synth.triggerAttackRelease(notes, duration);
+            } catch (e) {}
+        }
+
+        document.getElementById('btn-sound').addEventListener('click', (e) => {
+            soundOn = !soundOn;
+            e.target.textContent = soundOn ? '🔊' : '🔇';
+        });
+
+        // Ayarlar Menüsü İşlevleri
+        const settingsModal = document.getElementById('settings-modal');
+        document.getElementById('btn-settings').addEventListener('click', () => {
+            settingsModal.classList.remove('hidden');
+        });
+        document.getElementById('btn-close-settings').addEventListener('click', () => {
+            settingsModal.classList.add('hidden');
+        });
+
+        const volumeSlider = document.getElementById('volume-slider');
+        const volLabel = document.getElementById('vol-label');
+        volumeSlider.addEventListener('input', (e) => {
+            const val = parseInt(e.target.value);
+            volLabel.textContent = val + '%';
+            soundVolume = val === 0 ? -100 : Math.round((val / 100) * 30 - 30);
+            if (synth) synth.volume.value = soundVolume;
+        });
+
+        let mobileDpadVisible = true;
+        const toggleDpadBtn = document.getElementById('toggle-dpad');
+        const mobileControlsWrapper = document.getElementById('mobile-controls-wrapper');
+        toggleDpadBtn.addEventListener('click', () => {
+            mobileDpadVisible = !mobileDpadVisible;
+            if (mobileDpadVisible) {
+                mobileControlsWrapper.classList.remove('hidden');
+                toggleDpadBtn.textContent = 'Açık / Otomatik';
+                toggleDpadBtn.className = 'px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold text-xs';
+            } else {
+                mobileControlsWrapper.classList.add('hidden');
+                toggleDpadBtn.textContent = 'Gizli';
+                toggleDpadBtn.className = 'px-3 py-1.5 rounded-xl bg-slate-700 text-slate-300 font-bold text-xs';
+            }
+        });
+
+        // Bildirim Gösterici
+        let toastTimeout = null;
+        function showToast(msg) {
+            toastMsg.textContent = msg;
+            toastMsg.classList.remove('hidden');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toastMsg.classList.add('hidden');
+            }, 3000);
+        }
+
+        // Oyun Durumu
+        let gameStarted = false;
+        let money = 300;
+        let viewW = 800, viewH = 600;
+        const WORLD_W = 2800;
+        const WORLD_H = 2200;
+
+        // Sipariş & Telefon Döngüsü (120 saniye = 2 dakika)
+        const CALL_INTERVAL = 120;
+        let callTimer = 4;
+        let phoneRinging = false;
+        let activeOrder = null;
+        let activeShopTab = 'foods';
+        let tipBonus = 0;
+        let fastCustomerSpawn = false;
+
+        // Başlangıç + Yeni Yemek/İçecek Tarifi (Toplam Katalog Öğeleri)
+        const menuItems = [
+            { id: 'latte', name: 'Latte & Kruvasan', icon: '☕🥐', reward: 120, unlocked: true, price: 0 },
+            { id: 'americano', name: 'Buzlu Americano & Kek', icon: '🧋🍰', reward: 150, unlocked: true, price: 0 },
+            { id: 'f1', name: 'Türk Kahvesi & Lokum', icon: '☕🍬', reward: 135, unlocked: false, price: 60 },
+            { id: 'f2', name: 'Çift Kaşarlı Tost', icon: '🥪🧀', reward: 140, unlocked: false, price: 70 },
+            { id: 'f3', name: 'Özel Meyveli Dondurma', icon: '🍨🍓', reward: 165, unlocked: false, price: 85 },
+            { id: 'f4', name: 'Belçika Çikolatalı Waffle', icon: '🧇🍫', reward: 185, unlocked: false, price: 95 },
+            { id: 'f5', name: 'Gurme Burger & Patates', icon: '🍔🍟', reward: 210, unlocked: false, price: 110 },
+            { id: 'f6', name: 'Çıtır Tavuk Kovası', icon: '🍗🍟', reward: 220, unlocked: false, price: 120 },
+            { id: 'f7', name: 'Sıcak Sosisli Sandviç', icon: '🌭🥤', reward: 175, unlocked: false, price: 90 },
+            { id: 'f8', name: 'Meksika Usulü Taco', icon: '🌮🌶️', reward: 205, unlocked: false, price: 115 },
+            { id: 'f9', name: 'Tavuklu Burrito Dürüm', icon: '🌯🥑', reward: 215, unlocked: false, price: 125 },
+            { id: 'f10', name: 'İtalyan Karışık Pizza', icon: '🍕🥤', reward: 260, unlocked: false, price: 150 },
+            { id: 'f11', name: 'Bolonez Soslu Spagetti', icon: '🍝🍅', reward: 245, unlocked: false, price: 140 },
+            { id: 'f12', name: 'Somonlu Suşi Tabağı', icon: '🍣🥢', reward: 310, unlocked: false, price: 190 },
+            { id: 'f13', name: 'Japon Usulü Ramen', icon: '🍜🥚', reward: 290, unlocked: false, price: 175 },
+            { id: 'f14', name: 'Buharda Mantı Sepeti', icon: '🥟🥢', reward: 230, unlocked: false, price: 130 },
+            { id: 'f15', name: 'Antep Fıstıklı Baklava', icon: '🥮🍯', reward: 275, unlocked: false, price: 165 },
+            { id: 'f16', name: 'Sıcak Peynirli Künefe', icon: '🥞🧀', reward: 285, unlocked: false, price: 170 },
+            { id: 'f17', name: 'Çilekli Cheesecake', icon: '🍰🍓', reward: 200, unlocked: false, price: 105 },
+            { id: 'f18', name: 'Renkli Donut Kutusu', icon: '🍩✨', reward: 170, unlocked: false, price: 88 },
+            { id: 'f19', name: 'Akçaağaç Şuruplu Pankek', icon: '🥞🍁', reward: 195, unlocked: false, price: 100 },
+            { id: 'f20', name: 'Taze Meyve Salatası', icon: '🥗🍉', reward: 155, unlocked: false, price: 75 },
+            { id: 'f21', name: 'Sezar Tavuklu Salata', icon: '🥗🍗', reward: 190, unlocked: false, price: 98 },
+            { id: 'f22', name: 'Mercimek Çorbası & Ekmek', icon: '🥣🥖', reward: 145, unlocked: false, price: 65 },
+            { id: 'f23', name: 'Izgara Antrikot Biftek', icon: '🥩🥔', reward: 360, unlocked: false, price: 240 },
+            { id: 'f24', name: 'Adana Kebap & Ayran', icon: '🍢🥛', reward: 320, unlocked: false, price: 200 },
+            { id: 'f25', name: 'Çıtır Lahmacun Menü', icon: '🫓🍋', reward: 225, unlocked: false, price: 128 },
+            { id: 'f26', name: 'Kuşbaşılı Kaşarlı Pide', icon: '🥖🥩', reward: 255, unlocked: false, price: 148 },
+            { id: 'f27', name: 'Tereyağlı İskender', icon: '🍽️🥩', reward: 340, unlocked: false, price: 220 },
+            { id: 'f28', name: 'Izgara Somon & Limon', icon: '🐟🍋', reward: 330, unlocked: false, price: 210 },
+            { id: 'f29', name: 'Tereyağlı Karides Güveç', icon: '🍤🧄', reward: 350, unlocked: false, price: 230 },
+            { id: 'f30', name: 'Kral Istakoz Tabağı', icon: '🦞🧈', reward: 450, unlocked: false, price: 320 },
+            { id: 'f31', name: 'Fransız Makaron Seti', icon: '🍪🌸', reward: 210, unlocked: false, price: 118 },
+            { id: 'f32', name: 'Sıcak Çikolata & Marshmallow', icon: '☕☁️', reward: 160, unlocked: false, price: 80 },
+            { id: 'f33', name: 'Buzlu Matcha Latte', icon: '🍵🧊', reward: 180, unlocked: false, price: 92 },
+            { id: 'f34', name: 'Tropikal Mango Smoothie', icon: '🥤🥭', reward: 175, unlocked: false, price: 89 },
+            { id: 'f35', name: 'Taze Portakal Suyu', icon: '🍊🥤', reward: 130, unlocked: false, price: 55 },
+            { id: 'f36', name: 'Karamelli Patlamış Mısır', icon: '🍿🍯', reward: 140, unlocked: false, price: 68 },
+            { id: 'f37', name: 'Sıcak Tuzlu Pretzel', icon: '🥨🧂', reward: 150, unlocked: false, price: 72 },
+            { id: 'f38', name: 'Serpme Kahvaltı Tabağı', icon: '🍳🧀', reward: 295, unlocked: false, price: 180 },
+            { id: 'f39', name: 'İtalyan Tiramisu', icon: '🍰☕', reward: 235, unlocked: false, price: 135 },
+            { id: 'f40', name: 'Altın Varaklı Kral Pastası', icon: '🎂👑', reward: 520, unlocked: false, price: 400 },
+            { id: 'f41', name: 'Truffle Mantarlı Risotto', icon: '🍚🍄', reward: 380, unlocked: false, price: 270 },
+            { id: 'f42', name: 'İstiridye & Beyaz Şarap Menü', icon: '🦪🍾', reward: 420, unlocked: false, price: 310 },
+            { id: 'f43', name: 'Özel Soslu Fajita', icon: '🌮🔥', reward: 290, unlocked: false, price: 185 },
+            { id: 'f44', name: 'Ege Salatası & Zeytinyağı', icon: '🥗🫒', reward: 170, unlocked: false, price: 85 },
+            { id: 'f45', name: 'Geleneksel Mantı Tabağı', icon: '🥟🧄', reward: 240, unlocked: false, price: 140 },
+            { id: 'f46', name: 'Peynirli Nachos Tabağı', icon: '🧀🌽', reward: 195, unlocked: false, price: 100 },
+            { id: 'f47', name: 'Çikolatalı Sufle', icon: '🍫🍮', reward: 220, unlocked: false, price: 125 },
+            { id: 'f48', name: 'Meyveli Bubble Tea', icon: '🧋✨', reward: 185, unlocked: false, price: 95 },
+            { id: 'f49', name: 'Fırınlanmış Patates Kumpir', icon: '🥔🧀', reward: 210, unlocked: false, price: 115 },
+            { id: 'f50', name: 'Osmanlı Şerbeti & Lokum', icon: '🏺🌹', reward: 160, unlocked: false, price: 75 }
+        ];
+
+        // 30 Adet Kafe Dekorasyon Eşyası
+        const decorItems = [
+            { id: 'd1', name: 'Tropik Salon Bitkisi', icon: '🪴', price: 75, bonus: 5, unlocked: false },
+            { id: 'd2', name: 'Retro Müzik Kutusu', icon: '📻', price: 95, bonus: 8, unlocked: false },
+            { id: 'd3', name: 'Neon Kahve Tabelası', icon: '💡', price: 110, bonus: 10, unlocked: false },
+            { id: 'd4', name: 'Renkli Akvaryum', icon: '🐠', price: 130, bonus: 12, unlocked: false },
+            { id: 'd5', name: 'Kırmızı Kadife Halı', icon: '🟥', price: 140, bonus: 12, unlocked: false },
+            { id: 'd6', name: 'İtalyan Espresso Makinesi', icon: '☕', price: 160, bonus: 15, unlocked: false },
+            { id: 'd7', name: 'Tatlı Vitrin Dolabı', icon: '🧁', price: 175, bonus: 16, unlocked: false },
+            { id: 'd8', name: 'Duvar Kitaplığı', icon: '📚', price: 150, bonus: 14, unlocked: false },
+            { id: 'd9', name: 'Duvar Saati', icon: '🕰️', price: 85, bonus: 6, unlocked: false },
+            { id: 'd10', name: 'Sanat Tablosu', icon: '🖼️', price: 120, bonus: 11, unlocked: false },
+            { id: 'd11', name: 'VIP Deri Köşe Koltuk', icon: '🛋️', price: 210, bonus: 20, unlocked: false },
+            { id: 'd12', name: 'Sıcak Taş Şömine', icon: '🔥', price: 240, bonus: 24, unlocked: false },
+            { id: 'd13', name: 'Kristal Tavan Avizesi', icon: '💎', price: 260, bonus: 25, unlocked: false },
+            { id: 'd14', name: 'Kuyruklu Kafe Piyanosu', icon: '🎹', price: 300, bonus: 30, unlocked: false },
+            { id: 'd15', name: 'Çikolata Şelalesi', icon: '⛲', price: 280, bonus: 28, unlocked: false },
+            { id: 'd16', name: 'Şanslı Kedi Heykeli', icon: '🐱', price: 135, bonus: 13, unlocked: false },
+            { id: 'd17', name: 'Buzlu İçecek Dolabı', icon: '🧊', price: 165, bonus: 15, unlocked: false },
+            { id: 'd18', name: 'Bonsai Ağacı', icon: '🌳', price: 145, bonus: 14, unlocked: false },
+            { id: 'd19', name: 'Altın Kupa Koleksiyonu', icon: '🏆', price: 320, bonus: 35, unlocked: false },
+            { id: 'd20', name: 'Kraliyet Tacı Vitrini', icon: '👑', price: 400, bonus: 45, unlocked: false },
+            { id: 'd21', name: 'Lüks Duvar Çeşmesi', icon: '⛲', price: 220, bonus: 18, unlocked: false },
+            { id: 'd22', name: 'Panoramik Cam Pencereler', icon: '🪟', price: 190, bonus: 16, unlocked: false },
+            { id: 'd23', name: 'Dev Duvar Saati', icon: '🕰️', price: 150, bonus: 12, unlocked: false },
+            { id: 'd24', name: 'Yıldızlı LED Tavan Aydınlatma', icon: '🌟', price: 290, bonus: 26, unlocked: false },
+            { id: 'd25', name: 'Altın Varaklı Sütun Süslemesi', icon: '🏛️', price: 350, bonus: 32, unlocked: false },
+            { id: 'd26', name: 'Lüks Deri Berjer Takımı', icon: '🪑', price: 230, bonus: 20, unlocked: false },
+            { id: 'd27', name: 'Egzotik Bambu Ormanı Köşesi', icon: '🎋', price: 200, bonus: 17, unlocked: false },
+            { id: 'd28', name: 'Huzurlu Zen Bahçesi', icon: '🧘', price: 270, bonus: 24, unlocked: false },
+            { id: 'd29', name: 'Modern DJ Kabini & Ses Sistemi', icon: '🎧', price: 450, bonus: 40, unlocked: false },
+            { id: 'd30', name: 'Dev Kristal Şelale Duvarı', icon: '🌊', price: 500, bonus: 50, unlocked: false }
+        ];
+
+        // 20 Adet Ekipman & Araç Geliştirmesi (Toplam 20)
+        const upgradeItems = [
+            { id: 'u1', name: 'Hızlı Garson Ayakkabısı', icon: '👟', desc: 'Yürüme hızını artırır', price: 90, unlocked: false, apply: () => { player.speed += 1.2; } },
+            { id: 'u2', name: 'Turbo Araba Motoru', icon: '🏎️', desc: 'Teslimat arabası hızını artırır', price: 140, unlocked: false, apply: () => { car.maxSpeed += 2.2; car.accel += 0.08; } },
+            { id: 'u3', name: 'Spor Yol Lastikleri', icon: '🛞', desc: 'Araba dönüş ve yol tutuşunu güçlendirir', price: 120, unlocked: false, apply: () => { car.turnSpeed += 0.015; car.friction = 0.96; } },
+            { id: 'u4', name: 'Altın Servis Tepsisi', icon: '🪙', desc: 'Tüm siparişlerden +25 ₺ ekstra bahşiş', price: 160, unlocked: false, apply: () => { tipBonus += 25; } },
+            { id: 'u5', name: 'Termal Sıcaklık Çantası', icon: '🎒', desc: 'Teslimat ödüllerine +35 ₺ bonus', price: 190, unlocked: false, apply: () => { tipBonus += 35; } },
+            { id: 'u6', name: 'Akıllı Telefon Santrali', icon: '📱', desc: 'Telefon siparişleri daha sık gelir', price: 150, unlocked: false, apply: () => { callTimer = Math.min(callTimer, 15); } },
+            { id: 'u7', name: 'VIP Müşteri Kartı', icon: '💳', desc: 'Kafeye müşteriler daha sık gelir', price: 180, unlocked: false, apply: () => { fastCustomerSpawn = true; } },
+            { id: 'u8', name: 'Süper Şarjlı Motor V2', icon: '🚀', desc: 'Araba hızını maksimum seviyeye çıkarır', price: 250, unlocked: false, apply: () => { car.maxSpeed += 2.8; } },
+            { id: 'u9', name: 'Usta Şef Şapkası', icon: '👨‍🍳', desc: 'Tüm yemeklerden +40 ₺ kazanç', price: 230, unlocked: false, apply: () => { tipBonus += 40; } },
+            { id: 'u10', name: 'Milyoner Kafe Lisansı', icon: '📜', desc: 'Her satışta +75 ₺ dev gelir bonusu', price: 350, unlocked: false, apply: () => { tipBonus += 75; } },
+            { id: 'u11', name: 'Otomatik Espresso Demleyici', icon: '⚙️', desc: 'Müşteri memnuniyetini ve bahşişi artırır', price: 210, unlocked: false, apply: () => { tipBonus += 20; } },
+            { id: 'u12', name: 'Titanyum Servis Arabası', icon: '🛒', desc: 'Yemek taşıma kapasitesini güçlendirir', price: 240, unlocked: false, apply: () => { tipBonus += 30; } },
+            { id: 'u13', name: 'Lüks Kat Asansörü', icon: '🛗', desc: 'Üst katlar arası geçişleri hızlandırır', price: 300, unlocked: false, apply: () => { player.speed += 0.8; } },
+            { id: 'u14', name: 'VIP Vale Hizmeti', icon: '👔', desc: 'Arabaya binip inmeyi anlık yapar', price: 270, unlocked: false, apply: () => { car.maxSpeed += 1.5; } },
+            { id: 'u15', name: 'Gurme Gastronomi Sertifikası', icon: '🏆', desc: 'Tüm yemek ödüllerine +50 ₺ ekler', price: 400, unlocked: false, apply: () => { tipBonus += 50; } },
+            { id: 'u16', name: 'Akıllı İklimlendirme Sistemi', icon: '❄️', desc: 'Müşteri bahşişlerini sürekli artırır', price: 220, unlocked: false, apply: () => { tipBonus += 15; } },
+            { id: 'u17', name: 'Özel İçecek Barı Lisansı', icon: '🍸', desc: 'İçecek satışlarından ekstra +45 ₺', price: 320, unlocked: false, apply: () => { tipBonus += 45; } },
+            { id: 'u18', name: 'Sınırsız Şef Asistanı', icon: '🧑‍🍳', desc: 'Servis hızını ve kazancını artırır', price: 450, unlocked: false, apply: () => { tipBonus += 60; } },
+            { id: 'u19', name: 'Platinium Kafe Rozeti', icon: '🏅', desc: 'Tüm bahşiş ve gelirleri ikiye katlar', price: 600, unlocked: false, apply: () => { tipBonus += 100; } },
+            { id: 'u20', name: 'Dünyaca Ünlü Şef Unvanı', icon: '🌟', desc: 'Şehir genelinde efsanevi kafe statüsü kazandırır', price: 800, unlocked: false, apply: () => { tipBonus += 150; } }
+        ];
+
+        // 3 Katlı Kafe ve Arsa Yapısı
+        const cafe = {
+            x: 200,
+            y: 200,
+            w: 420,
+            h: 300,
+            floors: 1, // 1: Zemin Kat, 2: 1. Kat (Teras), 3: 2. Kat (VIP)
+            door: { x: 380, y: 488, w: 70, h: 24 },
+            phone: { x: 240, y: 245, r: 22 },
+            counter: { x: 340, y: 230, w: 150, h: 45 }
+        };
+
+        // Şehir Marketi Binası
+        const market = {
+            x: 980,
+            y: 230,
+            w: 240,
+            h: 190,
+            door: { x: 1100, y: 435 }
+        };
+
+        // Katlara Göre Masa & Sandalyeler
+        const tables = [
+            { x: 280, y: 395, floor: 1, occupied: false, customer: null }
+        ];
+
+        // Kafeye Yürüyerek Gelen Müşteriler
+        const dineInCustomers = [];
+        let customerSpawnTimer = 10;
+
+        // Teslimat Evleri
+        const houses = [
+            { id: 1, name: 'Gül Apartmanı (Kuzeydoğu)', x: 1950, y: 320, w: 180, h: 150, color: '#ef4444' },
+            { id: 2, name: 'Deniz Villası (Güneybatı)', x: 360, y: 1580, w: 190, h: 150, color: '#3b82f6' },
+            { id: 3, name: 'Çınar Konağı (Güneydoğu)', x: 1980, y: 1580, w: 190, h: 150, color: '#a855f7' },
+            { id: 4, name: 'Park Sitesi (Merkez Doğu)', x: 1980, y: 960, w: 180, h: 140, color: '#14b8a6' }
+        ];
+
+        // Oyuncu
+        const player = {
+            x: 400,
+            y: 350,
+            r: 16,
+            speed: 4.2,
+            inCar: false,
+            carryingOrder: false,
+            carryingDineInFood: null
+        };
+
+        // Teslimat Arabası
+        const car = {
+            x: 460,
+            y: 580,
+            w: 64,
+            h: 36,
+            angle: 0,
+            speed: 0,
+            maxSpeed: 7.5,
+            accel: 0.25,
+            friction: 0.94,
+            turnSpeed: 0.055
+        };
+
+        // Kamera
+        const camera = { x: 0, y: 0 };
+        const keys = { up: false, down: false, left: false, right: false };
+
+        function resize() {
+            viewW = container.clientWidth;
+            viewH = container.clientHeight;
+            canvas.width = viewW;
+            canvas.height = viewH;
+        }
+        window.addEventListener('resize', resize);
+
+        // Maksimum Masa Kapasitesi
+        function getMaxTables() {
+            return cafe.floors * 3;
+        }
+
+        function getUnlockedCatalogCount() {
+            const fCount = menuItems.filter(m => m.unlocked).length;
+            const dCount = decorItems.filter(d => d.unlocked).length;
+            const uCount = upgradeItems.filter(u => u.unlocked).length;
+            return fCount + dCount + uCount;
+        }
+
+        function refreshShopUI() {
+            moneyDisplay.textContent = money;
+            document.getElementById('cafe-lvl-txt').textContent = cafe.floors;
+            document.getElementById('table-count-txt').textContent = tables.length;
+            document.getElementById('max-table-txt').textContent = getMaxTables();
+            document.getElementById('catalog-count').textContent = getUnlockedCatalogCount();
+
+            document.getElementById('tab-foods').className = activeShopTab === 'foods'
+                ? 'px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold'
+                : 'px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 font-bold';
+            document.getElementById('tab-decor').className = activeShopTab === 'decor'
+                ? 'px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold'
+                : 'px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 font-bold';
+            document.getElementById('tab-upgrades').className = activeShopTab === 'upgrades'
+                ? 'px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold'
+                : 'px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200 font-bold';
+
+            const buyLandBtn = document.getElementById('buy-land');
+            if (cafe.floors >= 3) {
+                buyLandBtn.textContent = '3 Kat (Maksimum)';
+                buyLandBtn.disabled = true;
+                buyLandBtn.classList.add('opacity-50');
+            } else {
+                buyLandBtn.textContent = '100 ₺ Kat Çık';
+                buyLandBtn.disabled = false;
+                buyLandBtn.classList.remove('opacity-50');
+            }
+
+            const buyTableBtn = document.getElementById('buy-table');
+            if (tables.length >= getMaxTables()) {
+                buyTableBtn.textContent = 'Katta Yer Yok (Kat Çık)';
+                buyTableBtn.disabled = true;
+                buyTableBtn.classList.add('opacity-50');
+            } else {
+                buyTableBtn.textContent = '80 ₺ Al';
+                buyTableBtn.disabled = false;
+                buyTableBtn.classList.remove('opacity-50');
+            }
+
+            const foodList = document.getElementById('food-shop-list');
+            foodList.innerHTML = '';
+
+            if (activeShopTab === 'foods') {
+                menuItems.forEach(item => {
+                    if (item.price === 0) return;
+                    const row = document.createElement('div');
+                    row.className = 'bg-slate-900/90 p-2.5 rounded-xl border border-slate-700 flex justify-between items-center gap-2';
+                    row.innerHTML = `
+                        <div>
+                            <div class="font-bold text-slate-100">${item.icon} ${item.name}</div>
+                            <div class="text-xs text-emerald-400">Sipariş Kazancı: +${item.reward} ₺</div>
+                        </div>
+                        <button class="px-3 py-1.5 rounded-xl font-bold text-xs ${item.unlocked ? 'bg-slate-700 text-slate-400 cursor-default' : 'bg-amber-500 hover:bg-amber-400 text-slate-950'}">
+                            ${item.unlocked ? '✓ Menüde' : item.price + ' ₺ Al'}
+                        </button>
+                    `;
+                    if (!item.unlocked) {
+                        row.querySelector('button').addEventListener('click', () => buyFoodRecipe(item));
+                    }
+                    foodList.appendChild(row);
+                });
+            } else if (activeShopTab === 'decor') {
+                decorItems.forEach(item => {
+                    const row = document.createElement('div');
+                    row.className = 'bg-slate-900/90 p-2.5 rounded-xl border border-slate-700 flex justify-between items-center gap-2';
+                    row.innerHTML = `
+                        <div>
+                            <div class="font-bold text-slate-100">${item.icon} ${item.name}</div>
+                            <div class="text-xs text-sky-400">Lüks Dekor • Bahşiş +${item.bonus} ₺</div>
+                        </div>
+                        <button class="px-3 py-1.5 rounded-xl font-bold text-xs ${item.unlocked ? 'bg-slate-700 text-slate-400 cursor-default' : 'bg-sky-500 hover:bg-sky-400 text-slate-950'}">
+                            ${item.unlocked ? '✓ Yerleştirildi' : item.price + ' ₺ Al'}
+                        </button>
+                    `;
+                    if (!item.unlocked) {
+                        row.querySelector('button').addEventListener('click', () => buyDecorItem(item));
+                    }
+                    foodList.appendChild(row);
+                });
+            } else {
+                upgradeItems.forEach(item => {
+                    const row = document.createElement('div');
+                    row.className = 'bg-slate-900/90 p-2.5 rounded-xl border border-slate-700 flex justify-between items-center gap-2';
+                    row.innerHTML = `
+                        <div>
+                            <div class="font-bold text-slate-100">${item.icon} ${item.name}</div>
+                            <div class="text-xs text-purple-300">${item.desc}</div>
+                        </div>
+                        <button class="px-3 py-1.5 rounded-xl font-bold text-xs ${item.unlocked ? 'bg-slate-700 text-slate-400 cursor-default' : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'}">
+                            ${item.unlocked ? '✓ Aktif' : item.price + ' ₺ Al'}
+                        </button>
+                    `;
+                    if (!item.unlocked) {
+                        row.querySelector('button').addEventListener('click', () => buyUpgradeItem(item));
+                    }
+                    foodList.appendChild(row);
+                });
+            }
+        }
+
+        document.getElementById('tab-foods').addEventListener('click', () => { activeShopTab = 'foods'; refreshShopUI(); });
+        document.getElementById('tab-decor').addEventListener('click', () => { activeShopTab = 'decor'; refreshShopUI(); });
+        document.getElementById('tab-upgrades').addEventListener('click', () => { activeShopTab = 'upgrades'; refreshShopUI(); });
+
+        function buyLandExpansion() {
+            if (cafe.floors >= 3) return;
+            if (money < 100) {
+                showToast('❌ Yetersiz Bakiye! Kat çıkmak için 100 ₺ gerekli.');
+                playTone('A2', '16n');
+                return;
+            }
+            money -= 100;
+            cafe.floors += 1;
+            cafe.h += 120;
+            playTone(['C5', 'E5', 'G5', 'B5'], '8n');
+            showToast(`🏢 Harika! Lokanta şimdi ${cafe.floors} Katlı oldu!`);
+            refreshShopUI();
+        }
+
+        function buyTableSet() {
+            if (tables.length >= getMaxTables()) {
+                showToast('❌ Bu katta yer kalmadı! Önce 100 ₺ ile üst kata çık.');
+                return;
+            }
+            if (money < 80) {
+                showToast('❌ Yetersiz Bakiye! Masa takımı için 80 ₺ gerekli.');
+                playTone('A2', '16n');
+                return;
+            }
+            money -= 80;
+            const floorNum = Math.floor(tables.length / 3) + 1;
+            const idxOnFloor = tables.length % 3;
+            tables.push({
+                x: cafe.x + 80 + idxOnFloor * 125,
+                y: cafe.y + 110 + (floorNum - 1) * 120,
+                floor: floorNum,
+                occupied: false,
+                customer: null
+            });
+            playTone(['E5', 'G5'], '8n');
+            showToast(`🪑 ${floorNum}. kata yeni masa takımı eklendi!`);
+            refreshShopUI();
+        }
+
+        function buyFoodRecipe(item) {
+            if (item.unlocked) return;
+            if (money < item.price) {
+                showToast(`❌ Yetersiz Bakiye! ${item.name} için ${item.price} ₺ gerekli.`);
+                playTone('A2', '16n');
+                return;
+            }
+            money -= item.price;
+            item.unlocked = true;
+            playTone(['C5', 'G5'], '8n');
+            showToast(`🍽️ ${item.name} menüye eklendi!`);
+            refreshShopUI();
+        }
+
+        function buyDecorItem(item) {
+            if (item.unlocked) return;
+            if (money < item.price) {
+                showToast(`❌ Yetersiz Bakiye! ${item.name} için ${item.price} ₺ gerekli.`);
+                playTone('A2', '16n');
+                return;
+            }
+            money -= item.price;
+            item.unlocked = true;
+            tipBonus += item.bonus;
+            playTone(['E5', 'G5', 'C6'], '8n');
+            showToast(`${item.icon} ${item.name} kafeye eklendi! (+${item.bonus} ₺ bahşiş)`);
+            refreshShopUI();
+        }
+
+        function buyUpgradeItem(item) {
+            if (item.unlocked) return;
+            if (money < item.price) {
+                showToast(`❌ Yetersiz Bakiye! ${item.name} için ${item.price} ₺ gerekli.`);
+                playTone('A2', '16n');
+                return;
+            }
+            money -= item.price;
+            item.unlocked = true;
+            item.apply();
+            playTone(['C5', 'G5', 'B5', 'E6'], '8n');
+            showToast(`⚡ ${item.name} aktifleştirildi!`);
+            refreshShopUI();
+        }
+
+        document.getElementById('btn-open-shop').addEventListener('click', () => {
+            refreshShopUI();
+            shopModal.classList.remove('hidden');
+        });
+        document.getElementById('btn-close-shop').addEventListener('click', () => {
+            shopModal.classList.add('hidden');
+        });
+        document.getElementById('buy-land').addEventListener('click', buyLandExpansion);
+        document.getElementById('buy-table').addEventListener('click', buyTableSet);
+
+        // Kafeye Gelen Müşteriler (Süresiz, rahatça beklerler)
+        function spawnDineInCustomer() {
+            const freeTable = tables.find(t => !t.occupied);
+            if (!freeTable) return;
+
+            const unlockedDishes = menuItems.filter(m => m.unlocked);
+            const dish = unlockedDishes[Math.floor(Math.random() * unlockedDishes.length)];
+            const colors = ['#ec4899', '#8b5cf6', '#06b6d4', '#10b981', '#f97316'];
+
+            const cust = {
+                id: Date.now() + Math.random(),
+                x: cafe.door.x + 35,
+                y: cafe.door.y + 45,
+                targetTable: freeTable,
+                state: 'WALKING_TO_TABLE',
+                item: dish.name,
+                icon: dish.icon,
+                reward: Math.round(dish.reward * 0.75) + tipBonus,
+                eatTimer: 0,
+                color: colors[Math.floor(Math.random() * colors.length)]
+            };
+
+            freeTable.occupied = true;
+            freeTable.customer = cust;
+            dineInCustomers.push(cust);
+            showToast('🚶 Kafeye yeni müşteri geldi, masasında sipariş bekliyor.');
+        }
+
+        function triggerIncomingCall() {
+            if (activeOrder || phoneRinging) return;
+            phoneRinging = true;
+            playTone(['E5', 'G5'], '8n');
+            showToast('📞 Telefon çalıyor! Kafedeki telefona git!');
+            updateOrderHUD();
+        }
+
+        function acceptCallOrder() {
+            phoneRinging = false;
+            const house = houses[Math.floor(Math.random() * houses.length)];
+            const unlockedDishes = menuItems.filter(m => m.unlocked);
+            const dish = unlockedDishes[Math.floor(Math.random() * unlockedDishes.length)];
+            activeOrder = {
+                house: house,
+                item: dish.name,
+                icon: dish.icon,
+                reward: dish.reward,
+                status: 'PREPARING'
+            };
+            playTone(['C5', 'E5', 'G5'], '16n');
+            showToast(`Paket Sipariş Alındı: ${dish.name}`);
+            updateOrderHUD();
+        }
+
+        function updateOrderHUD() {
+            if (phoneRinging) {
+                orderBadge.textContent = 'Çalıyor!';
+                orderBadge.className = 'text-xs px-2 py-0.5 rounded-full bg-rose-500 text-white font-bold animate-pulse';
+                orderText.textContent = '📞 Paket sipariş telefonu çalıyor! Kafedeki telefona git.';
+                orderRewardBox.classList.add('hidden');
+            } else if (activeOrder) {
+                if (activeOrder.status === 'PREPARING') {
+                    orderBadge.textContent = 'Hazırlanıyor';
+                    orderBadge.className = 'text-xs px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 font-bold';
+                    orderText.innerHTML = `Tezgâhta <b>${activeOrder.icon} ${activeOrder.item}</b> siparişini hazırla!`;
+                } else {
+                    orderBadge.textContent = 'Yolda';
+                    orderBadge.className = 'text-xs px-2 py-0.5 rounded-full bg-emerald-500 text-slate-950 font-bold';
+                    orderText.innerHTML = `Arabaya bin ve <b>${activeOrder.house.name}</b> adresine teslim et!`;
+                }
+                orderReward.textContent = `+${activeOrder.reward + tipBonus} ₺`;
+                orderRewardBox.classList.remove('hidden');
+            } else {
+                orderBadge.textContent = 'Bekleniyor';
+                orderBadge.className = 'text-xs px-2 py-0.5 rounded-full bg-slate-700 text-slate-300';
+                orderText.textContent = 'Yeni paket sipariş bekleniyor...';
+                orderRewardBox.classList.add('hidden');
+            }
+        }
+
+        let currentInteraction = null;
+
+        function checkInteractions() {
+            currentInteraction = null;
+
+            if (player.inCar) {
+                if (activeOrder && activeOrder.status === 'READY') {
+                    const hx = activeOrder.house.x + activeOrder.house.w / 2;
+                    const hy = activeOrder.house.y + activeOrder.house.h + 45;
+                    if (Math.hypot(car.x - hx, car.y - hy) < 110) {
+                        currentInteraction = { type: 'DELIVER', label: 'E - Siparişi Teslim Et 📦' };
+                        return;
+                    }
+                }
+                if (Math.hypot(car.x - market.door.x, car.y - (market.door.y + 45)) < 110) {
+                    currentInteraction = { type: 'OPEN_MARKET', label: 'E - Markete Gir 🛒' };
+                    return;
+                }
+                if (Math.abs(car.speed) < 1.2) {
+                    currentInteraction = { type: 'EXIT_CAR', label: 'E - Arabadan İn 🚶' };
+                }
+                return;
+            }
+
+            if (phoneRinging && Math.hypot(player.x - cafe.phone.x, player.y - cafe.phone.y) < 55) {
+                currentInteraction = { type: 'ANSWER_PHONE', label: 'E - Telefonu Aç 📞' };
+                return;
+            }
+
+            if (player.carryingDineInFood) {
+                const targetCust = dineInCustomers.find(c => c.id === player.carryingDineInFood.customerId);
+                if (targetCust && targetCust.state === 'WAITING_FOOD' && Math.hypot(player.x - targetCust.x, player.y - targetCust.y) < 55) {
+                    currentInteraction = { type: 'SERVE_DINEIN', customer: targetCust, label: 'E - Masaya Servis Et 🍽️' };
+                    return;
+                }
+            }
+
+            const cx = cafe.counter.x + cafe.counter.w / 2;
+            const cy = cafe.counter.y + cafe.counter.h + 15;
+            if (Math.hypot(player.x - cx, player.y - cy) < 65) {
+                const waitingCust = dineInCustomers.find(c => c.state === 'WAITING_FOOD');
+                if (waitingCust && !player.carryingDineInFood) {
+                    currentInteraction = { type: 'PREPARE_DINEIN', customer: waitingCust, label: `E - Masa İçin Hazırla (${waitingCust.icon})` };
+                    return;
+                }
+                if (activeOrder && activeOrder.status === 'PREPARING') {
+                    currentInteraction = { type: 'PREPARE_ORDER', label: 'E - Paket Siparişi Hazırla ☕' };
+                    return;
+                }
+            }
+
+            const landSignX = cafe.x + cafe.w + 35;
+            const landSignY = cafe.y + cafe.h / 2;
+            if (cafe.floors < 3 && Math.hypot(player.x - landSignX, player.y - landSignY) < 65) {
+                currentInteraction = { type: 'BUY_LAND', label: 'E - 100 ₺ Kat Çık (3 Katlı Yap) 🏢' };
+                return;
+            }
+
+            if (Math.hypot(player.x - market.door.x, player.y - market.door.y) < 65) {
+                currentInteraction = { type: 'OPEN_MARKET', label: 'E - Markete Gir 🛒' };
+                return;
+            }
+
+            if (Math.hypot(player.x - car.x, player.y - car.y) < 65) {
+                currentInteraction = { type: 'ENTER_CAR', label: 'E - Arabaya Bin 🚗' };
+                return;
+            }
+        }
+
+        function executeInteraction() {
+            if (!currentInteraction) return;
+
+            switch (currentInteraction.type) {
+                case 'ANSWER_PHONE':
+                    acceptCallOrder();
+                    break;
+                case 'PREPARE_DINEIN': {
+                    const c = currentInteraction.customer;
+                    player.carryingDineInFood = { customerId: c.id, item: c.item, icon: c.icon };
+                    playTone(['D5', 'F#5'], '16n');
+                    showToast(`${c.icon} ${c.item} hazır! Masaya götür.`);
+                    break;
+                }
+                case 'SERVE_DINEIN': {
+                    const c = currentInteraction.customer;
+                    c.state = 'EATING';
+                    c.eatTimer = 6;
+                    player.carryingDineInFood = null;
+                    money += c.reward;
+                    moneyDisplay.textContent = money;
+                    playTone(['C5', 'E5', 'G5'], '8n');
+                    showToast(`😋 Servis yapıldı! +${c.reward} ₺ kazandın!`);
+                    break;
+                }
+                case 'PREPARE_ORDER':
+                    activeOrder.status = 'READY';
+                    player.carryingOrder = true;
+                    playTone(['F5', 'A5'], '16n');
+                    showToast('Paket hazır! Arabaya binip teslim et.');
+                    updateOrderHUD();
+                    break;
+                case 'BUY_LAND':
+                    buyLandExpansion();
+                    break;
+                case 'OPEN_MARKET':
+                    refreshShopUI();
+                    shopModal.classList.remove('hidden');
+                    break;
+                case 'ENTER_CAR':
+                    player.inCar = true;
+                    playTone('C4', '16n');
+                    break;
+                case 'EXIT_CAR':
+                    player.inCar = false;
+                    player.x = car.x - Math.sin(car.angle) * 42;
+                    player.y = car.y + Math.cos(car.angle) * 42;
+                    playTone('A3', '16n');
+                    break;
+                case 'DELIVER': {
+                    const totalReward = activeOrder.reward + tipBonus;
+                    money += totalReward;
+                    moneyDisplay.textContent = money;
+                    playTone(['C5', 'E5', 'G5', 'C6'], '4n');
+                    showToast(`🎉 Teslimat başarılı! +${totalReward} ₺`);
+                    activeOrder = null;
+                    player.carryingOrder = false;
+                    callTimer = CALL_INTERVAL;
+                    updateOrderHUD();
+                    break;
+                }
+            }
+        }
+
+        btnInteract.addEventListener('click', executeInteraction);
+        document.getElementById('m-action').addEventListener('click', executeInteraction);
+        document.getElementById('btn-force-call').addEventListener('click', () => {
+            if (!activeOrder && !phoneRinging) {
+                callTimer = 0;
+                triggerIncomingCall();
+            } else {
+                showToast('Zaten aktif bir paket siparişin var!');
+            }
+        });
+
+        let lastTime = 0;
+        function update(timestamp) {
+            const dt = Math.min((timestamp - lastTime) / 1000, 0.1);
+            lastTime = timestamp;
+
+            if (!gameStarted) return;
+
+            if (!activeOrder && !phoneRinging) {
+                callTimer -= dt;
+                if (callTimer <= 0) {
+                    callTimer = 0;
+                    triggerIncomingCall();
+                }
+            }
+
+            const mins = Math.floor(callTimer / 60).toString().padStart(2, '0');
+            const secs = Math.floor(callTimer % 60).toString().padStart(2, '0');
+            callTimerDisplay.textContent = phoneRinging ? 'ÇALIYOR!' : `${mins}:${secs}`;
+
+            customerSpawnTimer -= dt;
+            if (customerSpawnTimer <= 0) {
+                spawnDineInCustomer();
+                customerSpawnTimer = fastCustomerSpawn ? 10 : 16;
+            }
+
+            for (let i = dineInCustomers.length - 1; i >= 0; i--) {
+                const c = dineInCustomers[i];
+                if (c.state === 'WALKING_TO_TABLE') {
+                    const tx = c.targetTable.x;
+                    const ty = c.targetTable.y - 22;
+                    const dist = Math.hypot(tx - c.x, ty - c.y);
+                    if (dist < 5) {
+                        c.x = tx;
+                        c.y = ty;
+                        c.state = 'WAITING_FOOD';
+                    } else {
+                        c.x += ((tx - c.x) / dist) * 2.2;
+                        c.y += ((ty - c.y) / dist) * 2.2;
+                    }
+                } else if (c.state === 'EATING') {
+                    c.eatTimer -= dt;
+                    if (c.eatTimer <= 0) {
+                        c.state = 'LEAVING';
+                        c.targetTable.occupied = false;
+                        c.targetTable.customer = null;
+                    }
+                } else if (c.state === 'LEAVING') {
+                    const exitX = cafe.door.x + 35;
+                    const exitY = cafe.door.y + 45;
+                    const dist = Math.hypot(exitX - c.x, exitY - c.y);
+                    if (dist < 8) {
+                        dineInCustomers.splice(i, 1);
+                    } else {
+                        c.x += ((exitX - c.x) / dist) * 2.4;
+                        c.y += ((exitY - c.y) / dist) * 2.4;
+                    }
+                }
+            }
+
+            if (player.inCar) {
+                if (keys.up) car.speed += car.accel;
+                if (keys.down) car.speed -= car.accel * 0.7;
+                car.speed *= car.friction;
+                if (Math.abs(car.speed) < 0.05) car.speed = 0;
+                car.speed = Math.max(-car.maxSpeed * 0.5, Math.min(car.maxSpeed, car.speed));
+
+                if (Math.abs(car.speed) > 0.2) {
+                    const dir = car.speed > 0 ? 1 : -1;
+                    if (keys.left) car.angle -= car.turnSpeed * dir;
+                    if (keys.right) car.angle += car.turnSpeed * dir;
+                }
+
+                const nextX = car.x + Math.cos(car.angle) * car.speed;
+                const nextY = car.y + Math.sin(car.angle) * car.speed;
+
+                const hitsCafe = nextX > cafe.x - 30 && nextX < cafe.x + cafe.w + 30 &&
+                                 nextY > cafe.y - 30 && nextY < cafe.y + cafe.h + 30;
+                const hitsMarket = nextX > market.x - 25 && nextX < market.x + market.w + 25 &&
+                                   nextY > market.y - 25 && nextY < market.y + market.h + 25;
+
+                if (!hitsCafe && !hitsMarket) {
+                    car.x = Math.max(40, Math.min(WORLD_W - 40, nextX));
+                    car.y = Math.max(40, Math.min(WORLD_H - 40, nextY));
+                } else {
+                    car.speed *= -0.4;
+                }
+
+                player.x = car.x;
+                player.y = car.y;
+            } else {
+                let dx = 0, dy = 0;
+                if (keys.up) dy -= 1;
+                if (keys.down) dy += 1;
+                if (keys.left) dx -= 1;
+                if (keys.right) dx += 1;
+
+                if (dx !== 0 || dy !== 0) {
+                    const len = Math.hypot(dx, dy);
+                    dx = (dx / len) * player.speed;
+                    dy = (dy / len) * player.speed;
+
+                    const nx = Math.max(20, Math.min(WORLD_W - 20, player.x + dx));
+                    const ny = Math.max(20, Math.min(WORLD_H - 20, player.y + dy));
+
+                    const inDoorX = nx > cafe.door.x && nx < cafe.door.x + cafe.door.w;
+                    const nearBottomWall = Math.abs(ny - (cafe.y + cafe.h)) < 18;
+                    const nearTopWall = Math.abs(ny - cafe.y) < 18 && nx > cafe.x - 10 && nx < cafe.x + cafe.w + 10;
+                    const nearLeftWall = Math.abs(nx - cafe.x) < 18 && ny > cafe.y - 10 && ny < cafe.y + cafe.h + 10;
+                    const nearRightWall = Math.abs(nx - (cafe.x + cafe.w)) < 18 && ny > cafe.y - 10 && ny < cafe.y + cafe.h + 10;
+
+                    const blockedByCafeWall = (nearBottomWall && !inDoorX && nx > cafe.x - 10 && nx < cafe.x + cafe.w + 10) ||
+                                              nearTopWall || nearLeftWall || nearRightWall;
+
+                    const blockedByMarket = nx > market.x - 12 && nx < market.x + market.w + 12 &&
+                                            ny > market.y - 12 && ny < market.y + market.h + 12;
+
+                    if (!blockedByCafeWall && !blockedByMarket) {
+                        player.x = nx;
+                        player.y = ny;
+                    }
+                }
+            }
+
+            camera.x = Math.max(0, Math.min(WORLD_W - viewW, player.x - viewW / 2));
+            camera.y = Math.max(0, Math.min(WORLD_H - viewH, player.y - viewH / 2));
+
+            checkInteractions();
+            if (currentInteraction) {
+                actionPrompt.classList.remove('hidden');
+                btnInteract.textContent = currentInteraction.label;
+            } else {
+                actionPrompt.classList.add('hidden');
+            }
+        }
+
+        function drawWorld() {
+            ctx.clearRect(0, 0, viewW, viewH);
+            ctx.save();
+            ctx.translate(-camera.x, -camera.y);
+
+            // Çim Zemin
+            ctx.fillStyle = '#1e3a2f';
+            ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+            // Asfalt Yollar
+            ctx.fillStyle = '#334155';
+            ctx.fillRect(200, 540, 2400, 130);
+            ctx.fillRect(200, 1120, 2400, 130);
+            ctx.fillRect(200, 1700, 2400, 130);
+            ctx.fillRect(780, 220, 130, 1900);
+            ctx.fillRect(1640, 220, 130, 1900);
+
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([24, 24]);
+            ctx.beginPath();
+            ctx.moveTo(220, 605); ctx.lineTo(2580, 605);
+            ctx.moveTo(220, 1185); ctx.lineTo(2580, 1185);
+            ctx.moveTo(220, 1765); ctx.lineTo(2580, 1765);
+            ctx.moveTo(845, 240); ctx.lineTo(845, 2100);
+            ctx.moveTo(1705, 240); ctx.lineTo(1705, 2100);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // 3 Katlı Kafe Binası Gövdesi
+            ctx.fillStyle = '#78350f';
+            ctx.fillRect(cafe.x, cafe.y, cafe.w, cafe.h);
+
+            // Kat Bölümleri (Çizgiler)
+            ctx.strokeStyle = '#d97706';
+            ctx.lineWidth = 4;
+            if (cafe.floors >= 2) {
+                ctx.beginPath(); ctx.moveTo(cafe.x, cafe.y + 120); ctx.lineTo(cafe.x + cafe.w, cafe.y + 120); ctx.stroke();
+            }
+            if (cafe.floors >= 3) {
+                ctx.beginPath(); ctx.moveTo(cafe.x, cafe.y + 240); ctx.lineTo(cafe.x + cafe.w, cafe.y + 240); ctx.stroke();
+            }
+
+            // Zemin Zemin Karoları
+            ctx.fillStyle = '#fef3c7';
+            for (let tx = cafe.x + 12; tx < cafe.x + cafe.w - 12; tx += 36) {
+                for (let ty = cafe.y + 12; ty < cafe.y + cafe.h - 12; ty += 36) {
+                    ctx.fillStyle = ((Math.floor(tx / 36) + Math.floor(ty / 36)) % 2 === 0) ? '#fde68a' : '#fef3c7';
+                    ctx.fillRect(tx, ty, Math.min(36, cafe.x + cafe.w - 12 - tx), Math.min(36, cafe.y + cafe.h - 12 - ty));
+                }
+            }
+
+            ctx.strokeStyle = '#451a03';
+            ctx.lineWidth = 12;
+            ctx.strokeRect(cafe.x, cafe.y, cafe.w, cafe.h);
+            ctx.fillStyle = '#fde68a';
+            ctx.fillRect(cafe.door.x, cafe.y + cafe.h - 8, cafe.door.w, 16);
+
+            // Kat Etiketleri
+            ctx.fillStyle = '#fbbf24';
+            ctx.font = 'bold 12px Fredoka';
+            ctx.fillText('ZEMİN KAT', cafe.x + 15, cafe.y + 105);
+            if (cafe.floors >= 2) ctx.fillText('1. KAT (TERAS)', cafe.x + 15, cafe.y + 225);
+            if (cafe.floors >= 3) ctx.fillText('2. KAT (VIP)', cafe.x + 15, cafe.y + 345);
+
+            // Masa & Sandalyeler
+            tables.forEach(t => {
+                ctx.fillStyle = '#92400e';
+                ctx.fillRect(t.x - 26, t.y - 8, 10, 16);
+                ctx.fillRect(t.x + 16, t.y - 8, 10, 16);
+                ctx.fillStyle = '#d97706';
+                ctx.strokeStyle = '#fef3c7';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(t.x, t.y, 18, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                if (t.customer && t.customer.state === 'EATING') {
+                    ctx.font = '16px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(t.customer.icon, t.x, t.y + 5);
+                }
+            });
+
+            // Müşteriler
+            dineInCustomers.forEach(c => {
+                ctx.fillStyle = c.color;
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.arc(c.x, c.y, 14, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                if (c.state === 'WAITING_FOOD') {
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.roundRect(c.x - 24, c.y - 48, 48, 28, 8);
+                    ctx.fill();
+                    ctx.font = '15px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(c.icon, c.x, c.y - 30);
+                }
+            });
+
+            // Kat Çıkma / Arsa Alanı
+            if (cafe.floors < 3) {
+                const lx = cafe.x + cafe.w + 8;
+                const ly = cafe.y + 60;
+                ctx.strokeStyle = '#34d399';
+                ctx.lineWidth = 3;
+                ctx.setLineDash([8, 8]);
+                ctx.strokeRect(lx, ly, 95, cafe.h - 100);
+                ctx.setLineDash([]);
+                ctx.fillStyle = 'rgba(16, 185, 129, 0.15)';
+                ctx.fillRect(lx, ly, 95, cafe.h - 100);
+
+                ctx.fillStyle = '#6ee7b7';
+                ctx.font = 'bold 12px Inter';
+                ctx.textAlign = 'center';
+                ctx.fillText('YENİ KAT ÇIK', lx + 47, ly + 85);
+                ctx.fillText('100 ₺', lx + 47, ly + 104);
+            }
+
+            // Tezgâh ve Telefon
+            ctx.fillStyle = '#92400e';
+            ctx.beginPath();
+            ctx.roundRect(cafe.counter.x, cafe.counter.y, cafe.counter.w, cafe.counter.h, 8);
+            ctx.fill();
+            ctx.fillStyle = '#f59e0b';
+            ctx.font = 'bold 13px Inter';
+            ctx.textAlign = 'center';
+            ctx.fillText('☕ TEZGÂH', cafe.counter.x + cafe.counter.w / 2, cafe.counter.y + 27);
+
+            const pulse = phoneRinging ? Math.sin(Date.now() * 0.02) * 5 : 0;
+            ctx.fillStyle = phoneRinging ? '#ef4444' : '#334155';
+            ctx.beginPath();
+            ctx.arc(cafe.phone.x, cafe.phone.y, cafe.phone.r + pulse, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.font = '20px sans-serif';
+            ctx.fillText('📞', cafe.phone.x, cafe.phone.y + 7);
+
+            ctx.fillStyle = '#f59e0b';
+            ctx.font = 'bold 18px Fredoka';
+            ctx.fillText(`★ 3 KATLI LOKANTA (${cafe.floors} Kat) ★`, cafe.x + cafe.w / 2, cafe.y - 14);
+
+            // Şehir Marketi
+            ctx.fillStyle = '#0369a1';
+            ctx.beginPath();
+            ctx.roundRect(market.x, market.y, market.w, market.h, 16);
+            ctx.fill();
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            ctx.fillStyle = '#e0f2fe';
+            ctx.font = 'bold 18px Fredoka';
+            ctx.textAlign = 'center';
+            ctx.fillText('🛒 ŞEHİR MARKETİ', market.x + market.w / 2, market.y + 85);
+            ctx.font = '12px Inter';
+            ctx.fillStyle = '#bae6fd';
+            ctx.fillText('100 Öğe & 3 Katlı Sistem', market.x + market.w / 2, market.y + 110);
+
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(market.door.x - 30, market.door.y - 12, 60, 32);
+
+            // Evler
+            houses.forEach(h => {
+                ctx.fillStyle = h.color;
+                ctx.beginPath();
+                ctx.roundRect(h.x, h.y, h.w, h.h, 14);
+                ctx.fill();
+
+                ctx.fillStyle = 'rgba(0,0,0,0.25)';
+                ctx.fillRect(h.x + 15, h.y + 15, h.w - 30, h.h - 30);
+
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 14px Inter';
+                ctx.textAlign = 'center';
+                ctx.fillText(h.name, h.x + h.w / 2, h.y - 10);
+
+                if (activeOrder && activeOrder.house.id === h.id) {
+                    const ring = 32 + Math.sin(Date.now() * 0.008) * 8;
+                    ctx.strokeStyle = '#34d399';
+                    ctx.lineWidth = 4;
+                    ctx.beginPath();
+                    ctx.arc(h.x + h.w / 2, h.y + h.h + 45, ring, 0, Math.PI * 2);
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#34d399';
+                    ctx.font = 'bold 13px Inter';
+                    ctx.fillText('TESLİMAT NOKTASI', h.x + h.w / 2, h.y + h.h + 92);
+                }
+            });
+
+            // Araba
+            ctx.save();
+            ctx.translate(car.x, car.y);
+            ctx.rotate(car.angle);
+
+            ctx.fillStyle = 'rgba(0,0,0,0.35)';
+            ctx.beginPath();
+            ctx.roundRect(-car.w / 2 + 4, -car.h / 2 + 4, car.w, car.h, 8);
+            ctx.fill();
+
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath();
+            ctx.roundRect(-car.w / 2, -car.h / 2, car.w, car.h, 8);
+            ctx.fill();
+
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(8, -car.h / 2 + 4, 14, car.h - 8);
+            ctx.restore();
+
+            // Oyuncu
+            if (!player.inCar) {
+                ctx.fillStyle = '#38bdf8';
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                if (player.carryingOrder) {
+                    ctx.font = '18px sans-serif';
+                    ctx.fillText('🛍️', player.x, player.y - 22);
+                } else if (player.carryingDineInFood) {
+                    ctx.font = '18px sans-serif';
+                    ctx.fillText(player.carryingDineInFood.icon, player.x, player.y - 22);
+                }
+            }
+
+            ctx.restore();
+
+            // Navigasyon Oku
+            if (activeOrder && activeOrder.status === 'READY') {
+                const targetX = activeOrder.house.x + activeOrder.house.w / 2 - camera.x;
+                const targetY = activeOrder.house.y + activeOrder.house.h / 2 - camera.y;
+
+                if (targetX < 0 || targetX > viewW || targetY < 0 || targetY > viewH) {
+                    const angle = Math.atan2(targetY - viewH / 2, targetX - viewW / 2);
+                    const arrowX = viewW / 2 + Math.cos(angle) * (Math.min(viewW, viewH) * 0.36);
+                    const arrowY = viewH / 2 + Math.sin(angle) * (Math.min(viewW, viewH) * 0.36);
+
+                    ctx.save();
+                    ctx.translate(arrowX, arrowY);
+                    ctx.rotate(angle);
+                    ctx.fillStyle = '#10b981';
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(18, 0);
+                    ctx.lineTo(-12, -12);
+                    ctx.lineTo(-6, 0);
+                    ctx.lineTo(-12, 12);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            }
+        }
+
+        function loop(timestamp) {
+            update(timestamp);
+            drawWorld();
+            requestAnimationFrame(loop);
+        }
+
+        window.addEventListener('keydown', e => {
+            if (e.code === 'KeyW' || e.code === 'ArrowUp') keys.up = true;
+            if (e.code === 'KeyS' || e.code === 'ArrowDown') keys.down = true;
+            if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = true;
+            if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = true;
+            if (e.code === 'KeyE') executeInteraction();
+        });
+
+        window.addEventListener('keyup', e => {
+            if (e.code === 'KeyW' || e.code === 'ArrowUp') keys.up = false;
+            if (e.code === 'KeyS' || e.code === 'ArrowDown') keys.down = false;
+            if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = false;
+            if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = false;
+        });
+
+        const bindTouch = (id, key) => {
+            const el = document.getElementById(id);
+            el.addEventListener('touchstart', e => { e.preventDefault(); keys[key] = true; });
+            el.addEventListener('touchend', e => { e.preventDefault(); keys[key] = false; });
+        };
+        bindTouch('m-up', 'up');
+        bindTouch('m-down', 'down');
+        bindTouch('m-left', 'left');
+        bindTouch('m-right', 'right');
+
+        document.getElementById('btn-start').addEventListener('click', () => {
+            initAudio();
+            startModal.classList.add('hidden');
+            gameStarted = true;
+            lastTime = performance.now();
+        });
+
+        window.onload = function () {
+            resize();
+            requestAnimationFrame(loop);
+        };
+    </script>
+</body>
+</html>
