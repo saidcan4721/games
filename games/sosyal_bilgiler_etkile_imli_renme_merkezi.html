@@ -1,0 +1,1939 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sosyal Bilgiler Keşif Dünyası</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Fredoka (Çocuk dostu başlıklar için) -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome İkonlar -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Tone.js (Ses efektleri için) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f9ff;
+            user-select: none;
+        }
+        h1, h2, h3, .font-fun {
+            font-family: 'Fredoka', sans-serif;
+        }
+        /* Özel animasyonlar */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+        .card-hover {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 20px -5px rgba(0, 0, 0, 0.1);
+        }
+        /* Harita Noktaları Pulse Efekti */
+        @keyframes pulse-ring {
+            0% { transform: scale(0.8); opacity: 0.8; }
+            100% { transform: scale(2.2); opacity: 0; }
+        }
+        .map-pin-ring {
+            animation: pulse-ring 2s infinite;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Üst Bilgi Çubuğu (Header) -->
+    <header class="bg-gradient-to-r from-sky-600 via-blue-600 to-indigo-600 text-white shadow-lg sticky top-0 z-40">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Logo ve Başlık -->
+            <div class="flex items-center gap-3 cursor-pointer" onclick="showScreen('home')">
+                <div class="bg-white/20 p-2.5 rounded-2xl backdrop-blur-sm">
+                    <i class="fa-solid fa-earth-americas text-2xl text-amber-300 animate-spin" style="animation-duration: 20s;"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold tracking-wide">Sosyal Bilgiler Atölyesi</h1>
+                    <p class="text-xs text-sky-100 hidden sm:block">İlkokul & Ortaokul Etkileşimli Keşif Platformu</p>
+                </div>
+            </div>
+
+            <!-- Kademe Seçici & Puan Göstergesi -->
+            <div class="flex items-center gap-3 sm:gap-4">
+                <!-- Sınıf Değiştirme Butonları -->
+                <div class="bg-blue-800/50 p-1 rounded-xl flex flex-wrap gap-1 text-xs sm:text-sm font-semibold border border-blue-400/30">
+                    <button id="btn-4" onclick="setGradeLevel('4')" class="px-2.5 py-1.5 rounded-lg transition bg-amber-400 text-slate-900 shadow font-bold">
+                        4. Sınıf
+                    </button>
+                    <button id="btn-5" onclick="setGradeLevel('5')" class="px-2.5 py-1.5 rounded-lg transition text-white hover:bg-white/10">
+                        5. Sınıf
+                    </button>
+                    <button id="btn-6" onclick="setGradeLevel('6')" class="px-2.5 py-1.5 rounded-lg transition text-white hover:bg-white/10">
+                        6. Sınıf
+                    </button>
+                    <button id="btn-7" onclick="setGradeLevel('7')" class="px-2.5 py-1.5 rounded-lg transition text-white hover:bg-white/10">
+                        7. Sınıf
+                    </button>
+                    <button id="btn-8" onclick="setGradeLevel('8')" class="px-2.5 py-1.5 rounded-lg transition text-white hover:bg-white/10">
+                        8. Sınıf
+                    </button>
+                </div>
+
+                <!-- Yıldız / Puan -->
+                <div class="bg-amber-400 text-slate-900 px-3.5 py-1.5 rounded-xl font-bold flex items-center gap-2 shadow-md">
+                    <i class="fa-solid fa-star text-amber-700"></i>
+                    <span id="total-score">0</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Ana İçerik Alanı -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-4 py-6 sm:py-8">
+
+        <!-- EKRAN 1: ANA MENÜ -->
+        <section id="screen-home" class="space-y-8">
+            <!-- Karşılama Kartı -->
+            <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-sky-100 flex flex-col md:flex-row items-center justify-between gap-6">
+                <div class="space-y-3 text-center md:text-left">
+                    <div class="flex flex-wrap items-center justify-center md:justify-start gap-2">
+                        <span id="grade-badge" class="inline-block bg-sky-100 text-sky-700 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">
+                            Şu Anki Seviye: 4. Sınıf (İlkokul)
+                        </span>
+                        <span id="rank-badge" class="inline-flex items-center gap-1.5 bg-amber-100 text-amber-800 text-xs font-bold px-3 py-1 rounded-full">
+                            <i class="fa-solid fa-medal"></i> Rütbe: Keşif Çırağı
+                        </span>
+                    </div>
+                    <h2 class="text-2xl sm:text-4xl font-bold text-slate-800">Tarihi, Coğrafyayı ve Kültürümüzü Keşfet!</h2>
+                    <p class="text-slate-600 text-sm sm:text-base max-w-xl">
+                        6 farklı etkileşimli etkinlikten birini seçerek bilgilerini test edebilir, yeni yerler keşfedebilir ve yıldızları toplayarak rütbeni yükseltebilirsin.
+                    </p>
+                </div>
+                <div class="text-6xl sm:text-7xl text-sky-500 animate-float">
+                    <i class="fa-solid fa-compass"></i>
+                </div>
+            </div>
+
+            <!-- Ünite & Konu Kapsamı Paneli -->
+            <div id="curriculum-overview" class="bg-white rounded-3xl p-6 shadow-sm border border-sky-100">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-book-open text-sky-600"></i>
+                        <span id="curriculum-title">4. Sınıf Ünite ve Konu Listesi</span>
+                    </h3>
+                    <span class="text-xs font-semibold text-sky-600 bg-sky-50 px-3 py-1 rounded-full">Müfredat Uyumlu</span>
+                </div>
+                <div id="curriculum-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+                    <!-- JS ile üniteler buraya yüklenecek -->
+                </div>
+            </div>
+
+            <!-- Etkinlik Modülleri Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                <!-- Modül 1: İnteraktif Türkiye Haritası -->
+                <div onclick="startModule('map')" class="bg-white rounded-3xl p-6 border-2 border-emerald-100 hover:border-emerald-400 cursor-pointer card-hover flex flex-col justify-between">
+                    <div>
+                        <div class="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-2xl mb-4">
+                            <i class="fa-solid fa-map-location-dot"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-slate-800 mb-2">Kültür & Coğrafya Haritası</h3>
+                        <p class="text-sm text-slate-500">Türkiye'nin tarihi ve doğal güzelliklerini harita üzerinde keşfet ve soruları yanıtla.</p>
+                    </div>
+                    <div class="mt-6 flex items-center text-emerald-600 font-semibold text-sm">
+                        <span>Keşfe Başla</span>
+                        <i class="fa-solid fa-arrow-right ml-2"></i>
+                    </div>
+                </div>
+
+                <!-- Modül 2: Zaman Tüneli (Kronoloji) -->
+                <div onclick="startModule('timeline')" class="bg-white rounded-3xl p-6 border-2 border-amber-100 hover:border-amber-400 cursor-pointer card-hover flex flex-col justify-between">
+                    <div>
+                        <div class="w-14 h-14 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-2xl mb-4">
+                            <i class="fa-solid fa-hourglass-half"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-slate-800 mb-2">Zaman Tüneli Sıralama</h3>
+                        <p class="text-sm text-slate-500">Tarihi olayları ve icatları oluş sırasına göre doğru şekilde diz.</p>
+                    </div>
+                    <div class="mt-6 flex items-center text-amber-600 font-semibold text-sm">
+                        <span>Zamanı Sırala</span>
+                        <i class="fa-solid fa-arrow-right ml-2"></i>
+                    </div>
+                </div>
+
+                <!-- Modül 3: Kavram Eşleştirme -->
+                <div onclick="startModule('matching')" class="bg-white rounded-3xl p-6 border-2 border-purple-100 hover:border-purple-400 cursor-pointer card-hover flex flex-col justify-between">
+                    <div>
+                        <div class="w-14 h-14 rounded-2xl bg-purple-100 text-purple-600 flex items-center justify-center text-2xl mb-4">
+                            <i class="fa-solid fa-puzzle-piece"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-slate-800 mb-2">Kavram & Tanım Eşleştirme</h3>
+                        <p class="text-sm text-slate-500">Sosyal bilgiler kavramlarını doğru açıklamalarıyla eşleştirerek puan kazan.</p>
+                    </div>
+                    <div class="mt-6 flex items-center text-purple-600 font-semibold text-sm">
+                        <span>Eşleştirmeye Başla</span>
+                        <i class="fa-solid fa-arrow-right ml-2"></i>
+                    </div>
+                </div>
+
+                <!-- Modül 4: Bilgi Yarışması -->
+                <div onclick="startModule('quiz')" class="bg-white rounded-3xl p-6 border-2 border-rose-100 hover:border-rose-400 cursor-pointer card-hover flex flex-col justify-between">
+                    <div>
+                        <div class="w-14 h-14 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-2xl mb-4">
+                            <i class="fa-solid fa-trophy"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-slate-800 mb-2">Büyük Bilgi Maratonu</h3>
+                        <p class="text-sm text-slate-500">Seviyene özel hazırlanan çoktan seçmeli sorularla bilgini ölç!</p>
+                    </div>
+                    <div class="mt-6 flex items-center text-rose-600 font-semibold text-sm">
+                        <span>Yarışmaya Katıl</span>
+                        <i class="fa-solid fa-arrow-right ml-2"></i>
+                    </div>
+                </div>
+
+                <!-- Modül 5: Doğru mu, Yanlış mı? -->
+                <div onclick="startModule('truefalse')" class="bg-white rounded-3xl p-6 border-2 border-cyan-100 hover:border-cyan-400 cursor-pointer card-hover flex flex-col justify-between">
+                    <div>
+                        <div class="w-14 h-14 rounded-2xl bg-cyan-100 text-cyan-600 flex items-center justify-center text-2xl mb-4">
+                            <i class="fa-solid fa-scale-balanced"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-slate-800 mb-2">Doğru mu, Yanlış mı?</h3>
+                        <p class="text-sm text-slate-500">Verilen bilgilerin doğruluğunu hızlıca analiz et ve seri puanlar kazan!</p>
+                    </div>
+                    <div class="mt-6 flex items-center text-cyan-600 font-semibold text-sm">
+                        <span>Hızlı Tura Başla</span>
+                        <i class="fa-solid fa-arrow-right ml-2"></i>
+                    </div>
+                </div>
+
+                <!-- Modül 6: Kim Kimdir / İpucu Avı -->
+                <div onclick="startModule('clue')" class="bg-white rounded-3xl p-6 border-2 border-indigo-100 hover:border-indigo-400 cursor-pointer card-hover flex flex-col justify-between">
+                    <div>
+                        <div class="w-14 h-14 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-2xl mb-4">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-slate-800 mb-2">İpucu Avı: Kim / Nedir?</h3>
+                        <p class="text-sm text-slate-500">3 ipucu kartını okuyarak tarihi kişiyi, eseri veya kavramı tahmin et!</p>
+                    </div>
+                    <div class="mt-6 flex items-center text-indigo-600 font-semibold text-sm">
+                        <span>İpuçlarını Çöz</span>
+                        <i class="fa-solid fa-arrow-right ml-2"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Başarı Rozetleri Alanı -->
+            <div class="bg-white rounded-3xl p-6 shadow-sm border border-amber-100">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-award text-amber-500"></i>
+                        <span>Başarı Rozetlerim</span>
+                    </h3>
+                    <span class="text-xs text-slate-500">Yıldız topladıkça yeni rozetlerin kilidi açılır!</span>
+                </div>
+                <div id="badges-container" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <!-- JS ile rozetler yüklenecek -->
+                </div>
+            </div>
+        </section>
+
+        <!-- EKRAN 2: İNTERAKTİF HARİTA MODÜLÜ -->
+        <section id="screen-map" class="hidden space-y-6">
+            <div class="flex items-center justify-between bg-white p-4 rounded-2xl shadow-sm">
+                <button onclick="showScreen('home')" class="text-slate-600 hover:text-sky-600 font-semibold flex items-center gap-2 px-3 py-1.5 rounded-xl hover:bg-slate-100 transition">
+                    <i class="fa-solid fa-arrow-left"></i> Ana Menü
+                </button>
+                <h2 class="text-xl font-bold text-emerald-700"><i class="fa-solid fa-map-location-dot mr-2"></i>Kültür & Coğrafya Haritası</h2>
+                <div class="text-sm font-semibold text-slate-500">Noktalara Tıkla!</div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Harita Alanı (SVG Türkiye Temsili Haritası) -->
+                <div class="lg:col-span-2 bg-sky-100 rounded-3xl p-4 sm:p-6 border-2 border-sky-200 relative overflow-hidden flex items-center justify-center min-h-[340px]">
+                    <!-- Deniz / Arka Plan Deseni -->
+                    <div class="absolute inset-0 opacity-20 pointer-events-none" style="background-image: radial-gradient(#0284c7 1px, transparent 1px); background-size: 20px 20px;"></div>
+                    
+                    <!-- Türkiye Silüeti SVG -->
+                    <div class="relative w-full max-w-2xl aspect-[16/9]">
+                        <svg viewBox="0 0 800 400" class="w-full h-full drop-shadow-md">
+                            <!-- Anadolu ve Trakya Stilize Çizimi -->
+                            <path d="M 60,90 L 130,60 L 160,95 L 120,120 Z" fill="#86efac" stroke="#16a34a" stroke-width="3" stroke-linejoin="round"/>
+                            <path d="M 145,115 L 240,100 L 360,85 L 490,80 L 630,75 L 740,95 L 760,150 L 730,220 L 660,260 L 540,275 L 430,295 L 330,290 L 220,305 L 120,275 L 95,200 L 125,145 Z" fill="#bbf7d0" stroke="#16a34a" stroke-width="4" stroke-linejoin="round"/>
+                            <!-- Göller (Tuz Gölü ve Van Gölü) -->
+                            <ellipse cx="360" cy="195" rx="18" ry="26" fill="#7dd3fc" stroke="#0284c7" stroke-width="2"/>
+                            <ellipse cx="675" cy="185" rx="28" ry="18" fill="#7dd3fc" stroke="#0284c7" stroke-width="2"/>
+                        </svg>
+
+                        <!-- Harita Üzerindeki Etkileşimli Noktalar (JS ile doldurulacak) -->
+                        <div id="map-pins-container" class="absolute inset-0"></div>
+                    </div>
+                </div>
+
+                <!-- Bilgi ve Mini Soru Kartı -->
+                <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 flex flex-col justify-between">
+                    <div id="map-info-box" class="space-y-4">
+                        <div class="text-center py-8 text-slate-400">
+                            <i class="fa-solid fa-hand-pointer text-4xl mb-3 text-emerald-400 animate-bounce"></i>
+                            <p class="font-medium text-slate-600">Harita üzerindeki renkli noktalardan birine tıklayarak o bölgeyi keşfet!</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- EKRAN 3: ZAMAN TÜNELİ (KRONOLOJİ) MODÜLÜ -->
+        <section id="screen-timeline" class="hidden space-y-6">
+            <div class="flex items-center justify-between bg-white p-4 rounded-2xl shadow-sm">
+                <button onclick="showScreen('home')" class="text-slate-600 hover:text-sky-600 font-semibold flex items-center gap-2 px-3 py-1.5 rounded-xl hover:bg-slate-100 transition">
+                    <i class="fa-solid fa-arrow-left"></i> Ana Menü
+                </button>
+                <h2 class="text-xl font-bold text-amber-600"><i class="fa-solid fa-hourglass-half mr-2"></i>Zaman Tüneli Sıralama</h2>
+                <button onclick="initTimelineGame()" class="text-sm bg-amber-100 text-amber-800 px-3 py-1.5 rounded-xl font-semibold hover:bg-amber-200 transition">
+                    <i class="fa-solid fa-rotate-right mr-1"></i> Yenile
+                </button>
+            </div>
+
+            <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-amber-100 space-y-6">
+                <div class="text-center max-w-2xl mx-auto">
+                    <h3 class="text-xl font-bold text-slate-800">Olayları Eskiden Yeniye Doğru Sırala!</h3>
+                    <p class="text-sm text-slate-500 mt-1">Kartların yanındaki yukarı/aşağı okları kullanarak olayları kronolojik sıraya diz ve kontrol et.</p>
+                </div>
+
+                <!-- Sıralanabilir Liste -->
+                <div id="timeline-list" class="max-w-2xl mx-auto space-y-3">
+                    <!-- JS ile doldurulacak -->
+                </div>
+
+                <div class="text-center pt-4">
+                    <button onclick="checkTimelineOrder()" class="bg-amber-500 hover:bg-amber-600 text-white font-bold px-8 py-3 rounded-2xl shadow-md transition transform active:scale-95">
+                        <i class="fa-solid fa-check-circle mr-2"></i> Sıralamayı Kontrol Et
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- EKRAN 4: KAVRAM EŞLEŞTİRME MODÜLÜ -->
+        <section id="screen-matching" class="hidden space-y-6">
+            <div class="flex items-center justify-between bg-white p-4 rounded-2xl shadow-sm">
+                <button onclick="showScreen('home')" class="text-slate-600 hover:text-sky-600 font-semibold flex items-center gap-2 px-3 py-1.5 rounded-xl hover:bg-slate-100 transition">
+                    <i class="fa-solid fa-arrow-left"></i> Ana Menü
+                </button>
+                <h2 class="text-xl font-bold text-purple-700"><i class="fa-solid fa-puzzle-piece mr-2"></i>Kavram Eşleştirme</h2>
+                <button onclick="initMatchingGame()" class="text-sm bg-purple-100 text-purple-800 px-3 py-1.5 rounded-xl font-semibold hover:bg-purple-200 transition">
+                    <i class="fa-solid fa-rotate-right mr-1"></i> Yeni Set
+                </button>
+            </div>
+
+            <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-purple-100">
+                <p class="text-center text-slate-600 mb-6 font-medium">Önce soldan bir <strong>Kavram</strong> seç, ardından sağdan ona ait <strong>Açıklamaya</strong> tıkla!</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
+                    <!-- Kavramlar Sütunu -->
+                    <div id="match-terms" class="space-y-3"></div>
+                    <!-- Tanımlar Sütunu -->
+                    <div id="match-defs" class="space-y-3"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- EKRAN 5: BİLGİ YARIŞMASI (QUIZ) MODÜLÜ -->
+        <section id="screen-quiz" class="hidden space-y-6">
+            <div class="flex items-center justify-between bg-white p-4 rounded-2xl shadow-sm">
+                <button onclick="showScreen('home')" class="text-slate-600 hover:text-sky-600 font-semibold flex items-center gap-2 px-3 py-1.5 rounded-xl hover:bg-slate-100 transition">
+                    <i class="fa-solid fa-arrow-left"></i> Ana Menü
+                </button>
+                <h2 class="text-xl font-bold text-rose-600"><i class="fa-solid fa-trophy mr-2"></i>Büyük Bilgi Maratonu</h2>
+                <div id="quiz-progress" class="text-sm font-bold bg-rose-100 text-rose-700 px-3 py-1 rounded-xl">Soru 1 / 5</div>
+            </div>
+
+            <div id="quiz-container" class="max-w-3xl mx-auto bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-rose-100">
+                <!-- Quiz İçeriği JS ile yüklenecek -->
+            </div>
+        </section>
+
+        <!-- EKRAN 6: DOĞRU MU YANLIŞ MI MODÜLÜ -->
+        <section id="screen-truefalse" class="hidden space-y-6">
+            <div class="flex items-center justify-between bg-white p-4 rounded-2xl shadow-sm">
+                <button onclick="showScreen('home')" class="text-slate-600 hover:text-sky-600 font-semibold flex items-center gap-2 px-3 py-1.5 rounded-xl hover:bg-slate-100 transition">
+                    <i class="fa-solid fa-arrow-left"></i> Ana Menü
+                </button>
+                <h2 class="text-xl font-bold text-cyan-700"><i class="fa-solid fa-scale-balanced mr-2"></i>Doğru mu, Yanlış mı?</h2>
+                <div id="tf-progress" class="text-sm font-bold bg-cyan-100 text-cyan-800 px-3 py-1 rounded-xl">1 / 6</div>
+            </div>
+
+            <div id="tf-container" class="max-w-2xl mx-auto bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-cyan-100 text-center space-y-6">
+                <!-- JS ile doldurulacak -->
+            </div>
+        </section>
+
+        <!-- EKRAN 7: İPUCU AVI MODÜLÜ -->
+        <section id="screen-clue" class="hidden space-y-6">
+            <div class="flex items-center justify-between bg-white p-4 rounded-2xl shadow-sm">
+                <button onclick="showScreen('home')" class="text-slate-600 hover:text-sky-600 font-semibold flex items-center gap-2 px-3 py-1.5 rounded-xl hover:bg-slate-100 transition">
+                    <i class="fa-solid fa-arrow-left"></i> Ana Menü
+                </button>
+                <h2 class="text-xl font-bold text-indigo-700"><i class="fa-solid fa-magnifying-glass mr-2"></i>İpucu Avı: Kim / Nedir?</h2>
+                <div id="clue-progress" class="text-sm font-bold bg-indigo-100 text-indigo-800 px-3 py-1 rounded-xl">Bulmaca 1 / 3</div>
+            </div>
+
+            <div id="clue-container" class="max-w-3xl mx-auto bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-indigo-100 space-y-6">
+                <!-- JS ile doldurulacak -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Özel Bildirim / Geri Bildirim Kutusu (Alert yerine) -->
+    <div id="toast-modal" class="fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+        <div id="toast-content" class="bg-slate-800 text-white px-6 py-4 rounded-2xl shadow-xl flex items-center gap-3 max-w-sm">
+            <i id="toast-icon" class="fa-solid fa-circle-info text-2xl text-amber-400"></i>
+            <div>
+                <h4 id="toast-title" class="font-bold text-sm">Bilgi</h4>
+                <p id="toast-message" class="text-xs text-slate-200 mt-0.5">Mesaj içeriği</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alt Bilgi (Footer) -->
+    <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500 mt-auto">
+        Sosyal Bilgiler Etkileşimli Öğrenme Platformu • Öğrenciler İçin Özel Tasarlanmıştır
+    </footer>
+
+    <script>
+        // --- DURUM DEĞİŞKENLERİ ---
+        let currentGrade = '4';
+        let totalScore = 0;
+
+        // --- SES EFEKTLERİ (Tone.js) ---
+        let synth;
+        function playSound(type) {
+            try {
+                if (!synth) {
+                    synth = new Tone.Synth().toDestination();
+                }
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                if (type === 'success') {
+                    synth.triggerAttackRelease("C5", "8n");
+                    setTimeout(() => synth.triggerAttackRelease("E5", "8n"), 100);
+                    setTimeout(() => synth.triggerAttackRelease("G5", "8n"), 200);
+                } else if (type === 'error') {
+                    synth.triggerAttackRelease("A3", "8n");
+                    setTimeout(() => synth.triggerAttackRelease("F3", "8n"), 120);
+                } else {
+                    synth.triggerAttackRelease("G4", "16n");
+                }
+            } catch (e) {
+                // Ses başlatılamazsa sessiz devam et
+            }
+        }
+
+        // --- VERİ HAVUZU (4, 5, 6, 7 VE 8. SINIF MÜFREDATINA UYGUN) ---
+        const contentData = {
+            '4': {
+                label: '4. Sınıf (İlkokul)',
+                units: [
+                    { title: '1. ÜNİTE: BİRLİKTE YAŞAMAK', topics: 'Sosyal Bilgiler Dersinin Hayatımıza Katkıları • Bireysel Özelliklere Saygı Duyma • Toplumsal Birliğin Sürdürülmesi' },
+                    { title: '2. ÜNİTE: EVİMİZ DÜNYA', topics: 'Temel Harita Bilgisi ve Harita Türleri • Doğa-İnsan İlişkisi • Afetlerin Etkilerinin Azaltılması' },
+                    { title: '3. ÜNİTE: ORTAK MİRASIMIZ', topics: 'Geçmişten Bugüne Oyun ve Oyuncak • Ailenin Tarihi • Yakın Çevredeki Ortak Miras Ögeleri' },
+                    { title: '4. ÜNİTE: YAŞAYAN DEMOKRASİMİZ', topics: 'Cumhuriyete Giden Yolda Atatürk ve Türk Milleti • Cumhuriyetin Getirdiği Yenilikler • Okulda Demokratik Katılım' },
+                    { title: '5. ÜNİTE: HAYATIMIZDAKİ EKONOMİ', topics: 'Doğal Kaynakların Tüketimi • İstek ve İhtiyaçlar • Ürünlerin Yolculuğu' },
+                    { title: '6. ÜNİTE: TEKNOLOJİ VE SOSYAL BİLİMLER', topics: 'Çevrim İçi Ortamda Güvenlik Kuralları • Bilim İnsanlarının Çocukluk Hayatları' }
+                ],
+                mapPoints: [
+                    {
+                        id: 'gobeklitepe_4',
+                        name: 'Göbeklitepe (Ortak Mirasımız - Şanlıurfa)',
+                        x: '62%', y: '68%',
+                        color: 'bg-amber-600',
+                        desc: '3. Ünite (Ortak Mirasımız): İnsanlık tarihinin bilinen en eski tapınak merkezidir ve tüm insanlığın ortak mirası kabul edilir.',
+                        question: 'Göbeklitepe hangi ilimizin sınırları içinde yer alan ortak miras ögesidir?',
+                        options: ['Şanlıurfa', 'İzmir', 'Trabzon'],
+                        answer: 'Şanlıurfa'
+                    },
+                    {
+                        id: 'anitkabir_4',
+                        name: 'Anıtkabir (Yaşayan Demokrasimiz - Ankara)',
+                        x: '35%', y: '37%',
+                        color: 'bg-rose-600',
+                        desc: '4. Ünite (Yaşayan Demokrasimiz): Cumhuriyeti kuran ve bizlere demokrasiyi armağan eden Gazi Mustafa Kemal Atatürk\'ün anıt mezarıdır.',
+                        question: 'Cumhuriyetimiz hangi tarihte ilan edilmiştir?',
+                        options: ['29 Ekim 1923', '23 Nisan 1920', '19 Mayıs 1919'],
+                        answer: '29 Ekim 1923'
+                    },
+                    {
+                        id: 'kapadokya_4',
+                        name: 'Peri Bacaları (Evimiz Dünya - Nevşehir)',
+                        x: '43%', y: '52%',
+                        color: 'bg-emerald-600',
+                        desc: '2. Ünite (Evimiz Dünya): Doğa olaylarının (rüzgâr ve sel sularının) şekillendirdiği hem doğal hem kültürel zenginliğimizdir.',
+                        question: 'Fiziki haritalarda yüksek dağlar ve platolar hangi renkle gösterilir?',
+                        options: ['Kahverengi tonları', 'Mavi tonları', 'Yeşil tonları'],
+                        answer: 'Kahverengi tonları'
+                    },
+                    {
+                        id: 'cukurova_4',
+                        name: 'Çukurova (Hayatımızdaki Ekonomi - Adana)',
+                        x: '43%', y: '70%',
+                        color: 'bg-sky-600',
+                        desc: '5. Ünite (Hayatımızdaki Ekonomi): Verimli topraklarıyla tarım ürünlerinin yetiştiği ve üretim-dağıtım-tüketim yolculuğunun başladığı önemli ovamızdır.',
+                        question: 'Pamuk ve buğday gibi ürünlerin tarladan sofraya ulaşma aşamalarına ne ad verilir?',
+                        options: ['Üretim, dağıtım ve tüketim', 'Sadece ithalat', 'Geri dönüşüm'],
+                        answer: 'Üretim, dağıtım ve tüketim'
+                    }
+                ],
+                timeline: [
+                    { id: 1, year: '19 Mayıs 1919', text: 'Mustafa Kemal Atatürk\'ün Samsun\'a çıkarak Millî Mücadele\'yi başlatması' },
+                    { id: 2, year: '23 Nisan 1920', text: 'Türkiye Büyük Millet Meclisinin (TBMM) açılması' },
+                    { id: 3, year: '29 Ekim 1923', text: 'Cumhuriyetin ilan edilmesi ve Atatürk\'ün ilk Cumhurbaşkanı seçilmesi' },
+                    { id: 4, year: '1928 - 1934', text: 'Yeni Türk harflerinin kabulü ve kadınlara seçme-seçilme hakkının verilmesi' }
+                ],
+                matching: [
+                    { id: '4m1', term: 'Empati ve Saygı', def: '1. Ünite: Farklı bireysel özelliklere sahip insanları anlayışla karşılama' },
+                    { id: '4m2', term: 'Deprem Çantası', def: '2. Ünite: Doğal afetlerin zararlarını azaltmak için önceden hazırlanan acil durum çantası' },
+                    { id: '4m3', term: 'Ortak Miras', def: '3. Ünite: Geçmişten günümüze kalan tarihi eserler, geleneksel oyunlar ve doğal güzellikler' },
+                    { id: '4m4', term: 'Temel İhtiyaç', def: '5. Ünite: Yaşamımızı sürdürebilmek için zorunlu olan beslenme, barınma ve giyinme' },
+                    { id: '4m5', term: 'Güçlü Parola', def: '6. Ünite: Çevrim içi ortamlarda kişisel bilgilerimizi korumak için kullandığımız şifre' }
+                ],
+                quiz: [
+                    {
+                        q: '1. Ünite (Birlikte Yaşamak): Farklı yeteneklere, fiziksel özelliklere veya düşüncelere sahip arkadaşlarımıza karşı nasıl davranmalıyız?',
+                        options: ['Saygılı ve hoşgörülü davranmalıyız', 'Onları oyunlarımıza almamalıyız', 'Sadece kendimize benzeyenlerle konuşmalıyız', 'Alay etmeliyiz'],
+                        correct: 0,
+                        info: 'Bireysel farklılıklara saygı duymak toplumsal birliği ve huzuru güçlendirir.'
+                    },
+                    {
+                        q: '2. Ünite (Evimiz Dünya): Deprem öncesinde alınması gereken önlemlerden biri aşağıdakilerden hangisidir?',
+                        options: ['Ağır eşyaları duvara sabitlemek ve afet çantası hazırlamak', 'Deprem anında asansöre binmek', 'Pencere kenarlarında beklemek', 'Merdivenlere koşmak'],
+                        correct: 0,
+                        info: 'Eşyaları sabitlemek ve afet çantası hazırlamak afetlerin etkilerini azaltır.'
+                    },
+                    {
+                        q: '3. Ünite (Ortak Mirasımız): Ailemizin geçmişini öğrenmek için aşağıdakilerden hangisini yapmamız en doğru olur?',
+                        options: ['Aile büyüklerimizle sözlü tarih görüşmesi yapmak ve eski fotoğraflara bakmak', 'Sadece gelecekle ilgili plan yapmak', 'Hava durumunu takip etmek', 'Yeni oyuncaklar satın almak'],
+                        correct: 0,
+                        info: 'Aile büyükleriyle konuşmak, mektuplar ve fotoğraflar aile tarihini aydınlatır.'
+                    },
+                    {
+                        q: '4. Ünite (Yaşayan Demokrasimiz): Okulda sınıf başkanı seçiminin oy kullanılarak yapılması hangi değerle ilgilidir?',
+                        options: ['Demokratik katılım', 'Bireysel tüketim', 'Doğal afet bilinci', 'Teknolojik gelişim'],
+                        correct: 0,
+                        info: 'Seçimle karar almak ve düşüncelerimizi ifade etmek demokratik katılımın temelidir.'
+                    },
+                    {
+                        q: '5. Ünite (Hayatımızdaki Ekonomi): Aşağıdakilerden hangisi "istek" değil, zorunlu bir "ihtiyaçtır"?',
+                        options: ['Temiz su ve sağlıklı besinler', 'Yeni model oyun konsolu', 'Süslü renkli kalem kutusu', 'Lunapark bileti'],
+                        correct: 0,
+                        info: 'Su, yemek, barınma ve mevsime uygun giyinme temel ihtiyaçlarımızdır.'
+                    },
+                    {
+                        q: '6. Ünite (Teknoloji ve Sosyal Bilimler): İnternet ortamında tanımadığımız bir kişi adresimizi veya şifremizi isterse ne yapmalıyız?',
+                        options: ['Kesinlikle paylaşmamalı ve durumu ailemize bildirmeliyiz', 'Hemen adresimizi yazmalıyız', 'Şifremizi mesajla göndermeliyiz', 'Fotoğrafımızı paylaşmalıyız'],
+                        correct: 0,
+                        info: 'Çevrim içi güvenlik kurallarına göre kişisel bilgiler yabancılarla asla paylaşılmaz.'
+                    }
+                ],
+                trueFalse: [
+                    { statement: 'Farklı fiziksel özelliklere ve yeteneklere sahip arkadaşlarımıza saygı duymak toplumsal birliği güçlendirir.', isTrue: true, info: '1. Ünite: Bireysel farklılıklara saygı huzurlu bir toplumun temelidir.' },
+                    { statement: 'Deprem sırasında binadan hemen çıkmak için asansörü kullanmalıyız.', isTrue: false, info: '2. Ünite: Deprem anında asansör ve merdivenler kullanılmamalı, Çök-Kapan-Tutun yapılmalıdır.' },
+                    { statement: 'Geçmişten günümüze kalan tarihi eserler ve geleneksel oyunlar ortak mirasımızdır.', isTrue: true, info: '3. Ünite: Ortak miras ögelerini korumak hepimizin görevidir.' },
+                    { statement: 'Okulda sınıf kurallarının belirlenmesinde öğrencilerin görüşünün alınması demokratik katılıma örnektir.', isTrue: true, info: '4. Ünite: Demokratik katılım karar alma süreçlerine dahil olmaktır.' },
+                    { statement: 'Oyun konsolu ve pahalı oyuncaklar yaşamımızı sürdürmek için zorunlu temel ihtiyaçlardır.', isTrue: false, info: '5. Ünite: Beslenme, barınma ve giyinme ihtiyaç; oyun konsolu ise istektir.' },
+                    { statement: 'İnternette güçlü bir parola oluştururken doğum tarihimizi veya adımızı kullanmalıyız.', isTrue: false, info: '6. Ünite: Tahmin edilmesi zor, harf-rakam ve sembol içeren parolalar seçmeliyiz.' }
+                ],
+                clues: [
+                    {
+                        hints: [
+                            '2. Ünite (Evimiz Dünya): Yeryüzünün tamamının veya bir bölümünün kuş bakışı görünümünün belirli bir oranda küçültülerek düzleme aktarılmasıdır.',
+                            'Fiziki, siyasi ve beşerî gibi farklı türleri bulunur.',
+                            'Üzerinde yön oku, ölçek ve işaretler tablosu (lejant) yer alır.'
+                        ],
+                        options: ['Harita', 'Pusula', 'Kronoloji', 'Bütçe'],
+                        answer: 'Harita'
+                    },
+                    {
+                        hints: [
+                            '4. Ünite (Yaşayan Demokrasimiz): 29 Ekim 1923 tarihinde ilan edilen yönetim şeklidir.',
+                            'Egemenliğin kayıtsız şartsız millete ait olduğu demokrasi yönetimidir.',
+                            'Kurucusu ve ilk Cumhurbaşkanı Gazi Mustafa Kemal Atatürk\'tür.'
+                        ],
+                        options: ['Cumhuriyet', 'Monarşi', 'Oligarşi', 'Meşrutiyet'],
+                        answer: 'Cumhuriyet'
+                    },
+                    {
+                        hints: [
+                            '5. Ünite (Hayatımızdaki Ekonomi): Doğada kendiliğinden bulunan su, toprak, orman ve maden gibi zenginliklerdir.',
+                            'Bilinçsizce ve israf edilerek tüketilirse gelecek nesiller için tükenebilir.',
+                            'Tasarruflu kullanılması hem aile ekonomisine hem doğaya katkı sağlar.'
+                        ],
+                        options: ['Doğal Kaynaklar', 'Teknolojik Ürünler', 'Tarihi Eserler', 'Kültürel Oyunlar'],
+                        answer: 'Doğal Kaynaklar'
+                    }
+                ]
+            },
+            '5': {
+                label: '5. Sınıf (Ortaokul - Maarif Modeli)',
+                units: [
+                    { title: '1. ÜNİTE: BİRLİKTE YAŞAMAK', topics: 'Gruplar ve Roller • Kültürel Özelliklere Saygı ve Birlikte Yaşama Kültürü • Yardımlaşma ve Dayanışma Faaliyetlerinin Toplumsal Birliğe Etkisi' },
+                    { title: '2. ÜNİTE: EVİMİZ DÜNYA', topics: 'İlin Göreceli Konumu • Doğal ve Beşerî Çevrenin Değişimi • İldeki Afetlerin Etkileri • Komşu Devletler' },
+                    { title: '3. ÜNİTE: ORTAK MİRASIMIZ', topics: 'Ortak Miras Değerleri • Somut ve Somut Olmayan Kültürel Miras • Anadolu\'daki İlk Yerleşimlerde Yaşam • Anadolu ve Mezopotamya Uygarlıklarının Katkıları' },
+                    { title: '4. ÜNİTE: YAŞAYAN DEMOKRASİMİZ', topics: 'Demokrasi ve Cumhuriyet İlkeleri • Etkin Vatandaşlık • Temel Hak ve Sorumluluklar • Başvurulabilecek Kurumlar' },
+                    { title: '5. ÜNİTE: HAYATIMIZDAKİ EKONOMİ', topics: 'Kaynakların Verimli Tüketimi • Bütçe Hazırlama • İldeki Ekonomik Uğraşlar' },
+                    { title: '6. ÜNİTE: TEKNOLOJİ VE SOSYAL BİLİMLER', topics: 'Teknolojinin Topluma Etkileri • Teknolojik Araçların Bilinçli Kullanımı' }
+                ],
+                mapPoints: [
+                    {
+                        id: 'catalhoyuk_5',
+                        name: 'Çatalhöyük (Anadolu\'daki İlk Yerleşimler - Konya)',
+                        x: '36%', y: '58%',
+                        color: 'bg-amber-600',
+                        desc: '3. Ünite (Ortak Mirasımız): İnsanlık tarihinin en eski yerleşim yerlerinden biridir. Evlerin birbirine bitişik ve girişlerinin damdan olduğu ilk şehir yaşamı örneklerindendir.',
+                        question: 'Çatalhöyük\'te evlere girişlerin çatıdan (damdan) yapılmasının temel nedeni nedir?',
+                        options: ['Vahşi hayvanlardan ve dış tehlikelerden korunmak', 'Daha fazla güneş ışığı almak', 'Tarım alanlarını genişletmek'],
+                        answer: 'Vahşi hayvanlardan ve dış tehlikelerden korunmak'
+                    },
+                    {
+                        id: 'hattusa_5',
+                        name: 'Hattuşa (Hitit Başkenti - Çorum)',
+                        x: '45%', y: '31%',
+                        color: 'bg-emerald-600',
+                        desc: '3. Ünite (Ortak Mirasımız): Anadolu\'da kurulan Hitit uygarlığının başkentidir. "Anal" adı verilen yıllıkları yazarak tarafsız tarih yazıcılığını başlatmışlardır.',
+                        question: 'Hititlerin tanrılarına hesap vermek amacıyla olayları tarafsızca yazdıkları yıllıklara ne ad verilir?',
+                        options: ['Anal', 'Ziggurat', 'Hiyeroglif'],
+                        answer: 'Anal'
+                    },
+                    {
+                        id: 'sardes_5',
+                        name: 'Sardes (Lidya Başkenti - Manisa)',
+                        x: '16%', y: '48%',
+                        color: 'bg-rose-600',
+                        desc: '3. Ünite (Ortak Mirasımız): Tarihte parayı icat ederek takas usulüne son veren ve Kral Yolu\'nu kullanarak ticareti geliştiren Lidyalıların başkentidir.',
+                        question: 'Lidyalıların parayı icat etmesi insanlık tarihinde en çok hangi alanı geliştirmiştir?',
+                        options: ['Ticaret hayatını', 'Madencilik tekniklerini', 'Deniz ulaşımını'],
+                        answer: 'Ticaret hayatını'
+                    },
+                    {
+                        id: 'komsu_sinir_5',
+                        name: 'Doğu ve Güney Sınırlarımız (Evimiz Dünya)',
+                        x: '78%', y: '42%',
+                        color: 'bg-sky-600',
+                        desc: '2. Ünite (Evimiz Dünya): Türkiye\'nin Gürcistan, Ermenistan, Nahçıvan (Azerbaycan), İran, Irak ve Suriye ile kara sınırı bulunmaktadır.',
+                        question: 'Aşağıdakilerden hangisi Türkiye\'nin kara sınırı bulunan komşu devletlerinden biridir?',
+                        options: ['Gürcistan', 'Almanya', 'Mısır'],
+                        answer: 'Gürcistan'
+                    }
+                ],
+                timeline: [
+                    { id: 1, year: 'MÖ 7400', text: 'Anadolu\'da Çatalhöyük gibi ilk yerleşim yerlerinin kurulması ve tarıma geçiş' },
+                    { id: 2, year: 'MÖ 3200', text: 'Mezopotamya\'da Sümerlerin çivi yazısını icat ederek tarihi çağları başlatması' },
+                    { id: 3, year: 'MÖ 700', text: 'Anadolu uygarlıklarından Lidyalıların parayı icat etmesi' },
+                    { id: 4, year: '29 Ekim 1923', text: 'Cumhuriyetin ilanıyla etkin vatandaşlık ve demokrasi ilkelerinin güçlenmesi' }
+                ],
+                matching: [
+                    { id: '5m1', term: 'Rol ve Sorumluluk', def: '1. Ünite: Üyesi olduğumuz gruplarda üstlendiğimiz görevler ve yerine getirmemiz gereken davranışlar' },
+                    { id: '5m2', term: 'Göreceli Konum', def: '2. Ünite: Bir ilin veya ülkenin denizlere, dağlara, ulaşım yollarına ve komşu ülkelere göre yeri' },
+                    { id: '5m3', term: 'Somut Olmayan Kültürel Miras', def: '3. Ünite: Karagöz-Hacivat, ebru sanatı, türküler ve misafirperverlik gibi yaşatılan değerler' },
+                    { id: '5m4', term: 'Etkin Vatandaş', def: '4. Ünite: Haklarını bilen, sorumluluklarını yerine getiren ve gerektiğinde resmi kurumlara başvuran kişi' },
+                    { id: '5m5', term: 'Aile Bütçesi', def: '5. Ünite: Belirli bir dönemdeki gelir ve giderlerin dengeli biçimde planlanması' }
+                ],
+                quiz: [
+                    {
+                        q: '1. Ünite (Birlikte Yaşamak): Kızılay, AFAD veya mahallemizdeki imece faaliyetlerine katılmak toplumda en çok neyi güçlendirir?',
+                        options: ['Yardımlaşma, dayanışma ve toplumsal birliği', 'Bireysel rekabeti', 'Doğal afetlerin sayısını', 'Kültürel farklılıkların azalmasını'],
+                        correct: 0,
+                        info: 'Yardımlaşma ve dayanışma faaliyetleri zor zamanlarda toplumsal bağlarımızı kuvvetlendirir.'
+                    },
+                    {
+                        q: '2. Ünite (Evimiz Dünya): Aşağıdakilerden hangisi insanların doğal çevreyi değiştirerek oluşturduğu "beşerî çevre" unsurlarından biridir?',
+                        options: ['Barajlar, köprüler ve tüneller', 'Akarsular ve göller', 'Doğal ormanlar', 'Yüksek dağ sıraları'],
+                        correct: 0,
+                        info: 'İnsan eliyle inşa edilen yol, köprü, baraj ve binalar beşerî çevre unsurlarıdır.'
+                    },
+                    {
+                        q: '3. Ünite (Ortak Mirasımız): Mezopotamya uygarlıklarından Sümerlerin "Ziggurat" adı verilen tapınakların en üst katını gözlemevi olarak kullanmaları hangi bilimin gelişmesini sağlamıştır?',
+                        options: ['Astronomi (Gök bilimi)', 'Botanik', 'Jeoloji', 'Tıp'],
+                        correct: 0,
+                        info: 'Sümerler Zigguratlarda gökyüzünü inceleyerek ay yılı esaslı takvimi ve astronomiyi geliştirmişlerdir.'
+                    },
+                    {
+                        q: '4. Ünite (Yaşayan Demokrasimiz): Aldığı bir ürün ayıplı (bozuk) çıkan ve satıcıyla sorunu çözemeyen etkin bir vatandaş hakkını aramak için hangi kuruma başvurmalıdır?',
+                        options: ['Tüketici Hakem Heyetine', 'Meteoroloji Genel Müdürlüğüne', 'Karayolları Genel Müdürlüğüne', 'Nüfus Müdürlüğüne'],
+                        correct: 0,
+                        info: 'Tüketici hakları ihlal edildiğinde Tüketici Hakem Heyetlerine veya ALO 175 hattına başvurulur.'
+                    },
+                    {
+                        q: '5. Ünite (Hayatımızdaki Ekonomi): Bir ailenin bütçe hazırlarken gelirinin giderinden fazla olması için öncelikle ne yapması gerekir?',
+                        options: ['Önce zorunlu ihtiyaçları karşılayıp israftan kaçınması', 'Tüm parasını isteklere harcaması', 'Gelirini hiç hesaplamaması', 'Kaynakları sınırsız sanması'],
+                        correct: 0,
+                        info: 'Sağlıklı bir bütçede önce zorunlu ihtiyaçlar planlanır ve tasarruf yapılır.'
+                    },
+                    {
+                        q: '6. Ünite (Teknoloji ve Sosyal Bilimler): Teknolojik araçların bilinçsiz ve aşırı kullanımı aşağıdakilerden hangisine yol açabilir?',
+                        options: ['Yüz yüze aile içi iletişimin zayıflamasına ve göz/duruş sağlığı sorunlarına', 'Toplumsal dayanışmanın artmasına', 'Doğal çevrenin daha hızlı yeşillenmesine', 'Fiziksel hareketliliğin artmasına'],
+                        correct: 0,
+                        info: 'Teknolojik araçları zaman planlaması yaparak, bilinçli ve güvenli kurallara uyarak kullanmalıyız.'
+                    }
+                ],
+                trueFalse: [
+                    { statement: 'Aynı anda hem okulda öğrenci, hem evde çocuk, hem de takımda oyuncu olmak gibi birden fazla rolümüz olabilir.', isTrue: true, info: '1. Ünite: İçinde bulunduğumuz gruplara göre rollerimiz ve sorumluluklarımız değişir.' },
+                    { statement: 'Türkiye\'nin Avrupa kıtasında komşusu olan ülkeler Yunanistan ve Bulgaristan\'dır.', isTrue: true, info: '2. Ünite: Batı sınırımızda Yunanistan ve Bulgaristan ile komşuyuz.' },
+                    { statement: 'Karagöz-Hacivat gölge oyunu ve misafirperverlik geleneği somut kültürel miras ögeleridir.', isTrue: false, info: '3. Ünite: Gelenekler, oyunlar ve sanatlar "somut olmayan kültürel miras" kapsamındadır.' },
+                    { statement: 'Vergi vermek ve kanunlara uymak etkin bir vatandaşın temel sorumluluklarındandır.', isTrue: true, info: '4. Ünite: Haklarımızı kullanırken sorumluluklarımızı da yerine getirmeliyiz.' },
+                    { statement: 'Sağlıklı bir aile bütçesinde giderlerin gelirlerden fazla olması hedeflenir.', isTrue: false, info: '5. Ünite: Bütçe dengesi için giderler gelirleri aşmamalı, tasarruf yapılmalıdır.' },
+                    { statement: 'Teknolojik gelişmeler ulaşım ve haberleşmeyi hızlandırarak toplumsal hayatı kolaylaştırmıştır.', isTrue: true, info: '6. Ünite: Bilinçli kullanıldığında teknoloji hayat kalitemizi artırır.' }
+                ],
+                clues: [
+                    {
+                        hints: [
+                            '3. Ünite (Ortak Mirasımız): Fırat ve Dicle nehirleri arasında kurulan Mezopotamya uygarlığıdır.',
+                            'Çivi yazısını icat ederek tarihi çağları başlatmışlardır.',
+                            'Ziggurat adı verilen çok katlı tapınakları inşa etmişlerdir.'
+                        ],
+                        options: ['Sümerler', 'Hititler', 'Frigler', 'Urartular'],
+                        answer: 'Sümerler'
+                    },
+                    {
+                        hints: [
+                            '3. Ünite (Ortak Mirasımız): Başkenti Gordion (Ankara-Polatlı) olan Anadolu uygarlığıdır.',
+                            'Temel geçim kaynakları tarım ve hayvancılık olduğu için saban kıranlara ağır cezalar vermişlerdir.',
+                            '"Fibula" adı verilen çengelli iğneyi icat etmişlerdir.'
+                        ],
+                        options: ['Frigler', 'Lidyalılar', 'İyonlar', 'Babiller'],
+                        answer: 'Frigler'
+                    },
+                    {
+                        hints: [
+                            '4. Ünite (Yaşayan Demokrasimiz): Tüketici olarak aldığımız bir ürün bozuk çıktığında başvurabileceğimiz resmi kurumdur.',
+                            'Fiş veya faturamızla birlikte hakkımızı yasal yollardan aramamızı sağlar.',
+                            'Etkin vatandaşlık bilincinin önemli bir parçasıdır.'
+                        ],
+                        options: ['Tüketici Hakem Heyeti', 'Meteoroloji Müdürlüğü', 'Nüfus İdaresi', 'Orman İşletmesi'],
+                        answer: 'Tüketici Hakem Heyeti'
+                    }
+                ]
+            },
+            '6': {
+                label: '6. Sınıf (Ortaokul - Maarif Modeli)',
+                units: [
+                    { title: '1. ÖĞRENME ALANI: BİRLİKTE YAŞAMAK', topics: 'Zaman İçinde Değişen Gruplar ve Roller • Millî Değerlerin Birlikteliğe Etkisi • Toplumsal Sorunlar' },
+                    { title: '2. ÖĞRENME ALANI: EVİMİZ DÜNYA', topics: 'Ülkemizin, Kıtaların ve Okyanusların Konumu • Doğal ve Beşerî Çevre • Türk Dünyası ile Kültürel İş Birlikleri' },
+                    { title: '3. ÖĞRENME ALANI: ORTAK MİRASIMIZ', topics: 'İlk Türk Devletleri • İslam Medeniyetinin Katkıları • Türklerin İslamiyet\'i Kabulü ve Anadolu\'nun Türkleşmesi' },
+                    { title: '4. ÖĞRENME ALANI: YAŞAYAN DEMOKRASİMİZ', topics: 'Yönetimin Karar Alma Süreci • Temel Hak ve Sorumluluklar • Dijitalleşme ve Vatandaşlık' },
+                    { title: '5. ÖĞRENME ALANI: HAYATIMIZDAKİ EKONOMİ', topics: 'Ülkemizin Kaynakları • Ekonomik Faaliyetler ve Meslekler • Yatırım ve Pazarlama Süreci' },
+                    { title: '6. ÖĞRENME ALANI: TEKNOLOJİ VE SOSYAL BİLİMLER', topics: 'Ulaşım ve İletişim Teknolojilerinin Kültürel Etkileşimi • Telif ve Patent Süreci' }
+                ],
+                mapPoints: [
+                    {
+                        id: 'malazgirt',
+                        name: 'Malazgirt Ovası (Ortak Mirasımız - Muş)',
+                        x: '72%', y: '48%',
+                        color: 'bg-rose-600',
+                        desc: '3. Öğrenme Alanı (Ortak Mirasımız): 1071 yılında Büyük Selçuklu Sultanı Alparslan\'ın Bizans ordusunu yenerek Anadolu\'nun kapılarını Türklere açtığı ve Anadolu\'nun Türkleşmesini hızlandırdığı yerdir.',
+                        question: 'Malazgirt Zaferi ile Anadolu\'da başlayan yeni dönem hangi gelişmeye zemin hazırlamıştır?',
+                        options: ['Anadolu\'nun Türk yurdu haline gelmesine', 'İlk Türk devletlerinin Orta Asya\'da kurulmasına', 'İslamiyet\'in ilk kez ortaya çıkmasına'],
+                        answer: 'Anadolu\'nun Türk yurdu haline gelmesine'
+                    },
+                    {
+                        id: 'anadolu_konum',
+                        name: 'İstanbul ve Çanakkale Boğazları (Evimiz Dünya)',
+                        x: '20%', y: '25%',
+                        color: 'bg-sky-600',
+                        desc: '2. Öğrenme Alanı (Evimiz Dünya): Asya ve Avrupa kıtalarını birbirine bağlayan, ülkemizin kıtalar ve denizler arasındaki stratejik konumunu gösteren en önemli su yollarıdır.',
+                        question: 'Türkiye\'nin Asya ve Avrupa kıtaları arasında köprü konumunda olması aşağıdakilerden hangisini doğrudan etkiler?',
+                        options: ['Uluslararası ticaret ve ulaşım yolları üzerinde bulunmasını', 'Okyanuslara doğrudan kıyısı olmasını', 'Güney Yarım Küre\'de yer almasını'],
+                        answer: 'Uluslararası ticaret ve ulaşım yolları üzerinde bulunmasını'
+                    },
+                    {
+                        id: 'konya',
+                        name: 'Konya (Türkiye Selçuklu Başkenti)',
+                        x: '36%', y: '58%',
+                        color: 'bg-emerald-600',
+                        desc: '3. Öğrenme Alanı (Ortak Mirasımız): Türkiye Selçuklu Devleti\'ne başkentlik yapmış, İslam medeniyetinin bilim, sanat ve hoşgörü eserleriyle Anadolu\'yu bayındır hale getirdiği merkezdir.',
+                        question: 'Türkiye Selçuklu Devleti\'nin ticareti geliştirmek için ticaret yolları üzerine inşa ettiği konaklama yapılarına ne denir?',
+                        options: ['Kervansaray', 'Kurultay', 'Ziggurat'],
+                        answer: 'Kervansaray'
+                    },
+                    {
+                        id: 'zonguldak_kaynak',
+                        name: 'Zonguldak ve Karadeniz Havzası (Hayatımızdaki Ekonomi)',
+                        x: '34%', y: '18%',
+                        color: 'bg-amber-600',
+                        desc: '5. Öğrenme Alanı (Hayatımızdaki Ekonomi): Taş kömürü ve doğal gaz gibi yer altı kaynaklarımızın çıkarıldığı, enerji ve sanayi yatırımlarının yoğunlaştığı bölgedir.',
+                        question: 'Bir bölgede taş kömürü ve demir-çelik kaynaklarının bulunması o bölgede en çok hangi ekonomik faaliyeti geliştirir?',
+                        options: ['Madencilik ve ağır sanayi', 'Büyükbaş mera hayvancılığı', 'Kış turizmi'],
+                        answer: 'Madencilik ve ağır sanayi'
+                    }
+                ],
+                timeline: [
+                    { id: 1, year: '552', text: 'Bumin Kağan önderliğinde Türk adıyla kurulan ilk devlet olan Kök Türk Devleti\'nin kurulması' },
+                    { id: 2, year: '751', text: 'Talas Savaşı ile Türklerin İslamiyet\'i kabul etmeye başlaması ve İslam medeniyetiyle etkileşim' },
+                    { id: 3, year: '1040', text: 'Dandanakan Savaşı ile Büyük Selçuklu Devleti\'nin resmen kurulması' },
+                    { id: 4, year: '1071', text: 'Malazgirt Zaferi ile Anadolu\'nun kapılarının Türklere açılması ve Türkleşme süreci' }
+                ],
+                matching: [
+                    { id: '6m1', term: 'Kurultay (Toy)', def: '3. Öğrenme Alanı: İlk Türk devletlerinde devlet işlerinin görüşülüp karara bağlandığı danışma meclisi' },
+                    { id: '6m2', term: 'Türk Devletleri Teşkilatı', def: '2. Öğrenme Alanı: Türk dünyası ülkeleri arasında dil, tarih ve kültürel iş birliğini güçlendiren yapı' },
+                    { id: '6m3', term: 'Dijital Vatandaşlık', def: '4. Öğrenme Alanı: Dijital ortamlarda etik kurallara uyan, e-Devlet gibi hizmetleri bilinçli kullanan birey' },
+                    { id: '6m4', term: 'Patent ve Telif Hakkı', def: '6. Öğrenme Alanı: Yeni buluşların ve fikir/sanat eserlerinin sahiplerini yasal olarak koruyan haklar' },
+                    { id: '6m5', term: 'Yatırım ve Girişimcilik', def: '5. Öğrenme Alanı: Ülkemizin kaynaklarını değerlendirerek yeni üretim ve istihdam alanları oluşturma' }
+                ],
+                quiz: [
+                    {
+                        q: '1. Öğrenme Alanı (Birlikte Yaşamak): Millî bayramlarımız, yardımlaşma geleneklerimiz ve ortak tarih bilincimiz toplum hayatında en çok neyi sağlar?',
+                        options: ['Millî değerlerin güçlenmesini ve toplumsal birlikteliğin korunmasını', 'Bireylerin birbirinden uzaklaşmasını', 'Sadece ekonomik kazanç elde edilmesini', 'Rollerin tamamen ortadan kalkmasını'],
+                        correct: 0,
+                        info: 'Millî ve manevi değerlerimiz toplumsal dayanışmayı artırarak zor zamanlarda birlik olmamızı sağlar.'
+                    },
+                    {
+                        q: '2. Öğrenme Alanı (Evimiz Dünya): Türkiye\'nin mutlak (matematik) konumu ifade edilirken aşağıdakilerden hangisi kullanılır?',
+                        options: ['Üç tarafının denizlerle çevrili olması', '36°-42° Kuzey paralelleri ile 26°-45° Doğu meridyenleri arasında yer alması', 'Türk dünyası ile kültürel bağlarının bulunması', 'Ortalama yükseltisinin fazla olması'],
+                        correct: 1,
+                        info: 'Paralel ve meridyen dereceleri bir yerin Ekvator\'a ve Başlangıç Meridyeni\'ne göre mutlak konumunu belirler.'
+                    },
+                    {
+                        q: '3. Öğrenme Alanı (Ortak Mirasımız): Türklerin İslamiyet\'i kabul etmesiyle birlikte İslam medeniyetine sağladıkları katkılar arasında aşağıdakilerden hangisi yer alır?',
+                        options: ['Bilim insanları yetiştirmeleri, medreseler, kervansaraylar ve mimari eserler inşa etmeleri', 'Sadece konargöçer yaşamı sürdürmeleri', 'Yazıyı ilk kez icat etmeleri', 'Parayı ilk kez kullanmaları'],
+                        correct: 0,
+                        info: 'Karahanlılar, Gazneliler ve Selçuklular dönemlerinde Farabi, İbn-i Sina, Biruni gibi bilim insanları yetişmiş ve pek çok mimari eser yapılmıştır.'
+                    },
+                    {
+                        q: '4. Öğrenme Alanı (Yaşayan Demokrasimiz): Dijitalleşme ile birlikte vatandaşların devlet kurumlarındaki işlemlerini hızlı ve güvenli biçimde internet üzerinden yapabilmesini sağlayan platform hangisidir?',
+                        options: ['e-Devlet Kapısı', 'Sosyal Medya Forumları', 'Çevrim İçi Oyun Portalları', 'Alışveriş Siteleri'],
+                        correct: 0,
+                        info: 'Dijital vatandaşlık kapsamında e-Devlet üzerinden pek çok resmi belge ve kamu hizmetine kolayca ulaşılabilir.'
+                    },
+                    {
+                        q: '5. Öğrenme Alanı (Hayatımızdaki Ekonomi): Yeni bir ürün üreten veya ticari bir girişimde bulunan bir kişinin ürününü müşterilere tanıtma ve ulaştırma faaliyetlerine ne ad verilir?',
+                        options: ['Pazarlama süreci', 'Doğal kaynak tüketimi', 'Nüfus sayımı', 'Telif koruması'],
+                        correct: 0,
+                        info: 'Yatırım ve üretim aşamasından sonra ürünün doğru hedef kitleye ulaştırılması pazarlama sürecidir.'
+                    },
+                    {
+                        q: '6. Öğrenme Alanı (Teknoloji ve Sosyal Bilimler): Yeni bir teknolojik icat veya buluş geliştiren bir mucidin buluşunun izinsiz kopyalanmasını önlemek için alması gereken yasal belge hangisidir?',
+                        options: ['Patent belgesi', 'Pasaport', 'Sürücü belgesi', 'Nüfus cüzdanı'],
+                        correct: 0,
+                        info: 'Buluşlar için "Patent", kitap, müzik ve yazılım gibi fikir-sanat eserleri için ise "Telif Hakkı" koruması alınır.'
+                    }
+                ],
+                trueFalse: [
+                    { statement: 'Zaman içinde yaşımız ilerledikçe içinde yer aldığımız gruplar ve üstlendiğimiz roller değişebilir.', isTrue: true, info: '1. Öğrenme Alanı: Bireyler yaşam boyu farklı gruplara katılır ve yeni roller üstlenir.' },
+                    { statement: 'Türkiye, 36°-42° Güney paralelleri arasında yer aldığı için dört mevsimi belirgin yaşar.', isTrue: false, info: '2. Öğrenme Alanı: Türkiye Ekvator\'un kuzeyinde, 36°-42° Kuzey paralelleri arasındadır.' },
+                    { statement: 'İlk Türk devletlerinde boyların birleşmesiyle oluşan devlete "İl" veya "El" adı verilirdi.', isTrue: true, info: '3. Öğrenme Alanı: Oguş (aile) → Urug → Boy → Budun → İl şeklinde toplumsal yapı oluşurdu.' },
+                    { statement: 'Dijital vatandaşlık, internet ortamında başkalarının kişisel verilerini izinsiz paylaşma özgürlüğüdür.', isTrue: false, info: '4. Öğrenme Alanı: Dijital vatandaşlık etik kurallara uymayı ve haklara saygıyı gerektirir.' },
+                    { statement: 'Ülkemizin yenilenebilir enerji kaynakları arasında güneş, rüzgâr, hidroelektrik ve jeotermal enerji bulunur.', isTrue: true, info: '5. Öğrenme Alanı: Yenilenebilir kaynaklar doğaya zarar vermeden sürdürülebilir enerji sağlar.' },
+                    { statement: 'Bir yazarın kitabını veya bir müzisyenin bestesini izinsiz çoğaltmak telif hakkı ihlalidir.', isTrue: true, info: '6. Öğrenme Alanı: Fikir ve sanat eserleri telif hakkı kanunlarıyla korunur.' }
+                ],
+                clues: [
+                    {
+                        hints: [
+                            '3. Öğrenme Alanı (Ortak Mirasımız): Tarihte "Türk" adını devlet adında kullanan ilk Türk devletidir.',
+                            'Bumin Kağan önderliğinde Ötüken merkezli kurulmuştur.',
+                            'Türk tarihinin ilk yazılı belgeleri olan Orhun Yazıtları bu devlet döneminde dikilmiştir.'
+                        ],
+                        options: ['Kök Türk Devleti', 'Asya Hun Devleti', 'Uygur Devleti', 'Karahanlılar'],
+                        answer: 'Kök Türk Devleti'
+                    },
+                    {
+                        hints: [
+                            '3. Öğrenme Alanı (Ortak Mirasımız): 1071 yılında Büyük Selçuklu Sultanı Alparslan ile Bizans İmparatoru Romen Diyojen arasında yapılmıştır.',
+                            'Bu zaferle Anadolu\'nun kapıları Türklere açılmıştır.',
+                            'Anadolu\'da ilk Türk beyliklerinin kurulmasına zemin hazırlamıştır.'
+                        ],
+                        options: ['Malazgirt Savaşı', 'Talas Savaşı', 'Dandanakan Savaşı', 'Miryokefalon Savaşı'],
+                        answer: 'Malazgirt Savaşı'
+                    },
+                    {
+                        hints: [
+                            '2. Öğrenme Alanı (Evimiz Dünya): Türk dünyası ülkeleri arasındaki iş birliğini güçlendirmek amacıyla kurulmuş uluslararası kuruluştur.',
+                            'Türkiye, Azerbaycan, Kazakistan, Kırgızistan ve Özbekistan üye ülkeler arasındadır.',
+                            'Kültürel, ekonomik ve diplomatik dayanışmayı hedefler.'
+                        ],
+                        options: ['Türk Devletleri Teşkilatı', 'Avrupa Birliği', 'NATO', 'G20'],
+                        answer: 'Türk Devletleri Teşkilatı'
+                    }
+                ]
+            },
+            '7': {
+                label: '7. Sınıf (Ortaokul - Maarif Modeli)',
+                units: [
+                    { title: '1. ÖĞRENME ALANI: BİRLİKTE YAŞAMAK', topics: 'Gruplarda ve Sosyal Hayatta İletişimin Önemi • Özel Gereksinimli Bireyler İçin Fırsat Eşitliği • Millî Meseleler Karşısında Türk Toplumunun Tutum ve Davranışları' },
+                    { title: '2. ÖĞRENME ALANI: EVİMİZ DÜNYA', topics: 'Küreselleşmenin İnsan ve Toplum Hayatına Etkisi • Bölgesel ve Küresel Sorunların Çözümünde Ülkemizin Rolü' },
+                    { title: '3. ÖĞRENME ALANI: ORTAK MİRASIMIZ', topics: 'Osmanlı Devleti’nin Cihan Devleti Hâline Gelmesini Sağlayan Politikalar • Osmanlı Devleti’nin Uygulamaya Koyduğu Yenilikler • Osmanlı Kültür ve Medeniyeti' },
+                    { title: '4. ÖĞRENME ALANI: YAŞAYAN DEMOKRASİMİZ', topics: 'Türkiye Cumhuriyeti’nin Nitelikleri • Türkiye Cumhuriyeti’nin Yönetim Yapısı (Kuvvetler Ayrılığı) • Ülkemizde Demokrasinin Gelişimi • Demokrasinin Uygulanma Sürecinde Karşılaşılan Sorunlar' },
+                    { title: '5. ÖĞRENME ALANI: HAYATIMIZDAKİ EKONOMİ', topics: 'Millî Kalkınma Hamleleri (Türkiye İktisat Kongresi\'nden Günümüze) • Ekonomik Gelişmişlik ile Üretim, Dağıtım ve Tüketim Arasındaki Döngü' },
+                    { title: '6. ÖĞRENME ALANI: TEKNOLOJİ VE SOSYAL BİLİMLER', topics: 'Bilimsel ve Teknolojik Gelişmelerin Gelecekteki Hayata Etkisi (Yapay Zekâ) • Sosyal Bilimlerin Çalışma Alanları • Toplumsal Problemlere Çözüm Üretme' }
+                ],
+                mapPoints: [
+                    {
+                        id: 'sogut_7',
+                        name: 'Söğüt ve Rumeli Geçişi (Ortak Mirasımız)',
+                        x: '23%', y: '33%',
+                        color: 'bg-emerald-600',
+                        desc: '3. Öğrenme Alanı (Ortak Mirasımız): Osmanlı Devleti\'nin fetih, gaza, iskân ve istimalet (hoşgörü) politikalarıyla kısa sürede Balkanlar ve Anadolu\'da bir cihan devletine dönüşmeye başladığı merkezdir.',
+                        question: 'Osmanlı Devleti\'nin fethettiği bölgelerdeki gayrimüslim halka din ve vicdan özgürlüğü tanıyarak gönüllerini kazanma politikasına ne denir?',
+                        options: ['İstimalet (Hoşgörü) Politikası', 'İltizam Sistemi', 'Mütesellimlik'],
+                        answer: 'İstimalet (Hoşgörü) Politikası'
+                    },
+                    {
+                        id: 'istanbul_7',
+                        name: 'İstanbul (Osmanlı Kültür, Sanat ve Islahat Merkezi)',
+                        x: '21%', y: '24%',
+                        color: 'bg-rose-600',
+                        desc: '3. Öğrenme Alanı (Ortak Mirasımız): 1453\'te fethedilerek başkent yapılan; matbaa, posta teşkilatı ve eğitim kurumları gibi yeniliklerin (ıslahatların) hayata geçirildiği medeniyet merkezidir.',
+                        question: 'Osmanlı Devleti\'nin 18. ve 19. yüzyıllarda Avrupa\'yı örnek alarak kurumlarını yenileme çabalarına genel olarak ne ad verilir?',
+                        options: ['Islahat', 'Fetret', 'İskân'],
+                        answer: 'Islahat'
+                    },
+                    {
+                        id: 'ankara_7',
+                        name: 'Ankara (Yaşayan Demokrasimiz - Kuvvetler Ayrılığı)',
+                        x: '35%', y: '37%',
+                        color: 'bg-sky-600',
+                        desc: '4. Öğrenme Alanı (Yaşayan Demokrasimiz): Türkiye Cumhuriyeti\'nin demokratik, laik, sosyal bir hukuk devleti olarak yasama, yürütme ve yargı organlarıyla yönetildiği başkentimizdir.',
+                        question: 'Anayasamıza göre ülkemizde kanun yapma (yasama) yetkisi hangi organa aittir?',
+                        options: ['Türkiye Büyük Millet Meclisi (TBMM)', 'Bağımsız Mahkemeler', 'Bakanlıklar'],
+                        answer: 'Türkiye Büyük Millet Meclisi (TBMM)'
+                    },
+                    {
+                        id: 'izmir_7',
+                        name: 'İzmir (Millî Kalkınma Hamleleri)',
+                        x: '13%', y: '52%',
+                        color: 'bg-amber-600',
+                        desc: '5. Öğrenme Alanı (Hayatımızdaki Ekonomi): 1923 yılında toplanan Türkiye İktisat Kongresi ile yerli ve millî ekonomi temellerinin atıldığı, ticaret ve sanayi liman şehrimizdir.',
+                        question: 'Türkiye İktisat Kongresi\'nde alınan kararların temel amacı aşağıdakilerden hangisidir?',
+                        options: ['Ekonomik bağımsızlığı ve yerli üretimi güçlendirmek', 'Yabancı kapitülasyonları genişletmek', 'Tarımsal üretimi azaltmak'],
+                        answer: 'Ekonomik bağımsızlığı ve yerli üretimi güçlendirmek'
+                    }
+                ],
+                timeline: [
+                    { id: 1, year: '1453', text: 'İstanbul\'un Fethi ile Osmanlı Devleti\'nin cihan devleti konumuna yükselmesi' },
+                    { id: 2, year: '1727', text: 'Lale Devri\'nde İbrahim Müteferrika tarafından ilk Türk matbaasının kurulması' },
+                    { id: 3, year: '1876', text: 'Kanun-i Esasi\'nin ilanıyla Türk tarihinde ilk kez anayasal ve meşruti yönetime geçilmesi' },
+                    { id: 4, year: '1923', text: 'Türkiye İktisat Kongresi\'nin toplanması ve Cumhuriyet\'in ilanıyla millî egemenliğin pekişmesi' }
+                ],
+                matching: [
+                    { id: '7m1', term: 'Erişilebilirlik ve Kapsayıcılık', def: '1. Öğrenme Alanı: Özel gereksinimli bireylerin toplumsal hayata eşit ve bağımsız katılımının sağlanması' },
+                    { id: '7m2', term: 'Küreselleşme', def: '2. Öğrenme Alanı: İletişim, ulaşım ve ticaretin hızlanmasıyla dünya toplumlarının ekonomik ve kültürel etkileşiminin artması' },
+                    { id: '7m3', term: 'İskân ve İstimalet', def: '3. Öğrenme Alanı: Osmanlı\'nın fethettiği yerlere Türkmenleri yerleştirme ve halka hoşgörüyle yaklaşma politikası' },
+                    { id: '7m4', term: 'Kuvvetler Ayrılığı', def: '4. Öğrenme Alanı: Demokratik hukuk devletinde yasama, yürütme ve yargı yetkilerinin farklı organlarda toplanması' },
+                    { id: '7m5', term: 'Sosyoloji ve Psikoloji', def: '6. Öğrenme Alanı: Toplum yapısını ve insan davranışlarını bilimsel yöntemlerle inceleyen sosyal bilim dalları' }
+                ],
+                quiz: [
+                    {
+                        q: '1. Öğrenme Alanı (Birlikte Yaşamak): Toplumsal hayatta özel gereksinimli bireyler için fırsat eşitliği sağlamak amacıyla yapılan düzenlemelere ne ad verilir?',
+                        options: ['Erişilebilirlik ve kapsayıcılık uygulamaları', 'Kitle iletişim tekeli', 'Kültürel asimilasyon', 'Ekonomik ambargo'],
+                        correct: 0,
+                        info: 'Rampalar, sesli uyarı sistemleri, işaret dili desteği ve erişilebilir eğitim ortamları fırsat eşitliğini destekler.'
+                    },
+                    {
+                        q: '2. Öğrenme Alanı (Evimiz Dünya): Türkiye\'nin küresel ve bölgesel sorunların çözümünde üstlendiği roller arasında aşağıdakilerden hangisi yer alır?',
+                        options: ['Barış diplomasisi yürütmek, insani yardım ulaştırmak ve uluslararası iş birliklerine katılmak', 'Komşu ülkelerle tüm diplomatik ilişkileri kesmek', 'Uluslararası yardım kuruluşlarından ayrılmak', 'Sadece kendi sınırları içindeki olaylarla ilgilenmek'],
+                        correct: 0,
+                        info: 'Türkiye; BM, TİKA, AFAD ve Türk Devletleri Teşkilatı gibi yapılar aracılığıyla barış ve insani yardıma öncülük eder.'
+                    },
+                    {
+                        q: '3. Öğrenme Alanı (Ortak Mirasımız): Osmanlı kültür ve medeniyetinde vakıf kurumlarının yaygın olması toplum hayatına en çok hangi katkıyı sağlamıştır?',
+                        options: ['Eğitim, sağlık ve sosyal yardımlaşma hizmetlerinin halkın yararına ücretsiz sunulmasını', 'Vergi oranlarının sürekli artırılmasını', 'Dış borçlanmanın hızlanmasını', 'Sadece askeri harcamaların karşılanmasını'],
+                        correct: 0,
+                        info: 'Osmanlı\'da vakıflar aracılığıyla medreseler, darüşşifalar (hastaneler), imarethaneler ve köprüler inşa edilerek sosyal dayanışma güçlenmiştir.'
+                    },
+                    {
+                        q: '4. Öğrenme Alanı (Yaşayan Demokrasimiz): Türkiye Cumhuriyeti\'nin niteliklerinden biri olan "Sosyal Devlet" ilkesi aşağıdakilerden hangisini gerektirir?',
+                        options: ['Vatandaşların eğitim, sağlık ve sosyal güvenlik ihtiyaçlarını karşılayarak yaşam refahını korumayı', 'Devletin ekonomi ve sosyal hayatla hiç ilgilenmemesini', 'Kanunların sadece belirli bir gruba uygulanmasını', 'Yargı yetkisinin yürütmeye bağlanmasını'],
+                        correct: 0,
+                        info: 'Sosyal devlet; fırsat eşitliğini sağlayan, dezavantajlı grupları koruyan ve temel kamu hizmetlerini sunan devlettir.'
+                    },
+                    {
+                        q: '5. Öğrenme Alanı (Hayatımızdaki Ekonomi): 1923\'te toplanan Türkiye İktisat Kongresi\'nden günümüze uzanan millî kalkınma hamlelerinin temel hedefi nedir?',
+                        options: ['Yerli ve millî üretimi artırarak dışa bağımlılığı azaltmak ve sürdürülebilir kalkınma sağlamak', 'Sadece ithal ürün tüketimini teşvik etmek', 'Sanayi yatırımlarını tamamen durdurmak', 'Ham maddeyi işlemeden ucuza satmak'],
+                        correct: 0,
+                        info: 'Yerli teknoloji, tarım, sanayi ve enerji hamleleri ülkemizin ekonomik bağımsızlığını ve kalkınmasını güçlendirir.'
+                    },
+                    {
+                        q: '6. Öğrenme Alanı (Teknoloji ve Sosyal Bilimler): Bir araştırmacı, göç olaylarının toplum yapısı ve aile ilişkileri üzerindeki etkisini inceliyorsa hangi sosyal bilim dalının yöntemlerinden yararlanır?',
+                        options: ['Sosyoloji (Toplum Bilimi)', 'Astronomi', 'Jeoloji', 'Botanik'],
+                        correct: 0,
+                        info: 'Sosyoloji; toplumsal ilişkileri, kurumları ve toplumsal değişimleri inceleyen sosyal bilim disiplinidir.'
+                    }
+                ],
+                trueFalse: [
+                    { statement: 'Etkili iletişimde "Sen dili" yerine yargılayıcı olmayan "Ben dili" kullanmak anlaşmazlıkları azaltır.', isTrue: true, info: '1. Öğrenme Alanı: Ben dili duygularımızı ifade ederek karşımızdakini savunmaya itmeden iletişim kurmamızı sağlar.' },
+                    { statement: 'Küreselleşme sadece ekonomik alanı etkiler, kültür ve günlük yaşam üzerinde hiçbir etkisi yoktur.', isTrue: false, info: '2. Öğrenme Alanı: Küreselleşme kültür, iletişim, teknoloji ve tüketim alışkanlıklarını da etkiler.' },
+                    { statement: 'Osmanlı Devleti\'nin Rumeli\'de fethettiği yerlere Anadolu\'dan Türkmen aileleri yerleştirmesine "İskân Politikası" denir.', isTrue: true, info: '3. Öğrenme Alanı: İskân politikası fethedilen toprakların Türkleşmesini ve kalıcı olmasını sağlamıştır.' },
+                    { statement: 'Türkiye Cumhuriyeti\'nde yargı yetkisi doğrudan hükümete (yürütmeye) bağlıdır.', isTrue: false, info: '4. Öğrenme Alanı: Hukuk devletinde yargı yetkisi bağımsız ve tarafsız mahkemelerce kullanılır.' },
+                    { statement: 'Üretim, dağıtım ve tüketim halkalarından birinin aksaması ekonomik döngüyü olumsuz etkiler.', isTrue: true, info: '5. Öğrenme Alanı: Bu üç aşama birbirine bağlı bir ekonomik zincir oluşturur.' },
+                    { statement: 'Yapay zekâ ve dijital teknolojilerin gelişmesi gelecekte bazı mesleklerin dönüşmesine ve yeni mesleklerin ortaya çıkmasına yol açmaktadır.', isTrue: true, info: '6. Öğrenme Alanı: Bilimsel gelişmeler meslek profillerini sürekli dönüştürmektedir.' }
+                ],
+                clues: [
+                    {
+                        hints: [
+                            '3. Öğrenme Alanı (Ortak Mirasımız): Osmanlı Devleti\'nin fethettiği bölgelerdeki halka inanç ve yaşam özgürlüğü tanımasıdır.',
+                            'Kelime anlamı "meylettirme, gönül alma ve hoşgörü" demektir.',
+                            'Balkan halklarının Osmanlı yönetimine ısınmasını kolaylaştırmıştır.'
+                        ],
+                        options: ['İstimalet Politikası', 'İltizam Sistemi', 'Tımar Sistemi', 'Devşirme Sistemi'],
+                        answer: 'İstimalet Politikası'
+                    },
+                    {
+                        hints: [
+                            '4. Öğrenme Alanı (Yaşayan Demokrasimiz): Demokratik yönetimlerde devlet gücünün tek elde toplanmasını önleyen ilkedir.',
+                            'Yasama, yürütme ve yargı yetkilerinin ayrı organlar tarafından kullanılmasını ifade eder.',
+                            'Vatandaşların temel hak ve özgürlüklerini güvence altına alır.'
+                        ],
+                        options: ['Kuvvetler Ayrılığı', 'Güçler Birliği', 'Mutlak Monarşi', 'Otokrasi'],
+                        answer: 'Kuvvetler Ayrılığı'
+                    },
+                    {
+                        hints: [
+                            '5. Öğrenme Alanı (Hayatımızdaki Ekonomi): 17 Şubat 1923 tarihinde İzmir\'de toplanan ekonomi kongresidir.',
+                            'Başkanlığını Kâzım Karabekir yapmıştır.',
+                            'Misak-ı İktisadi (Ekonomi Yemini) kararları burada kabul edilmiştir.'
+                        ],
+                        options: ['Türkiye İktisat Kongresi', 'Sivas Kongresi', 'Erzurum Kongresi', 'Maarif Kongresi'],
+                        answer: 'Türkiye İktisat Kongresi'
+                    }
+                ]
+            },
+            '8': {
+                label: '8. Sınıf (T.C. İnkılap Tarihi ve Atatürkçülük)',
+                units: [
+                    { title: '1. ÜNİTE: BİR KAHRAMAN DOĞUYOR', topics: 'Avrupa\'daki Gelişmeler • 20. Yüzyılda Osmanlı Devleti • Mustafa Kemal\'in Çocukluğu, Eğitim ve Fikir Hayatı • Askerlik Hayatı' },
+                    { title: '2. ÜNİTE: MİLLÎ UYANIŞ (BAĞIMSIZLIK YOLUNDA ATILAN ADIMLAR)', topics: 'I. Dünya Savaşı ve Osmanlı Devleti • Mondros Ateşkesi ve İşgaller • Kuvâ-yı Millîye ve Cemiyetler • Hazırlık Dönemi • BMM\'nin Açılması ve Sevr Antlaşması' },
+                    { title: '3. ÜNİTE: MİLLÎ BİR DESTAN (YA İSTİKLAL YA ÖLÜM!)', topics: 'Kurtuluş Savaşı Cepheleri (Doğu, Güney, Batı) • Maarif Kongresi • Tekâlif-i Millîye Emirleri • Sakarya ve Büyük Taarruz • Lozan Barış Antlaşması' },
+                    { title: '4. ÜNİTE: ATATÜRKÇÜLÜK VE ÇAĞDAŞLAŞAN TÜRKİYE', topics: 'Atatürk İlkeleri • Siyasi, Toplumsal, Hukuk, Eğitim-Kültür ve Ekonomi Alanlarında Yapılan İnkılaplar' },
+                    { title: '5. ÜNİTE: DEMOKRATİKLEŞME ÇABALARI', topics: 'Çok Partili Hayata Geçiş Denemeleri (Terakkiperver ve Serbest Cumhuriyet Fırkaları) • Mustafa Kemal\'e Suikast Girişimi' },
+                    { title: '6. ÜNİTE: ATATÜRK DÖNEMİ TÜRK DIŞ POLİTİKASI', topics: 'Dış Politika İlkeleri • Musul Sorunu • Nüfus Mübadelesi • Milletler Cemiyeti • Balkan Antantı • Montrö Boğazlar Sözleşmesi • Sadabat Paktı • Hatay\'ın Katılması' },
+                    { title: '7. ÜNİTE: ATATÜRK\'ÜN ÖLÜMÜ VE SONRASI', topics: 'Atatürk\'ün Vefatı ve Yankıları • Eserleri (Nutuk vb.) • II. Dünya Savaşı Sürecinde Türkiye\'nin Denge Politikası' }
+                ],
+                mapPoints: [
+                    {
+                        id: 'selanik',
+                        name: 'Selanik (1. Ünite: Bir Kahraman Doğuyor)',
+                        x: '8%', y: '22%',
+                        color: 'bg-sky-600',
+                        desc: 'Çok uluslu yapısı, işlek limanı ve Avrupa\'dan gelen gazete/dergilerle fikir özgürlüğünün yoğun olduğu, Mustafa Kemal\'in doğup büyüdüğü ve fikir hayatının şekillendiği şehirdir.',
+                        question: 'Selanik\'in çok uluslu ve kültürlü yapısı Mustafa Kemal\'e en çok hangi özelliği kazandırmıştır?',
+                        options: ['Farklı fikirlere açık ve hoşgörülü olma', 'Sadece askerlik alanında uzmanlaşma', 'Denizcilik ticareti yapma'],
+                        answer: 'Farklı fikirlere açık ve hoşgörülü olma'
+                    },
+                    {
+                        id: 'samsun_erzurum',
+                        name: 'Samsun & Erzurum (2. Ünite: Millî Uyanış)',
+                        x: '56%', y: '20%',
+                        color: 'bg-rose-600',
+                        desc: '19 Mayıs 1919\'da Samsun\'a çıkışla başlayan Millî Mücadele; Havza, Amasya, Erzurum ve Sivas Kongreleri ile tüm yurda yayılarak millet iradesini harekete geçirmiştir.',
+                        question: 'Erzurum Kongresi toplanış bakımından bölgesel olmasına rağmen aldığı kararlar bakımından nasıldır?',
+                        options: ['Ulusal (Millî)', 'Yerel', 'Uluslararası'],
+                        answer: 'Ulusal (Millî)'
+                    },
+                    {
+                        id: 'sakarya_kocatepe',
+                        name: 'Sakarya & Kocatepe (3. Ünite: Millî Bir Destan)',
+                        x: '27%', y: '44%',
+                        color: 'bg-amber-600',
+                        desc: 'Kütahya-Eskişehir savaşları sırasında Maarif Kongresi toplanmış, Tekâlif-i Millîye Emirleri yayımlanmış; Sakarya Meydan Savaşı ve Büyük Taarruz ile Anadolu düşman işgalinden kurtarılmıştır.',
+                        question: 'Sakarya Meydan Muharebesi\'nden sonra TBMM tarafından Mustafa Kemal\'e verilen unvanlar nelerdir?',
+                        options: ['Gazi ve Mareşal', 'Başkomutan ve Cumhurbaşkanı', 'Paşa ve Komutan'],
+                        answer: 'Gazi ve Mareşal'
+                    },
+                    {
+                        id: 'hatay_bogazlar',
+                        name: 'Hatay (6. Ünite: Atatürk Dönemi Dış Politika)',
+                        x: '46%', y: '72%',
+                        color: 'bg-emerald-600',
+                        desc: 'Atatürk\'ün "Kırk asırlık Türk yurdu düşman elinde esir kalamaz" diyerek büyük önem verdiği Hatay, 1939 yılında kendi meclisinin kararıyla anavatana katılmıştır.',
+                        question: 'Hatay\'ın anavatana katılması Atatürk\'ün hangi dış politika ilkesinin bir sonucudur?',
+                        options: ['Gerçekçilik ve barışçıl diplomasi', 'Sömürgecilik', 'İçe kapanmacılık'],
+                        answer: 'Gerçekçilik ve barışçıl diplomasi'
+                    }
+                ],
+                timeline: [
+                    { id: 1, year: '19 Mayıs 1919', text: 'Mustafa Kemal\'in Samsun\'a çıkarak Millî Mücadele\'yi başlatması (2. Ünite)' },
+                    { id: 2, year: '24 Temmuz 1923', text: 'Lozan Barış Antlaşması ile yeni Türk devletinin bağımsızlığının tanınması (3. Ünite)' },
+                    { id: 3, year: '1924 - 1934', text: 'Atatürk ilkeleri doğrultusunda hukuk, eğitim, toplumsal ve ekonomik inkılapların yapılması (4. Ünite)' },
+                    { id: 4, year: '20 Temmuz 1936', text: 'Montrö Boğazlar Sözleşmesi ile Boğazlar üzerindeki Türk egemenliğinin kesinleşmesi (6. Ünite)' },
+                    { id: 5, year: '1939', text: 'Hatay\'ın anavatana katılması ve II. Dünya Savaşı\'nın başlaması (6-7. Ünite)' }
+                ],
+                matching: [
+                    { id: '8m1', term: 'Tekâlif-i Millîye Emirleri', def: '3. Ünite: Sakarya Savaşı öncesinde ordunun ihtiyaçlarını karşılamak için yayımlanan millî yükümlülük emirleri' },
+                    { id: '8m2', term: 'Tevhid-i Tedrisat Kanunu', def: '4. Ünite: Ülkedeki tüm eğitim kurumlarının Millî Eğitim Bakanlığına bağlanarak eğitimde birliğin sağlanması' },
+                    { id: '8m3', term: 'Çok Partili Hayat Denemeleri', def: '5. Ünite: Demokrasiyi güçlendirmek ve hükümeti denetlemek amacıyla yeni siyasi partilerin kurulması' },
+                    { id: '8m4', term: 'Montrö Boğazlar Sözleşmesi', def: '6. Ünite: Uluslararası Boğazlar Komisyonu\'nun kaldırılarak Boğazların tam egemenliğinin Türkiye\'ye geçmesi' },
+                    { id: '8m5', term: 'Nutuk', def: '7. Ünite: Atatürk\'ün 1919-1927 yılları arasındaki Millî Mücadele ve inkılap sürecini anlattığı büyük eseri' }
+                ],
+                quiz: [
+                    {
+                        q: '1. Ünite (Bir Kahraman Doğuyor): Mustafa Kemal\'in "Vatan ve Hürriyet Cemiyeti"ni Şam\'da kurması ve II. Meşrutiyet\'in ilanında rol alması onun hangi kişilik özelliğini gösterir?',
+                        options: ['Teşkilatçılığı, liderliği ve vatanseverliğini', 'Sadece sanata ilgi duyduğunu', 'Dış politikada yalnızlık istediğini', 'Askerlikten uzaklaştığını'],
+                        correct: 0,
+                        info: 'Mustafa Kemal henüz genç bir subayken bile ülke sorunlarına kayıtsız kalmamış, arkadaşlarını örgütleyerek teşkilatçılık yönünü göstermiştir.'
+                    },
+                    {
+                        q: '2. Ünite (Millî Uyanış): Amasya Genelgesi\'nde yer alan "Milletin bağımsızlığını yine milletin azim ve kararı kurtaracaktır." maddesi Kurtuluş Savaşı\'nın neyini belirtir?',
+                        options: ['Sadece gerekçesini', 'Amacını ve yöntemini', 'Sadece sonuçlarını', 'Ekonomik hedeflerini'],
+                        correct: 1,
+                        info: 'Bu madde Kurtuluş Savaşı\'nın hem amacını (milletin bağımsızlığı) hem de yöntemini (milletin azim ve kararı) açıklar.'
+                    },
+                    {
+                        q: '3. Ünite (Millî Bir Destan): Kütahya-Eskişehir Savaşları devam ederken Mustafa Kemal\'in Ankara\'da "Maarif Kongresi"ni toplaması aşağıdakilerden hangisine verdiği önemi gösterir?',
+                        options: ['Savaş koşullarında bile eğitime ve cehaletle mücadeleye', 'Yabancı okulların artırılmasına', 'Tarım vergilerinin yükseltilmesine', 'Sadece askeri ittifaklara'],
+                        correct: 0,
+                        info: 'Atatürk, en zorlu savaş günlerinde bile ülkenin geleceği için eğitimi ve öğretmenleri en ön planda tutmuştur.'
+                    },
+                    {
+                        q: '4. Ünite (Atatürkçülük ve Çağdaşlaşan Türkiye): Türk Medeni Kanunu\'nun kabul edilmesiyle kadınlara evlenme, boşanma, miras ve meslek seçme haklarının tanınması hangi ilkelerle doğrudan ilgilidir?',
+                        options: ['Halkçılık ve Laiklik', 'Devletçilik ve Milliyetçilik', 'Sadece Devletçilik', 'Sadece İnkılapçılık'],
+                        correct: 0,
+                        info: 'Kadın-erkek eşitliğini sağlaması Halkçılık; hukuk kurallarının akıl ve bilime dayandırılması ise Laiklik ilkesiyle ilgilidir.'
+                    },
+                    {
+                        q: '5. Ünite (Demokratikleşme Çabaları): Cumhuriyetin ilk yıllarında Terakkiperver Cumhuriyet Fırkası ve Serbest Cumhuriyet Fırkası\'nın kurulmasının temel amacı nedir?',
+                        options: ['Çok partili demokratik hayata geçmek ve hükümetin denetlenmesini sağlamak', 'Tek parti yönetimini kalıcı hale getirmek', 'Saltanatı geri getirmek', 'Dış borçları artırmak'],
+                        correct: 0,
+                        info: 'Atatürk, farklı fikirlerin mecliste temsil edilmesi ve demokrasinin tam anlamıyla yerleşmesi için çok partili hayatı desteklemiştir.'
+                    },
+                    {
+                        q: '6. Ünite (Atatürk Dönemi Türk Dış Politikası): Türkiye\'nin 1934\'te Balkan Antantı\'nı ve 1937\'de Sadabat Paktı\'nı imzalamasındaki temel ortak amaç nedir?',
+                        options: ['II. Dünya Savaşı öncesinde batı ve doğu sınırlarının güvenliğini barışçıl ittifaklarla korumak', 'Yeni topraklar fethetmek', 'Milletler Cemiyeti\'nden ayrılmak', 'Boğazları ticarete kapatmak'],
+                        correct: 0,
+                        info: 'Türkiye, Atatürk\'ün "Yurtta sulh, cihanda sulh" ilkesi doğrultusunda komşularıyla bölgesel barış paktları kurmuştur.'
+                    },
+                    {
+                        q: '7. Ünite (Atatürk\'ün Ölümü ve Sonrası): Türkiye\'nin II. Dünya Savaşı yıllarında izlediği dış politikanın temel özelliği aşağıdakilerden hangisidir?',
+                        options: ['Ülkeyi savaşın yıkımından korumaya yönelik denge ve tarafsızlık siyaseti izlemek', 'Savaşın ilk gününden itibaren cepheye asker göndermek', 'Tüm komşularla diplomatik ilişkileri kesmek', 'Ekonomik kalkınma planlarını tamamen iptal etmek'],
+                        correct: 0,
+                        info: 'Türkiye, II. Dünya Savaşı boyunca hem Müttefik hem Mihver devletlerle dengeli diplomasi yürüterek ülkeyi fiilen savaşa sokmamayı başarmıştır.'
+                    }
+                ],
+                trueFalse: [
+                    { statement: 'Fransız İhtilali\'nin yaydığı milliyetçilik akımı çok uluslu yapıya sahip Osmanlı Devleti\'ni olumsuz etkilemiştir.', isTrue: true, info: '1. Ünite: Azınlık isyanlarının artmasında milliyetçilik akımı etkili olmuştur.' },
+                    { statement: 'Mondros Ateşkes Antlaşması\'nın 7. maddesi İtilaf Devletleri\'ne güvenliklerini tehdit altında gördükleri herhangi bir yeri işgal etme hakkı tanımıştır.', isTrue: true, info: '2. Ünite: 7. madde Anadolu\'nun işgaline hukuki zemin hazırlamayı amaçlamıştır.' },
+                    { statement: 'Mudanya Ateşkes Antlaşması ile Doğu Trakya, İstanbul ve Boğazlar savaş yapılmadan kurtarılmıştır.', isTrue: true, info: '3. Ünite: Büyük Taarruz\'un askeri zaferi diplomasi masasında Mudanya ile sonuçlanmıştır.' },
+                    { statement: 'Kabotaj Kanunu\'nun kabul edilmesi Atatürk ilkelerinden en çok "Milliyetçilik" ilkesi ile ilgilidir.', isTrue: true, info: '4. Ünite: Türk karasularında yolcu ve yük taşıma hakkının Türk denizcilere verilmesi milliyetçilik ilkesidir.' },
+                    { statement: 'Cumhuriyet döneminde çok partili hayata geçiş denemelerinin tamamı başarıyla sonuçlanmıştır.', isTrue: false, info: '5. Ünite: Şeyh Sait İsyanı ve Menemen Olayı gibi gelişmeler nedeniyle çok partili hayata geçiş ertelenmiştir.' },
+                    { statement: 'Montrö Boğazlar Sözleşmesi ile Boğazlar Komisyonu kaldırılmış ve Boğazların egemenliği tamamen Türkiye\'ye geçmiştir.', isTrue: true, info: '6. Ünite: 1936 Montrö Sözleşmesi dış politikada önemli bir diplomatik zaferdir.' }
+                ],
+                clues: [
+                    {
+                        hints: [
+                            '2. Ünite (Millî Uyanış): 22 Haziran 1919 tarihinde yayımlanan ve Kurtuluş Savaşı\'nın gerekçesini, amacını ve yöntemini açıklayan belgedir.',
+                            '"Vatanın bütünlüğü, milletin bağımsızlığı tehlikededir." maddesiyle başlar.',
+                            'Millî Mücadele\'nin yol haritası niteliğindedir.'
+                        ],
+                        options: ['Amasya Genelgesi', 'Havza Genelgesi', 'Misak-ı Millî', 'Sevr Antlaşması'],
+                        answer: 'Amasya Genelgesi'
+                    },
+                    {
+                        hints: [
+                            '4. Ünite (Atatürkçülük ve Çağdaşlaşan Türkiye): 1 Kasım 1922 tarihinde kaldırılarak millî egemenliğin önündeki en büyük engel ortadan kaldırılmıştır.',
+                            'Ülkede iki başlı yönetime son verilmiş ve Lozan\'a tek temsilci olarak TBMM\'nin katılması sağlanmıştır.',
+                            'Siyasi alanda yapılan ilk köklü inkılaptır.'
+                        ],
+                        options: ['Saltanatın Kaldırılması', 'Halifeliğin Kaldırılması', 'Cumhuriyetin İlanı', 'Medeni Kanun\'un Kabulü'],
+                        answer: 'Saltanatın Kaldırılması'
+                    },
+                    {
+                        hints: [
+                            '6. Ünite (Atatürk Dönemi Türk Dış Politikası): 1937 yılında Türkiye, İran, Irak ve Afganistan arasında Tahran\'da imzalanan barış paktıdır.',
+                            'Amacı doğu sınırlarının güvenliğini sağlamak ve bölgesel iş birliği kurmaktır.',
+                            'Atatürk\'ün barışçıl dış politikasının somut örneklerindendir.'
+                        ],
+                        options: ['Sadabat Paktı', 'Balkan Antantı', 'Kellogg Paktı', 'Milletler Cemiyeti'],
+                        answer: 'Sadabat Paktı'
+                    }
+                ]
+            }
+        };
+
+        // --- TEMEL YARDIMCI FONKSİYONLAR ---
+        const badgeMilestones = [
+            { id: 'b1', minScore: 10, title: 'İlk Adım', desc: '10 Yıldıza ulaş', icon: 'fa-seedling', color: 'text-emerald-600 bg-emerald-100' },
+            { id: 'b2', minScore: 50, title: 'Kültür Gezgini', desc: '50 Yıldıza ulaş', icon: 'fa-compass', color: 'text-sky-600 bg-sky-100' },
+            { id: 'b3', minScore: 120, title: 'Tarih Bilgini', desc: '120 Yıldıza ulaş', icon: 'fa-scroll', color: 'text-amber-600 bg-amber-100' },
+            { id: 'b4', minScore: 220, title: 'Sosyal Bilgiler Ustası', desc: '220 Yıldıza ulaş', icon: 'fa-crown', color: 'text-purple-600 bg-purple-100' }
+        ];
+
+        function updateRankAndBadges() {
+            const rankEl = document.getElementById('rank-badge');
+            let rankName = 'Keşif Çırağı';
+            if (totalScore >= 220) rankName = 'Sosyal Bilgiler Ustası';
+            else if (totalScore >= 120) rankName = 'Tarih Bilgini';
+            else if (totalScore >= 50) rankName = 'Kültür Gezgini';
+
+            if (rankEl) {
+                rankEl.innerHTML = `<i class="fa-solid fa-medal"></i> Rütbe: ${rankName}`;
+            }
+
+            const badgesEl = document.getElementById('badges-container');
+            if (!badgesEl) return;
+
+            badgesEl.innerHTML = badgeMilestones.map(b => {
+                const unlocked = totalScore >= b.minScore;
+                return `
+                    <div class="p-3.5 rounded-2xl border ${unlocked ? 'border-amber-300 bg-amber-50/50' : 'border-slate-200 bg-slate-50 opacity-60'} flex items-center gap-3 transition">
+                        <div class="w-10 h-10 rounded-xl ${unlocked ? b.color : 'bg-slate-200 text-slate-400'} flex items-center justify-center text-lg shrink-0">
+                            <i class="fa-solid ${unlocked ? b.icon : 'fa-lock'}"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-xs text-slate-800">${b.title}</h4>
+                            <p class="text-[11px] text-slate-500">${unlocked ? 'Kazanıldı!' : b.desc}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function addScore(points) {
+            totalScore += points;
+            const scoreEl = document.getElementById('total-score');
+            scoreEl.textContent = totalScore;
+            scoreEl.parentElement.classList.add('scale-110');
+            setTimeout(() => scoreEl.parentElement.classList.remove('scale-110'), 200);
+            updateRankAndBadges();
+        }
+
+        function showToast(title, message, isSuccess = true) {
+            const modal = document.getElementById('toast-modal');
+            const icon = document.getElementById('toast-icon');
+            const titleEl = document.getElementById('toast-title');
+            const msgEl = document.getElementById('toast-message');
+
+            titleEl.textContent = title;
+            msgEl.textContent = message;
+
+            if (isSuccess) {
+                icon.className = "fa-solid fa-circle-check text-2xl text-emerald-400";
+                playSound('success');
+            } else {
+                icon.className = "fa-solid fa-circle-exclamation text-2xl text-rose-400";
+                playSound('error');
+            }
+
+            modal.classList.remove('translate-y-24', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.add('translate-y-24', 'opacity-0');
+            }, 3200);
+        }
+
+        function setGradeLevel(grade) {
+            playSound('click');
+            currentGrade = grade;
+            const grades = ['4', '5', '6', '7', '8'];
+            const badge = document.getElementById('grade-badge');
+
+            grades.forEach(g => {
+                const btn = document.getElementById('btn-' + g);
+                if (g === grade) {
+                    btn.className = "px-2.5 py-1.5 rounded-lg transition bg-amber-400 text-slate-900 shadow font-bold";
+                } else {
+                    btn.className = "px-2.5 py-1.5 rounded-lg transition text-white hover:bg-white/10";
+                }
+            });
+
+            badge.textContent = "Şu Anki Seviye: " + contentData[grade].label;
+            renderCurriculumOverview();
+
+            // Eğer kullanıcı bir modülün içindeyse o modülü yeni seviyeye göre yenile
+            const activeScreen = ['map', 'timeline', 'matching', 'quiz', 'truefalse', 'clue'].find(id => !document.getElementById('screen-' + id).classList.contains('hidden'));
+            if (activeScreen) {
+                startModule(activeScreen);
+            }
+        }
+
+        function renderCurriculumOverview() {
+            const overviewEl = document.getElementById('curriculum-overview');
+            const titleEl = document.getElementById('curriculum-title');
+            const gridEl = document.getElementById('curriculum-grid');
+            const units = contentData[currentGrade].units;
+
+            if (!units || units.length === 0) {
+                overviewEl.classList.add('hidden');
+                return;
+            }
+
+            overviewEl.classList.remove('hidden');
+            titleEl.textContent = contentData[currentGrade].label + " - Ünite ve Konu Rehberi";
+            gridEl.innerHTML = units.map(u => `
+                <div class="p-3.5 rounded-2xl bg-sky-50/70 border border-sky-100">
+                    <h4 class="font-bold text-sky-900 mb-1">${u.title}</h4>
+                    <p class="text-slate-600 leading-relaxed">${u.topics}</p>
+                </div>
+            `).join('');
+        }
+
+        // Sayfa ilk yüklendiğinde 4. sınıf ünite rehberini ve rozetleri göster
+        window.addEventListener('DOMContentLoaded', () => {
+            renderCurriculumOverview();
+            updateRankAndBadges();
+        });
+
+        function showScreen(screenName) {
+            playSound('click');
+            const screens = ['home', 'map', 'timeline', 'matching', 'quiz', 'truefalse', 'clue'];
+            screens.forEach(s => document.getElementById('screen-' + s).classList.add('hidden'));
+            document.getElementById('screen-' + screenName).classList.remove('hidden');
+        }
+
+        function startModule(moduleName) {
+            showScreen(moduleName);
+            if (moduleName === 'map') initMapModule();
+            if (moduleName === 'timeline') initTimelineGame();
+            if (moduleName === 'matching') initMatchingGame();
+            if (moduleName === 'quiz') initQuizGame();
+            if (moduleName === 'truefalse') initTrueFalseGame();
+            if (moduleName === 'clue') initClueGame();
+        }
+
+        // --- MODÜL 1: İNTERAKTİF HARİTA ---
+        let solvedMapPoints = new Set();
+
+        function initMapModule() {
+            const container = document.getElementById('map-pins-container');
+            container.innerHTML = '';
+            const points = contentData[currentGrade].mapPoints;
+
+            points.forEach(pt => {
+                const pinWrapper = document.createElement('div');
+                pinWrapper.style.left = pt.x;
+                pinWrapper.style.top = pt.y;
+                pinWrapper.className = "absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer group z-10";
+
+                pinWrapper.innerHTML = `
+                    <div class="relative flex items-center justify-center">
+                        <span class="map-pin-ring absolute w-8 h-8 rounded-full ${pt.color}"></span>
+                        <div class="relative w-7 h-7 rounded-full ${pt.color} text-white flex items-center justify-center shadow-lg border-2 border-white transform group-hover:scale-125 transition">
+                            <i class="fa-solid fa-location-dot text-xs"></i>
+                        </div>
+                        <span class="absolute top-8 bg-slate-800 text-white text-[11px] font-semibold px-2 py-0.5 rounded-md whitespace-nowrap shadow opacity-90 group-hover:opacity-100">
+                            ${pt.name.split(' ')[0]}
+                        </span>
+                    </div>
+                `;
+
+                pinWrapper.onclick = () => selectMapPoint(pt);
+                container.appendChild(pinWrapper);
+            });
+
+            document.getElementById('map-info-box').innerHTML = `
+                <div class="text-center py-8 text-slate-400">
+                    <i class="fa-solid fa-hand-pointer text-4xl mb-3 text-emerald-400 animate-bounce"></i>
+                    <p class="font-medium text-slate-600">Harita üzerindeki renkli noktalardan birine tıklayarak o bölgeyi keşfet!</p>
+                </div>
+            `;
+        }
+
+        function selectMapPoint(pt) {
+            playSound('click');
+            const infoBox = document.getElementById('map-info-box');
+            const isSolved = solvedMapPoints.has(pt.id);
+
+            let optionsHtml = pt.options.map(opt => `
+                <button onclick="checkMapAnswer('${pt.id}', '${opt}', '${pt.answer}')" 
+                    class="w-full text-left px-4 py-2.5 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50 text-sm font-medium transition flex items-center justify-between">
+                    <span>${opt}</span>
+                    <i class="fa-solid fa-chevron-right text-slate-400 text-xs"></i>
+                </button>
+            `).join('');
+
+            infoBox.innerHTML = `
+                <div class="space-y-4">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold text-white ${pt.color}">
+                        <i class="fa-solid fa-landmark"></i> Keşif Noktası
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-800">${pt.name}</h3>
+                    <p class="text-sm text-slate-600 leading-relaxed bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+                        ${pt.desc}
+                    </p>
+                    <div class="pt-2 border-t border-slate-100">
+                        <p class="text-sm font-bold text-slate-800 mb-3"><i class="fa-solid fa-circle-question text-emerald-600 mr-1"></i> ${pt.question}</p>
+                        <div class="space-y-2" id="map-options">
+                            ${isSolved ? '<div class="p-3 bg-emerald-100 text-emerald-800 rounded-xl text-sm font-semibold"><i class="fa-solid fa-check-circle mr-1"></i> Bu noktayı başarıyla tamamladın!</div>' : optionsHtml}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function checkMapAnswer(id, selected, correct) {
+            if (selected === correct) {
+                solvedMapPoints.add(id);
+                addScore(15);
+                showToast("Harika Keşif!", "Doğru cevap verdin ve +15 Yıldız kazandın!", true);
+                document.getElementById('map-options').innerHTML = `
+                    <div class="p-3 bg-emerald-100 text-emerald-800 rounded-xl text-sm font-semibold">
+                        <i class="fa-solid fa-check-circle mr-1"></i> Tebrikler! Doğru cevap: ${correct}
+                    </div>
+                `;
+            } else {
+                showToast("Tekrar Dene", "Yukarıdaki bilgi metnini dikkatlice okuyup tekrar deneyebilirsin.", false);
+            }
+        }
+
+        // --- MODÜL 2: ZAMAN TÜNELİ (KRONOLOJİ) ---
+        let currentTimelineItems = [];
+
+        function initTimelineGame() {
+            const rawItems = [...contentData[currentGrade].timeline];
+            // Karıştır
+            currentTimelineItems = rawItems.sort(() => Math.random() - 0.5);
+            renderTimelineList();
+        }
+
+        function renderTimelineList() {
+            const listEl = document.getElementById('timeline-list');
+            listEl.innerHTML = '';
+
+            currentTimelineItems.forEach((item, index) => {
+                const row = document.createElement('div');
+                row.className = "flex items-center justify-between gap-3 bg-amber-50/70 border-2 border-amber-200 p-4 rounded-2xl transition";
+                row.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <span class="w-8 h-8 rounded-xl bg-amber-500 text-white font-bold flex items-center justify-center text-sm shrink-0">
+                            ${index + 1}
+                        </span>
+                        <p class="font-semibold text-slate-800 text-sm sm:text-base">${item.text}</p>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-1 shrink-0">
+                        <button onclick="moveTimelineItem(${index}, -1)" ${index === 0 ? 'disabled' : ''} 
+                            class="p-2 rounded-xl bg-white border border-amber-200 hover:bg-amber-100 disabled:opacity-30 text-amber-800 transition">
+                            <i class="fa-solid fa-arrow-up"></i>
+                        </button>
+                        <button onclick="moveTimelineItem(${index}, 1)" ${index === currentTimelineItems.length - 1 ? 'disabled' : ''} 
+                            class="p-2 rounded-xl bg-white border border-amber-200 hover:bg-amber-100 disabled:opacity-30 text-amber-800 transition">
+                            <i class="fa-solid fa-arrow-down"></i>
+                        </button>
+                    </div>
+                `;
+                listEl.appendChild(row);
+            });
+        }
+
+        function moveTimelineItem(index, direction) {
+            playSound('click');
+            const newIndex = index + direction;
+            if (newIndex < 0 || newIndex >= currentTimelineItems.length) return;
+            const temp = currentTimelineItems[index];
+            currentTimelineItems[index] = currentTimelineItems[newIndex];
+            currentTimelineItems[newIndex] = temp;
+            renderTimelineList();
+        }
+
+        function checkTimelineOrder() {
+            let isCorrect = true;
+            for (let i = 0; i < currentTimelineItems.length; i++) {
+                if (currentTimelineItems[i].id !== i + 1) {
+                    isCorrect = false;
+                    break;
+                }
+            }
+
+            if (isCorrect) {
+                addScore(25);
+                showToast("Mükemmel Kronoloji!", "Tüm olayları eskiden yeniye doğru sıraladın! +25 Yıldız", true);
+                // Tarihleri göster
+                const listEl = document.getElementById('timeline-list');
+                listEl.innerHTML = currentTimelineItems.map(item => `
+                    <div class="flex items-center justify-between gap-3 bg-emerald-50 border-2 border-emerald-400 p-4 rounded-2xl">
+                        <p class="font-semibold text-slate-800 text-sm sm:text-base">${item.text}</p>
+                        <span class="bg-emerald-600 text-white text-xs font-bold px-3 py-1 rounded-lg whitespace-nowrap">${item.year}</span>
+                    </div>
+                `).join('');
+            } else {
+                showToast("Sıralama Hatalı", "Bazı olayların yeri karışmış görünüyor. Okları kullanarak düzeltmeyi dene!", false);
+            }
+        }
+
+        // --- MODÜL 3: KAVRAM EŞLEŞTİRME ---
+        let selectedTermId = null;
+        let matchedIds = new Set();
+
+        function initMatchingGame() {
+            selectedTermId = null;
+            matchedIds.clear();
+            const pairs = contentData[currentGrade].matching;
+
+            const termsEl = document.getElementById('match-terms');
+            const defsEl = document.getElementById('match-defs');
+            termsEl.innerHTML = '';
+            defsEl.innerHTML = '';
+
+            // Kavramları listele
+            pairs.forEach(p => {
+                const btn = document.createElement('button');
+                btn.id = 'term-' + p.id;
+                btn.className = "w-full text-left p-4 rounded-2xl border-2 border-purple-200 bg-purple-50/50 hover:border-purple-500 font-bold text-purple-900 transition flex items-center justify-between";
+                btn.innerHTML = `<span>${p.term}</span> <i class="fa-solid fa-circle-dot text-purple-300"></i>`;
+                btn.onclick = () => selectTerm(p.id);
+                termsEl.appendChild(btn);
+            });
+
+            // Tanımları karıştırarak listele
+            const shuffledDefs = [...pairs].sort(() => Math.random() - 0.5);
+            shuffledDefs.forEach(p => {
+                const btn = document.createElement('button');
+                btn.id = 'def-' + p.id;
+                btn.className = "w-full text-left p-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-purple-400 text-sm font-medium text-slate-700 transition";
+                btn.textContent = p.def;
+                btn.onclick = () => selectDef(p.id);
+                defsEl.appendChild(btn);
+            });
+        }
+
+        function selectTerm(id) {
+            if (matchedIds.has(id)) return;
+            playSound('click');
+            selectedTermId = id;
+
+            // Görsel seçim güncellemesi
+            contentData[currentGrade].matching.forEach(p => {
+                const el = document.getElementById('term-' + p.id);
+                if (!matchedIds.has(p.id)) {
+                    el.className = p.id === id 
+                        ? "w-full text-left p-4 rounded-2xl border-2 border-purple-600 bg-purple-600 text-white font-bold shadow-md transition flex items-center justify-between"
+                        : "w-full text-left p-4 rounded-2xl border-2 border-purple-200 bg-purple-50/50 hover:border-purple-500 font-bold text-purple-900 transition flex items-center justify-between";
+                }
+            });
+        }
+
+        function selectDef(defId) {
+            if (matchedIds.has(defId)) return;
+            if (!selectedTermId) {
+                showToast("Önce Kavram Seç", "Lütfen önce sol sütundan bir kavram seçin.", false);
+                return;
+            }
+
+            if (selectedTermId === defId) {
+                // Doğru eşleşme
+                matchedIds.add(defId);
+                addScore(10);
+                showToast("Doğru Eşleşme!", "Harika gidiyorsun! +10 Yıldız", true);
+
+                const termEl = document.getElementById('term-' + defId);
+                const defEl = document.getElementById('def-' + defId);
+
+                termEl.className = "w-full text-left p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-500 text-white font-bold opacity-80 cursor-default flex items-center justify-between";
+                termEl.innerHTML = `<span>${termEl.innerText}</span> <i class="fa-solid fa-check"></i>`;
+                defEl.className = "w-full text-left p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-50 text-emerald-900 text-sm font-semibold opacity-80 cursor-default";
+
+                selectedTermId = null;
+
+                if (matchedIds.size === contentData[currentGrade].matching.length) {
+                    setTimeout(() => {
+                        showToast("Tebrikler!", "Tüm kavramları eksiksiz eşleştirdin!", true);
+                    }, 600);
+                }
+            } else {
+                showToast("Yanlış Eşleşme", "Bu tanım seçtiğin kavrama ait değil, tekrar dene!", false);
+            }
+        }
+
+        // --- MODÜL 4: BİLGİ YARIŞMASI (QUIZ) ---
+        let quizIndex = 0;
+        let quizCorrectCount = 0;
+        let quizAnswered = false;
+
+        function initQuizGame() {
+            quizIndex = 0;
+            quizCorrectCount = 0;
+            renderQuizQuestion();
+        }
+
+        function renderQuizQuestion() {
+            quizAnswered = false;
+            const questions = contentData[currentGrade].quiz;
+            const container = document.getElementById('quiz-container');
+            const progress = document.getElementById('quiz-progress');
+
+            if (quizIndex >= questions.length) {
+                progress.textContent = "Tamamlandı!";
+                container.innerHTML = `
+                    <div class="text-center py-6 space-y-4">
+                        <div class="w-20 h-20 bg-amber-100 text-amber-500 rounded-full flex items-center justify-center text-4xl mx-auto">
+                            <i class="fa-solid fa-award"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold text-slate-800">Bilgi Maratonunu Tamamladın!</h3>
+                        <p class="text-slate-600">Toplam <strong>${questions.length}</strong> sorudan <strong>${quizCorrectCount}</strong> tanesini doğru yanıtladın.</p>
+                        <div class="pt-4 flex justify-center gap-3">
+                            <button onclick="initQuizGame()" class="bg-rose-600 hover:bg-rose-700 text-white font-bold px-6 py-3 rounded-2xl transition">
+                                <i class="fa-solid fa-rotate-right mr-2"></i> Tekrar Oyna
+                            </button>
+                            <button onclick="showScreen('home')" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold px-6 py-3 rounded-2xl transition">
+                                Ana Menüye Dön
+                            </button>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            const qObj = questions[quizIndex];
+            progress.textContent = `Soru ${quizIndex + 1} / ${questions.length}`;
+
+            const letters = ['A', 'B', 'C', 'D'];
+            const optionsHtml = qObj.options.map((opt, idx) => `
+                <button id="q-opt-${idx}" onclick="handleQuizAnswer(${idx})" 
+                    class="w-full text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-rose-400 hover:bg-rose-50/50 transition flex items-center gap-3 font-medium">
+                    <span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 font-bold flex items-center justify-center shrink-0">${letters[idx]}</span>
+                    <span>${opt}</span>
+                </button>
+            `).join('');
+
+            container.innerHTML = `
+                <div class="space-y-6">
+                    <h3 class="text-lg sm:text-xl font-bold text-slate-800 leading-snug">${qObj.q}</h3>
+                    <div class="space-y-3">
+                        ${optionsHtml}
+                    </div>
+                    <div id="quiz-feedback" class="hidden p-4 rounded-2xl text-sm"></div>
+                    <div class="flex justify-end">
+                        <button id="btn-next-q" onclick="nextQuizQuestion()" class="hidden bg-slate-800 hover:bg-slate-900 text-white font-bold px-6 py-2.5 rounded-xl transition">
+                            Sonraki Soru <i class="fa-solid fa-arrow-right ml-1"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function handleQuizAnswer(selectedIdx) {
+            if (quizAnswered) return;
+            quizAnswered = true;
+
+            const qObj = contentData[currentGrade].quiz[quizIndex];
+            const isCorrect = selectedIdx === qObj.correct;
+            const feedbackEl = document.getElementById('quiz-feedback');
+            const nextBtn = document.getElementById('btn-next-q');
+
+            // Şıkları renklendir
+            qObj.options.forEach((_, idx) => {
+                const btn = document.getElementById('q-opt-' + idx);
+                btn.disabled = true;
+                if (idx === qObj.correct) {
+                    btn.className = "w-full text-left p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-50 text-emerald-900 flex items-center gap-3 font-bold";
+                } else if (idx === selectedIdx && !isCorrect) {
+                    btn.className = "w-full text-left p-4 rounded-2xl border-2 border-rose-500 bg-rose-50 text-rose-900 flex items-center gap-3 font-medium";
+                } else {
+                    btn.classList.add('opacity-50');
+                }
+            });
+
+            feedbackEl.classList.remove('hidden');
+            if (isCorrect) {
+                quizCorrectCount++;
+                addScore(20);
+                playSound('success');
+                feedbackEl.className = "p-4 rounded-2xl text-sm bg-emerald-100 text-emerald-900 border border-emerald-200";
+                feedbackEl.innerHTML = `<strong><i class="fa-solid fa-circle-check mr-1"></i> Doğru! (+20 Yıldız)</strong><br>${qObj.info}`;
+            } else {
+                playSound('error');
+                feedbackEl.className = "p-4 rounded-2xl text-sm bg-rose-100 text-rose-900 border border-rose-200";
+                feedbackEl.innerHTML = `<strong><i class="fa-solid fa-circle-xmark mr-1"></i> Yanlış Cevap!</strong><br>${qObj.info}`;
+            }
+
+            nextBtn.classList.remove('hidden');
+        }
+
+        function nextQuizQuestion() {
+            playSound('click');
+            quizIndex++;
+            renderQuizQuestion();
+        }
+
+        // --- MODÜL 5: DOĞRU MU YANLIŞ MI ---
+        let tfIndex = 0;
+        let tfCorrect = 0;
+        let tfAnswered = false;
+
+        function initTrueFalseGame() {
+            tfIndex = 0;
+            tfCorrect = 0;
+            renderTrueFalseCard();
+        }
+
+        function renderTrueFalseCard() {
+            tfAnswered = false;
+            const list = contentData[currentGrade].trueFalse;
+            const container = document.getElementById('tf-container');
+            const progress = document.getElementById('tf-progress');
+
+            if (tfIndex >= list.length) {
+                progress.textContent = "Bitti!";
+                container.innerHTML = `
+                    <div class="py-6 space-y-4">
+                        <div class="w-20 h-20 bg-cyan-100 text-cyan-600 rounded-full flex items-center justify-center text-4xl mx-auto">
+                            <i class="fa-solid fa-check-double"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold text-slate-800">Hızlı Karar Turu Tamamlandı!</h3>
+                        <p class="text-slate-600"><strong>${list.length}</strong> ifadeden <strong>${tfCorrect}</strong> tanesini doğru değerlendirdin.</p>
+                        <div class="pt-4 flex justify-center gap-3">
+                            <button onclick="initTrueFalseGame()" class="bg-cyan-600 hover:bg-cyan-700 text-white font-bold px-6 py-3 rounded-2xl transition">
+                                <i class="fa-solid fa-rotate-right mr-2"></i> Tekrar Oyna
+                            </button>
+                            <button onclick="showScreen('home')" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold px-6 py-3 rounded-2xl transition">
+                                Ana Menü
+                            </button>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            const item = list[tfIndex];
+            progress.textContent = `${tfIndex + 1} / ${list.length}`;
+
+            container.innerHTML = `
+                <div class="space-y-6">
+                    <span class="inline-block bg-cyan-50 text-cyan-700 text-xs font-bold px-3 py-1 rounded-full">
+                        Aşağıdaki bilgi doğru mu, yanlış mı?
+                    </span>
+                    <p class="text-lg sm:text-2xl font-bold text-slate-800 leading-relaxed py-4">
+                        "${item.statement}"
+                    </p>
+                    <div class="grid grid-cols-2 gap-4 max-w-md mx-auto">
+                        <button id="btn-tf-true" onclick="handleTrueFalse(true)" class="p-4 rounded-2xl border-2 border-emerald-200 bg-emerald-50 hover:bg-emerald-500 hover:text-white text-emerald-800 font-bold text-lg transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-check"></i> DOĞRU
+                        </button>
+                        <button id="btn-tf-false" onclick="handleTrueFalse(false)" class="p-4 rounded-2xl border-2 border-rose-200 bg-rose-50 hover:bg-rose-500 hover:text-white text-rose-800 font-bold text-lg transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-xmark"></i> YANLIŞ
+                        </button>
+                    </div>
+                    <div id="tf-feedback" class="hidden p-4 rounded-2xl text-sm text-left"></div>
+                    <div class="flex justify-center">
+                        <button id="btn-tf-next" onclick="nextTrueFalse()" class="hidden bg-slate-800 hover:bg-slate-900 text-white font-bold px-6 py-2.5 rounded-xl transition">
+                            Sonraki İfade <i class="fa-solid fa-arrow-right ml-1"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function handleTrueFalse(userChoice) {
+            if (tfAnswered) return;
+            tfAnswered = true;
+
+            const item = contentData[currentGrade].trueFalse[tfIndex];
+            const isRight = userChoice === item.isTrue;
+            const fbEl = document.getElementById('tf-feedback');
+
+            document.getElementById('btn-tf-true').disabled = true;
+            document.getElementById('btn-tf-false').disabled = true;
+
+            fbEl.classList.remove('hidden');
+            if (isRight) {
+                tfCorrect++;
+                addScore(15);
+                playSound('success');
+                fbEl.className = "p-4 rounded-2xl text-sm text-left bg-emerald-100 text-emerald-900 border border-emerald-200";
+                fbEl.innerHTML = `<strong><i class="fa-solid fa-circle-check mr-1"></i> Harika! (+15 Yıldız)</strong><br>${item.info}`;
+            } else {
+                playSound('error');
+                fbEl.className = "p-4 rounded-2xl text-sm text-left bg-rose-100 text-rose-900 border border-rose-200";
+                fbEl.innerHTML = `<strong><i class="fa-solid fa-circle-xmark mr-1"></i> Dikkat! Bu ifade ${item.isTrue ? 'DOĞRU' : 'YANLIŞ'} olmalıydı.</strong><br>${item.info}`;
+            }
+
+            document.getElementById('btn-tf-next').classList.remove('hidden');
+        }
+
+        function nextTrueFalse() {
+            playSound('click');
+            tfIndex++;
+            renderTrueFalseCard();
+        }
+
+        // --- MODÜL 6: İPUCU AVI (KİM / NEDİR?) ---
+        let clueIndex = 0;
+        let revealedHints = 1;
+        let clueSolved = false;
+
+        function initClueGame() {
+            clueIndex = 0;
+            renderClueRound();
+        }
+
+        function renderClueRound() {
+            revealedHints = 1;
+            clueSolved = false;
+            const list = contentData[currentGrade].clues;
+            const container = document.getElementById('clue-container');
+            const progress = document.getElementById('clue-progress');
+
+            if (clueIndex >= list.length) {
+                progress.textContent = "Tamamlandı!";
+                container.innerHTML = `
+                    <div class="text-center py-6 space-y-4">
+                        <div class="w-20 h-20 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center text-4xl mx-auto">
+                            <i class="fa-solid fa-magnifying-glass-plus"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold text-slate-800">Tüm İpucu Bulmacalarını Çözdün!</h3>
+                        <p class="text-slate-600">Dedektif gibi ipuçlarını birleştirerek harika iş çıkardın.</p>
+                        <div class="pt-4 flex justify-center gap-3">
+                            <button onclick="initClueGame()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-3 rounded-2xl transition">
+                                <i class="fa-solid fa-rotate-right mr-2"></i> Yeniden Oyna
+                            </button>
+                            <button onclick="showScreen('home')" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold px-6 py-3 rounded-2xl transition">
+                                Ana Menü
+                            </button>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            const item = list[clueIndex];
+            progress.textContent = `Bulmaca ${clueIndex + 1} / ${list.length}`;
+
+            const potentialPoints = revealedHints === 1 ? 30 : (revealedHints === 2 ? 20 : 10);
+
+            const hintsHtml = item.hints.map((h, i) => {
+                if (i < revealedHints) {
+                    return `
+                        <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-200 flex items-start gap-3">
+                            <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">${i + 1}</span>
+                            <p class="text-sm sm:text-base text-slate-800 font-medium">${h}</p>
+                        </div>
+                    `;
+                } else {
+                    return `
+                        <div class="p-4 rounded-2xl bg-slate-50 border border-dashed border-slate-300 text-slate-400 text-sm flex items-center gap-2">
+                            <i class="fa-solid fa-lock"></i> ${i + 1}. İpucu Kilitli
+                        </div>
+                    `;
+                }
+            }).join('');
+
+            const optionsHtml = item.options.map(opt => `
+                <button onclick="checkClueAnswer('${opt}')" class="p-3.5 rounded-2xl border-2 border-slate-200 hover:border-indigo-500 hover:bg-indigo-50 font-bold text-slate-800 transition">
+                    ${opt}
+                </button>
+            `).join('');
+
+            container.innerHTML = `
+                <div class="space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full">
+                            İpuçlarını Oku ve Tahmin Et
+                        </span>
+                        <span class="text-xs font-bold text-amber-700 bg-amber-100 px-3 py-1 rounded-full">
+                            Şu Anki Ödül Değeri: +${potentialPoints} Yıldız
+                        </span>
+                    </div>
+
+                    <div class="space-y-2.5">${hintsHtml}</div>
+
+                    ${revealedHints < 3 ? `
+                        <div class="text-center">
+                            <button onclick="revealNextHint()" class="text-xs font-bold text-indigo-600 hover:text-indigo-800 underline">
+                                <i class="fa-solid fa-lightbulb mr-1"></i> Yeni İpucu Aç (Ödül -10 Yıldız azalır)
+                            </button>
+                        </div>
+                    ` : ''}
+
+                    <div class="pt-3 border-t border-slate-100">
+                        <p class="text-sm font-bold text-slate-700 mb-3 text-center">Sence bu hangisidir?</p>
+                        <div class="grid grid-cols-2 gap-3" id="clue-options">
+                            ${optionsHtml}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function revealNextHint() {
+            if (clueSolved || revealedHints >= 3) return;
+            playSound('click');
+            revealedHints++;
+            const list = contentData[currentGrade].clues;
+            const currentIdx = clueIndex;
+            // Sadece ipucu sayısını koruyarak yeniden çiz
+            const item = list[currentIdx];
+            const container = document.getElementById('clue-container');
+            const potentialPoints = revealedHints === 1 ? 30 : (revealedHints === 2 ? 20 : 10);
+
+            const hintsHtml = item.hints.map((h, i) => {
+                if (i < revealedHints) {
+                    return `
+                        <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-200 flex items-start gap-3">
+                            <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">${i + 1}</span>
+                            <p class="text-sm sm:text-base text-slate-800 font-medium">${h}</p>
+                        </div>
+                    `;
+                } else {
+                    return `
+                        <div class="p-4 rounded-2xl bg-slate-50 border border-dashed border-slate-300 text-slate-400 text-sm flex items-center gap-2">
+                            <i class="fa-solid fa-lock"></i> ${i + 1}. İpucu Kilitli
+                        </div>
+                    `;
+                }
+            }).join('');
+
+            const optionsHtml = item.options.map(opt => `
+                <button onclick="checkClueAnswer('${opt}')" class="p-3.5 rounded-2xl border-2 border-slate-200 hover:border-indigo-500 hover:bg-indigo-50 font-bold text-slate-800 transition">
+                    ${opt}
+                </button>
+            `).join('');
+
+            container.innerHTML = `
+                <div class="space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full">
+                            İpuçlarını Oku ve Tahmin Et
+                        </span>
+                        <span class="text-xs font-bold text-amber-700 bg-amber-100 px-3 py-1 rounded-full">
+                            Şu Anki Ödül Değeri: +${potentialPoints} Yıldız
+                        </span>
+                    </div>
+
+                    <div class="space-y-2.5">${hintsHtml}</div>
+
+                    ${revealedHints < 3 ? `
+                        <div class="text-center">
+                            <button onclick="revealNextHint()" class="text-xs font-bold text-indigo-600 hover:text-indigo-800 underline">
+                                <i class="fa-solid fa-lightbulb mr-1"></i> Yeni İpucu Aç (Ödül -10 Yıldız azalır)
+                            </button>
+                        </div>
+                    ` : ''}
+
+                    <div class="pt-3 border-t border-slate-100">
+                        <p class="text-sm font-bold text-slate-700 mb-3 text-center">Sence bu hangisidir?</p>
+                        <div class="grid grid-cols-2 gap-3" id="clue-options">
+                            ${optionsHtml}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function checkClueAnswer(selected) {
+            if (clueSolved) return;
+            const item = contentData[currentGrade].clues[clueIndex];
+            const earned = revealedHints === 1 ? 30 : (revealedHints === 2 ? 20 : 10);
+
+            if (selected === item.answer) {
+                clueSolved = true;
+                addScore(earned);
+                showToast("Tebrikler Dedektif!", `Doğru cevap: ${item.answer}! +${earned} Yıldız kazandın!`, true);
+                document.getElementById('clue-options').innerHTML = `
+                    <div class="col-span-2 p-4 rounded-2xl bg-emerald-100 text-emerald-900 font-bold text-center space-y-3">
+                        <p><i class="fa-solid fa-circle-check mr-1"></i> Doğru Cevap: ${item.answer} (+${earned} Yıldız)</p>
+                        <button onclick="nextClueRound()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2 rounded-xl text-sm transition">
+                            Sonraki Bulmaca <i class="fa-solid fa-arrow-right ml-1"></i>
+                        </button>
+                    </div>
+                `;
+            } else {
+                showToast("Yanlış Tahmin", "İpuçlarını tekrar gözden geçir veya yeni bir ipucu aç!", false);
+            }
+        }
+
+        function nextClueRound() {
+            playSound('click');
+            clueIndex++;
+            renderClueRound();
+        }
+    </script>
+</body>
+</html>
