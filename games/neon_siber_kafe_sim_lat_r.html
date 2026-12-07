@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Siber Kafe Simülatörü</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Orbitron -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #090d16;
+            color: #e2e8f0;
+            user-select: none;
+            overflow-x: hidden;
+        }
+        .font-cyber {
+            font-family: 'Orbitron', sans-serif;
+        }
+        /* Neon Parlama Efektleri */
+        .neon-border-cyan {
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.3), inset 0 0 10px rgba(6, 182, 212, 0.15);
+            border: 1px solid rgba(6, 182, 212, 0.6);
+        }
+        .neon-border-purple {
+            box-shadow: 0 0 15px rgba(168, 85, 247, 0.3), inset 0 0 10px rgba(168, 85, 247, 0.15);
+            border: 1px solid rgba(168, 85, 247, 0.6);
+        }
+        .neon-text-cyan {
+            text-shadow: 0 0 10px rgba(34, 211, 238, 0.8);
+        }
+        .neon-text-pink {
+            text-shadow: 0 0 10px rgba(244, 114, 182, 0.8);
+        }
+        /* Tıklama Animasyonu */
+        .pc-btn {
+            transition: transform 0.08s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.2s;
+        }
+        .pc-btn:active {
+            transform: scale(0.92);
+        }
+        /* Uçuşan Para Efekti */
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-85px) scale(1.25); }
+        }
+        .floating-text {
+            position: absolute;
+            pointer-events: none;
+            animation: floatUp 0.85s ease-out forwards;
+            font-weight: 800;
+            z-index: 50;
+        }
+        /* Kaydırma Çubuğu Özelleştirme */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #06b6d4;
+            border-radius: 8px;
+        }
+        /* VIP Müşteri ve Kriz Nabız Efekti */
+        @keyframes pulseGlow {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 15px rgba(234, 179, 8, 0.6); }
+            50% { transform: scale(1.05); box-shadow: 0 0 28px rgba(234, 179, 8, 1); }
+        }
+        .vip-pulse {
+            animation: pulseGlow 1.5s infinite;
+        }
+        @keyframes shakeAlert {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-4px); }
+            75% { transform: translateX(4px); }
+        }
+        .crisis-shake {
+            animation: shakeAlert 0.3s infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-slate-900 via-[#090d16] to-black">
+
+    <!-- Üst Bilgi Çubuğu (Header) -->
+    <header class="w-full bg-slate-950/80 backdrop-blur-md border-b border-cyan-500/30 px-4 py-3 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <!-- Logo & Kafe Seviyesi -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center shadow-lg shadow-cyan-500/30">
+                    <span class="text-xl">🖥️</span>
+                </div>
+                <div>
+                    <h1 class="font-cyber text-lg sm:text-xl font-extrabold tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-purple-400">
+                        NEON SİBER KAFE
+                    </h1>
+                    <p id="cafe-rank" class="text-xs text-cyan-300/80 font-semibold">Seviye 1: Bodrum Katı İnternet Kafe</p>
+                </div>
+            </div>
+
+            <!-- Anlık İstatistikler & Aksiyon Butonları -->
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                <!-- Siber Elmas Göstergesi -->
+                <div class="bg-slate-900/90 px-3 py-1.5 rounded-xl border border-cyan-500/40 flex items-center gap-1.5" title="Her Siber Elmas kalıcı +%25 gelir bonusu sağlar">
+                    <span class="text-sm">💎</span>
+                    <span id="diamond-display" class="font-cyber text-sm font-bold text-cyan-300">0</span>
+                    <span id="bonus-display" class="text-[10px] text-emerald-400 font-bold">(+%0)</span>
+                </div>
+
+                <!-- Para Göstergesi -->
+                <div class="bg-slate-900/90 px-3 sm:px-4 py-1.5 rounded-xl border border-emerald-500/40 text-right">
+                    <span class="text-[10px] uppercase tracking-wider text-slate-400 block">Kasa Bakiyesi</span>
+                    <span id="money-display" class="font-cyber text-base sm:text-xl font-bold text-emerald-400">0 ₺</span>
+                </div>
+
+                <!-- Saniyelik Gelir -->
+                <div class="bg-slate-900/90 px-3 py-1.5 rounded-xl border border-purple-500/40 text-right hidden md:block">
+                    <span class="text-[10px] uppercase tracking-wider text-slate-400 block">Otomatik Gelir</span>
+                    <span id="cps-display" class="font-cyber text-sm font-bold text-purple-400">0 ₺/sn</span>
+                </div>
+
+                <!-- Prestij Butonu -->
+                <button onclick="openModal('prestige-modal')" class="px-3 py-2 rounded-xl bg-gradient-to-r from-cyan-600/30 to-purple-600/30 hover:from-cyan-600/50 hover:to-purple-600/50 border border-cyan-400/50 text-xs font-bold text-cyan-200 transition flex items-center gap-1">
+                    <span>💎</span> <span class="hidden sm:inline">Prestij</span>
+                </button>
+
+                <!-- Başarımlar Butonu -->
+                <button onclick="openModal('achievements-modal')" class="relative px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-xs font-bold text-amber-300 transition flex items-center gap-1">
+                    <span>🏆</span> <span class="hidden sm:inline">Başarımlar</span>
+                    <span id="ach-badge" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 bg-red-500 rounded-full animate-ping"></span>
+                </button>
+
+                <!-- Ses Aç/Kapat -->
+                <button id="sound-toggle-btn" onclick="toggleSound()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 transition" title="Ses Efektleri">
+                    🔊
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Ana Oyun Alanı -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Sol / Orta Bölüm: Tıklama İstasyonu ve Kafe Görünümü (7 Sütun) -->
+        <section class="lg:col-span-7 flex flex-col gap-5">
+            
+            <!-- Bildirim / Haber Bandı -->
+            <div class="bg-slate-900/70 border border-cyan-500/20 rounded-xl px-4 py-2 flex items-center gap-3 overflow-hidden">
+                <span class="px-2 py-0.5 text-[10px] font-bold bg-cyan-500/20 text-cyan-300 rounded-md uppercase shrink-0">CANLI</span>
+                <p id="news-ticker" class="text-xs sm:text-sm text-slate-300 truncate">Kafene hoş geldin! Bilgisayara tıklayarak ilk müşterilerini ağırlamaya başla.</p>
+            </div>
+
+            <!-- Kriz / Arıza Uyarı Alanı (Rastgele Çıkar) -->
+            <div id="crisis-banner" class="hidden bg-gradient-to-r from-red-900/90 to-rose-900/90 border-2 border-red-500 rounded-2xl p-3.5 flex items-center justify-between gap-3 crisis-shake shadow-lg shadow-red-600/30">
+                <div class="flex items-center gap-3">
+                    <span class="text-2xl">⚠️</span>
+                    <div>
+                        <h4 id="crisis-title" class="font-cyber text-xs sm:text-sm font-bold text-red-200">İNTERNET BAĞLANTISI KOPTU!</h4>
+                        <p class="text-[11px] text-red-300">Gelirler %50 düştü! Tamir etmek için butona hızlıca bas!</p>
+                    </div>
+                </div>
+                <button id="crisis-fix-btn" onclick="fixCrisisClick()" class="px-4 py-2 rounded-xl bg-red-500 hover:bg-red-400 text-white font-cyber text-xs font-extrabold shrink-0 shadow-md active:scale-95 transition">
+                    TAMİR ET (5)
+                </button>
+            </div>
+
+            <!-- Ana Tıklama Alanı -->
+            <div id="click-zone" class="relative bg-slate-900/60 backdrop-blur-sm rounded-3xl neon-border-cyan p-6 sm:p-8 flex flex-col items-center justify-center min-h-[340px] overflow-hidden">
+                
+                <!-- Arka Plan Izgara Efekti -->
+                <div class="absolute inset-0 opacity-10 pointer-events-none" style="background-image: radial-gradient(#22d3ee 1px, transparent 1px); background-size: 24px 24px;"></div>
+
+                <!-- VIP Müşteri Bonusu Butonu -->
+                <button id="vip-btn" class="hidden absolute top-4 right-4 bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 font-cyber font-extrabold text-xs px-4 py-2 rounded-full vip-pulse z-30 cursor-pointer">
+                    ⭐ VIP MÜŞTERİ! (5x KAZANÇ)
+                </button>
+
+                <!-- Aktif Güçlendirme Göstergesi -->
+                <div id="boost-banner" class="hidden absolute top-4 left-4 bg-purple-600/90 text-white text-xs font-bold px-3 py-1.5 rounded-full border border-purple-300 animate-bounce z-30">
+                    ⚡ AKTİF GÜÇ: <span id="boost-timer">10</span>s
+                </div>
+
+                <!-- Tıklanabilir Oyuncu Bilgisayarı (SVG) -->
+                <button id="main-pc-btn" class="pc-btn relative z-20 group focus:outline-none cursor-pointer my-2" aria-label="Bilgisayara Tıkla">
+                    <div class="w-44 h-44 sm:w-52 sm:h-52 rounded-full bg-gradient-to-tr from-cyan-500/20 via-purple-500/20 to-pink-500/20 flex items-center justify-center p-4 border-2 border-cyan-400/50 group-hover:border-cyan-300 shadow-[0_0_40px_rgba(6,182,212,0.35)] transition-all">
+                        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-[0_0_12px_rgba(34,211,238,0.8)]">
+                            <!-- Monitör Ayaklığı -->
+                            <path d="M45 95 L75 95 L68 80 L52 80 Z" fill="#334155" stroke="#22d3ee" stroke-width="2"/>
+                            <rect x="35" y="95" width="50" height="6" rx="3" fill="#1e293b" stroke="#a855f7" stroke-width="2"/>
+                            <!-- Monitör Çerçevesi -->
+                            <rect x="15" y="20" width="90" height="62" rx="8" fill="#0f172a" stroke="#22d3ee" stroke-width="3"/>
+                            <!-- Ekran İçi -->
+                            <rect x="21" y="26" width="78" height="48" rx="4" fill="#1e1b4b"/>
+                            <!-- Ekran İçi Neon Grafik -->
+                            <polyline points="26,62 42,45 55,54 74,34 92,42" fill="none" stroke="#f472b6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                            <circle cx="74" cy="34" r="3.5" fill="#22d3ee"/>
+                            <!-- Güç Işığı -->
+                            <circle cx="60" cy="78" r="2" fill="#4ade80"/>
+                        </svg>
+                    </div>
+                </button>
+
+                <div class="text-center z-20 mt-2">
+                    <p class="text-sm sm:text-base font-semibold text-cyan-200">Tıklama Başına: <span id="cpc-display" class="font-cyber text-cyan-400 font-bold">1 ₺</span></p>
+                    <p class="text-xs text-slate-400 mt-1">Hızlı tıklayarak müşterileri memnun et ve bahşiş topla!</p>
+                </div>
+            </div>
+
+            <!-- Kafe Durumu ve Aktif Envanter Paneli -->
+            <div class="bg-slate-900/60 rounded-2xl border border-slate-800 p-4">
+                <div class="flex justify-between items-center mb-3">
+                    <h2 class="font-cyber text-sm font-bold text-slate-300 uppercase tracking-wider">Kafe İstatistikleri</h2>
+                    <span id="total-earned-display" class="text-xs text-slate-400">Toplam Kazanç: 0 ₺</span>
+                </div>
+                <div class="grid grid-cols-3 gap-3 text-center mb-4">
+                    <div class="bg-slate-950/70 p-3 rounded-xl border border-slate-800">
+                        <span class="text-lg block">🖱️</span>
+                        <span id="stat-clicks" class="font-cyber text-sm font-bold text-white">0</span>
+                        <span class="text-[11px] text-slate-400 block">Toplam Tık</span>
+                    </div>
+                    <div class="bg-slate-950/70 p-3 rounded-xl border border-slate-800">
+                        <span class="text-lg block">🖥️</span>
+                        <span id="stat-items" class="font-cyber text-sm font-bold text-cyan-400">0</span>
+                        <span class="text-[11px] text-slate-400 block">Ekipman</span>
+                    </div>
+                    <div class="bg-slate-950/70 p-3 rounded-xl border border-slate-800">
+                        <span class="text-lg block">⭐</span>
+                        <span id="stat-vips" class="font-cyber text-sm font-bold text-amber-400">0</span>
+                        <span class="text-[11px] text-slate-400 block">VIP Ağırlama</span>
+                    </div>
+                </div>
+                
+                <!-- Sahip Olunan Ekipmanların Aktif Yetenek Paneli -->
+                <div class="flex justify-between items-center pt-2 border-t border-slate-800/80 mb-2">
+                    <span class="text-[11px] text-cyan-400 font-semibold">⚡ Ekipmanlara tıklayarak özel güçleri aktifleştir! (107 Ekipman)</span>
+                </div>
+                <div id="owned-grid" class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2 max-h-[200px] overflow-y-auto pr-1">
+                    <!-- JavaScript ile dinamik dolacak -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Sağ Bölüm: Ekipman ve Geliştirme Mağazası (5 Sütun) -->
+        <aside class="lg:col-span-5 bg-slate-900/75 backdrop-blur-md rounded-3xl neon-border-purple p-4 sm:p-5 flex flex-col max-h-[82vh]">
+            <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-purple-500/30">
+                <div>
+                    <h2 class="font-cyber text-base sm:text-lg font-bold text-purple-300 flex items-center gap-2">
+                        <span>🛒</span> DONANIM MAĞAZASI
+                    </h2>
+                    <span class="text-[11px] text-slate-400">107 Teknoloji & Yükseltme</span>
+                </div>
+                <!-- Toplu Satın Alma Seçici (1x / 10x / MAX) -->
+                <div class="flex bg-slate-950 p-1 rounded-xl border border-purple-500/30">
+                    <button onclick="setBuyMode(1)" id="buy-mode-1" class="px-2.5 py-1 rounded-lg text-xs font-cyber font-bold bg-purple-600 text-white transition">1x</button>
+                    <button onclick="setBuyMode(10)" id="buy-mode-10" class="px-2.5 py-1 rounded-lg text-xs font-cyber font-bold text-slate-400 hover:text-white transition">10x</button>
+                    <button onclick="setBuyMode('max')" id="buy-mode-max" class="px-2.5 py-1 rounded-lg text-xs font-cyber font-bold text-slate-400 hover:text-white transition">MAX</button>
+                </div>
+            </div>
+
+            <!-- Yükseltme Listesi -->
+            <div id="shop-list" class="flex-1 overflow-y-auto space-y-2.5 pr-1">
+                <!-- JavaScript ile dinamik olarak doldurulacak -->
+            </div>
+        </aside>
+
+    </main>
+
+    <!-- Prestij (Yeniden Doğuş) Modal Penceresi -->
+    <div id="prestige-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border-2 border-cyan-500/60 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="font-cyber text-lg font-extrabold text-cyan-300 flex items-center gap-2">
+                    <span>💎</span> PRESTİJ (YENİDEN DOĞUŞ)
+                </h3>
+                <button onclick="closeModal('prestige-modal')" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-300 mb-4 leading-relaxed">
+                Mevcut kafeni büyük bir teknoloji şirketine devrederek <strong class="text-cyan-400">Siber Elmas (💎)</strong> kazanabilirsin. Paran ve ekipmanların sıfırlanır ancak elmasların kalıcı gelir bonusu sağlar!
+            </p>
+            <div class="bg-slate-950/90 rounded-2xl p-4 border border-slate-800 space-y-2 mb-5">
+                <div class="flex justify-between text-xs">
+                    <span class="text-slate-400">Mevcut Siber Elmas:</span>
+                    <span id="modal-current-diamonds" class="font-cyber font-bold text-cyan-400">0 💎</span>
+                </div>
+                <div class="flex justify-between text-xs">
+                    <span class="text-slate-400">Kazanılacak Yeni Elmas:</span>
+                    <span id="modal-claimable-diamonds" class="font-cyber font-bold text-emerald-400">+0 💎</span>
+                </div>
+                <div class="flex justify-between text-xs pt-2 border-t border-slate-800">
+                    <span class="text-slate-400">Prestij Sonrası Kalıcı Bonus:</span>
+                    <span id="modal-next-bonus" class="font-cyber font-bold text-purple-400">+%0 Gelir</span>
+                </div>
+            </div>
+            <p id="prestige-req-note" class="text-[11px] text-amber-400 text-center mb-3">
+                * En az 1 Siber Elmas kazanmak için toplam 100.000 ₺ kazanca ulaşmalısın.
+            </p>
+            <button id="do-prestige-btn" onclick="executePrestige()" class="w-full py-3 rounded-xl font-cyber text-sm font-extrabold bg-gradient-to-r from-cyan-500 to-purple-600 text-white shadow-lg disabled:opacity-40 disabled:cursor-not-allowed transition">
+                KAFEYİ DEVRET VE ELMAS AL
+            </button>
+        </div>
+    </div>
+
+    <!-- Başarımlar (Achievements) Modal Penceresi -->
+    <div id="achievements-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border-2 border-amber-500/60 rounded-3xl max-w-lg w-full p-6 shadow-2xl max-h-[85vh] flex flex-col">
+            <div class="flex justify-between items-center mb-3 pb-2 border-b border-slate-800">
+                <div>
+                    <h3 class="font-cyber text-lg font-extrabold text-amber-300 flex items-center gap-2">
+                        <span>🏆</span> BAŞARIMLAR & ÖDÜLLER
+                    </h3>
+                    <p id="ach-summary" class="text-xs text-slate-400">Açılan: 0 / 12 (Kalıcı Bonus: +%0)</p>
+                </div>
+                <button onclick="closeModal('achievements-modal')" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button>
+            </div>
+            <div id="achievements-list" class="flex-1 overflow-y-auto space-y-2 pr-1">
+                <!-- JS ile dolacak -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Alt Bilgi Bandı -->
+    <footer class="w-full text-center py-3 text-xs text-slate-500 border-t border-slate-900 mt-4">
+        Neon Siber Kafe Simülatörü • Kendi E-Spor İmparatorluğunu Kur
+    </footer>
+
+    <!-- Oyun Mantığı -->
+    <script>
+        // --- SES EFEKTLERİ MOTORU (WEB AUDIO API) ---
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playTone(freq, type = 'sine', duration = 0.08, vol = 0.08, slideFreq = null) {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                if (slideFreq) {
+                    osc.frequency.exponentialRampToValueAtTime(slideFreq, audioCtx.currentTime + duration);
+                }
+                gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {}
+        }
+
+        const sfx = {
+            click: () => playTone(520, 'triangle', 0.06, 0.07, 780),
+            buy: () => {
+                playTone(440, 'sine', 0.08, 0.09);
+                setTimeout(() => playTone(660, 'sine', 0.12, 0.09), 60);
+            },
+            skill: () => playTone(300, 'sawtooth', 0.25, 0.08, 900),
+            vip: () => {
+                playTone(587, 'sine', 0.1, 0.1);
+                setTimeout(() => playTone(880, 'sine', 0.2, 0.1), 90);
+            },
+            achievement: () => {
+                playTone(523, 'triangle', 0.1, 0.1);
+                setTimeout(() => playTone(659, 'triangle', 0.1, 0.1), 80);
+                setTimeout(() => playTone(784, 'triangle', 0.2, 0.1), 160);
+            },
+            crisis: () => playTone(180, 'sawtooth', 0.3, 0.1, 110)
+        };
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('sound-toggle-btn');
+            btn.textContent = soundEnabled ? '🔊' : '🔇';
+            if (soundEnabled) playTone(600, 'sine', 0.08, 0.08);
+        }
+
+        // --- TEMEL OYUN DURUMU (STATE) ---
+        const gameState = {
+            money: 0,
+            totalEarned: 0,
+            runEarned: 0,
+            baseClick: 1,
+            clickPower: 1,
+            autoIncome: 0,
+            totalClicks: 0,
+            vipsCaught: 0,
+            skillsUsed: 0,
+            crisesFixed: 0,
+            vipMultiplier: 1,
+            vipTimeLeft: 0,
+            diamonds: 0,
+            prestigeCount: 0,
+            buyMode: 1
+        };
+
+        // --- 107 EKİPMAN & YÜKSELTME TANIMLARI ---
+        const upgrades = [
+            {
+                id: 'mouse',
+                name: 'RGB Oyuncu Faresi',
+                icon: '🖱️',
+                desc: 'Her tıklamaya +1 ₺ ekler',
+                skillDesc: '5 sn boyunca tıklama gücünü 3x yapar',
+                type: 'click',
+                power: 1,
+                baseCost: 15,
+                cost: 15,
+                count: 0,
+                cooldown: 15,
+                cdLeft: 0,
+                useSkill: function() {
+                    activateSkillBoost('click', 3, 5, '🖱️ RGB Turbo Tıklama (3x)!');
+                }
+            },
+            {
+                id: 'old_pc',
+                name: 'Tüplü Monitörlü PC',
+                icon: '🖥️',
+                desc: 'Saniyede +2 ₺ kazandırır',
+                skillDesc: 'Anında 15 saniyelik otomatik gelir kazandırır',
+                type: 'auto',
+                power: 2,
+                baseCost: 50,
+                cost: 50,
+                count: 0,
+                cooldown: 20,
+                cdLeft: 0,
+                useSkill: function() {
+                    const effectiveAuto = gameState.autoIncome * getPermanentMultiplier();
+                    const bonus = Math.max(25, effectiveAuto * 15);
+                    gameState.money += bonus;
+                    gameState.totalEarned += bonus;
+                    gameState.runEarned += bonus;
+                    showNews(`🖥️ Tüplü PC Hız Aşırtıldı! Anında +${formatNumber(bonus)} ₺ kazandın!`);
+                    createFloatingText(window.innerWidth / 2, window.innerHeight / 2, `+${formatNumber(bonus)} ₺`, 'text-emerald-400 text-2xl');
+                }
+            },
+            {
+                id: 'chair',
+                name: 'Ortopedik Oyuncu Koltuğu',
+                icon: '💺',
+                desc: 'Saniyede +8 ₺ kazandırır',
+                skillDesc: '8 sn boyunca tüm gelirleri 2x yapar',
+                type: 'auto',
+                power: 8,
+                baseCost: 220,
+                cost: 220,
+                count: 0,
+                cooldown: 25,
+                cdLeft: 0,
+                useSkill: function() {
+                    activateSkillBoost('all', 2, 8, '💺 Konfor Modu: Tüm Gelirler 2x!');
+                }
+            },
+            {
+                id: 'fiber',
+                name: '1000 Mbps Fiber İnternet',
+                icon: '🌐',
+                desc: 'Her tıklamaya +12 ₺ ekler',
+                skillDesc: 'Anında 15 tıklama değerinde bahşiş verir',
+                type: 'click',
+                power: 12,
+                baseCost: 750,
+                cost: 750,
+                count: 0,
+                cooldown: 22,
+                cdLeft: 0,
+                useSkill: function() {
+                    const effectiveClick = gameState.clickPower * getPermanentMultiplier();
+                    const bonus = effectiveClick * 15;
+                    gameState.money += bonus;
+                    gameState.totalEarned += bonus;
+                    gameState.runEarned += bonus;
+                    showNews(`🌐 Düşük Ping Bonusu! Anında +${formatNumber(bonus)} ₺ kazandın!`);
+                    createFloatingText(window.innerWidth / 2, window.innerHeight / 2, `+${formatNumber(bonus)} ₺`, 'text-cyan-400 text-2xl');
+                }
+            },
+            {
+                id: 'rtx_pc',
+                name: 'RTX 4090 Neon Sistem',
+                icon: '⚡',
+                desc: 'Saniyede +45 ₺ kazandırır',
+                skillDesc: '10 sn boyunca tüm gelirleri 2.5x yapar',
+                type: 'auto',
+                power: 45,
+                baseCost: 2500,
+                cost: 2500,
+                count: 0,
+                cooldown: 35,
+                cdLeft: 0,
+                useSkill: function() {
+                    activateSkillBoost('all', 2.5, 10, '⚡ RTX Ray Tracing Gücü (2.5x)!');
+                }
+            },
+            {
+                id: 'snack_bar',
+                name: 'Tost & Enerji İçeceği Barı',
+                icon: '🥪',
+                desc: 'Saniyede +180 ₺ kazandırır',
+                skillDesc: 'Anında 25 saniyelik otomatik gelir kazandırır',
+                type: 'auto',
+                power: 180,
+                baseCost: 9000,
+                cost: 9000,
+                count: 0,
+                cooldown: 40,
+                cdLeft: 0,
+                useSkill: function() {
+                    const effectiveAuto = gameState.autoIncome * getPermanentMultiplier();
+                    const bonus = Math.max(500, effectiveAuto * 25);
+                    gameState.money += bonus;
+                    gameState.totalEarned += bonus;
+                    gameState.runEarned += bonus;
+                    showNews(`🥪 Müşteriler Tostlara Hücum Etti! +${formatNumber(bonus)} ₺!`);
+                    createFloatingText(window.innerWidth / 2, window.innerHeight / 2, `+${formatNumber(bonus)} ₺`, 'text-amber-400 text-2xl');
+                }
+            },
+            {
+                id: 'esports_arena',
+                name: 'VIP E-Spor Turnuva Sahnesi',
+                icon: '🏆',
+                desc: 'Saniyede +850 ₺ kazandırır',
+                skillDesc: '12 sn boyunca tüm gelirleri 3x yapar',
+                type: 'auto',
+                power: 850,
+                baseCost: 40000,
+                cost: 40000,
+                count: 0,
+                cooldown: 50,
+                cdLeft: 0,
+                useSkill: function() {
+                    activateSkillBoost('all', 3, 12, '🏆 Büyük Turnuva Finali: 3x Kazanç!');
+                }
+            }
+        ];
+
+        // --- 100 YENİ EKİPMAN VERİSİ ---
+        const extraItemsData = [
+            { id: 'mech_kb', name: 'Mekanik Oyuncu Klavyesi', icon: '⌨️', type: 'click', power: 40, cost: 120000, skillType: 'clickMult', mult: 3.5, dur: 6 },
+            { id: 'headset_71', name: '7.1 Surround Kulaklık', icon: '🎧', type: 'auto', power: 2400, cost: 320000, skillType: 'instantAuto', sec: 20 },
+            { id: 'mon_360hz', name: '360Hz E-Spor Monitörü', icon: '🖥️', type: 'auto', power: 6500, cost: 850000, skillType: 'allMult', mult: 2.5, dur: 10 },
+            { id: 'stream_mic', name: 'Stüdyo Yayıncı Mikrofonu', icon: '🎙️', type: 'click', power: 160, cost: 2200000, skillType: 'instantClick', mult: 25 },
+            { id: 'arcade_cab', name: 'Retro Atari Kabini', icon: '🕹️', type: 'auto', power: 18000, cost: 5500000, skillType: 'instantAuto', sec: 25 },
+            { id: 'vr_pod', name: 'Sanal Gerçeklik (VR) İstasyonu', icon: '🥽', type: 'auto', power: 48000, cost: 14000000, skillType: 'allMult', mult: 3, dur: 10 },
+            { id: 'sim_rig', name: 'Profesyonel Yarış Simülatörü', icon: '🏎️', type: 'click', power: 650, cost: 35000000, skillType: 'clickMult', mult: 4, dur: 8 },
+            { id: 'ps5_lounge', name: 'Yeni Nesil Konsol Locası', icon: '🎮', type: 'auto', power: 125000, cost: 85000000, skillType: 'instantAuto', sec: 25 },
+            { id: 'neon_wall', name: 'Akıllı Neon LED Aydınlatma', icon: '💡', type: 'auto', power: 320000, cost: 210000000, skillType: 'allMult', mult: 3, dur: 12 },
+            { id: 'liquid_cool', name: 'Özel Sıvı Soğutma Sistemi', icon: '❄️', type: 'click', power: 2500, cost: 520000000, skillType: 'instantClick', mult: 30 },
+            { id: 'coffee_bot', name: 'Otomatik Barista Kahve Robotu', icon: '☕', type: 'auto', power: 820000, cost: 1300000000, skillType: 'instantAuto', sec: 30 },
+            { id: 'pro_coach', name: 'E-Spor Koçluk Akademisi', icon: '📋', type: 'auto', power: 2100000, cost: 3200000000, skillType: 'allMult', mult: 3.5, dur: 10 },
+            { id: 'bootcamp_room', name: 'Takım Kamp (Bootcamp) Odası', icon: '🛡️', type: 'click', power: 9500, cost: 8000000000, skillType: 'clickMult', mult: 4.5, dur: 8 },
+            { id: 'stream_studio', name: '4K Canlı Yayın Stüdyosu', icon: '📹', type: 'auto', power: 5400000, cost: 20000000000, skillType: 'allMult', mult: 3.5, dur: 12 },
+            { id: 'server_rack', name: 'Yerel Oyun Sunucu Kabini', icon: '🗄️', type: 'auto', power: 14000000, cost: 50000000000, skillType: 'instantAuto', sec: 30 },
+            { id: 'ramen_station', name: 'Gece Yarısı Ramen İstasyonu', icon: '🍜', type: 'click', power: 36000, cost: 125000000000, skillType: 'instantClick', mult: 40 },
+            { id: 'sponsor_wall', name: 'Dev Teknoloji Sponsorlukları', icon: '🤝', type: 'auto', power: 36000000, cost: 310000000000, skillType: 'allMult', mult: 4, dur: 10 },
+            { id: 'merch_store', name: 'Kafe Forma & Ekipman Mağazası', icon: '👕', type: 'auto', power: 92000000, cost: 780000000000, skillType: 'instantAuto', sec: 35 },
+            { id: 'anti_cheat', name: 'Yapay Zeka Hile Koruma Ağı', icon: '🤖', type: 'click', power: 140000, cost: 1950000000000, skillType: 'clickMult', mult: 5, dur: 8 },
+            { id: 'fiber_ring', name: 'Özel Denizaltı Fiber Hattı', icon: '🌊', type: 'auto', power: 240000000, cost: 4800000000000, skillType: 'allMult', mult: 4, dur: 12 },
+            { id: 'vip_penthouse', name: 'Çatı Katı Ünlü Oyuncu Süiti', icon: ' penthouse', type: 'auto', power: 620000000, cost: 1.2e13, skillType: 'instantAuto', sec: 35 },
+            { id: 'flight_sim', name: '360 Derece Uçuş Simülatörü', icon: '✈️', type: 'click', power: 520000, cost: 3.0e13, skillType: 'instantClick', mult: 50 },
+            { id: 'cyber_security', name: 'Kuantum Güvenlik Duvarı', icon: '🔒', type: 'auto', power: 1.6e9, cost: 7.5e13, skillType: 'allMult', mult: 4.5, dur: 10 },
+            { id: 'drone_delivery', name: 'Masa Başı Drone Servisi', icon: '🚁', type: 'auto', power: 4.1e9, cost: 1.85e14, skillType: 'instantAuto', sec: 40 },
+            { id: 'holo_display', name: '3D Hologram Skor Tablosu', icon: '🔮', type: 'click', power: 1950000, cost: 4.6e14, skillType: 'clickMult', mult: 5, dur: 10 },
+            { id: 'gaming_hotel', name: 'E-Spor Oyuncu Oteli', icon: '🏨', type: 'auto', power: 1.05e10, cost: 1.15e15, skillType: 'allMult', mult: 4.5, dur: 12 },
+            { id: 'ai_caster', name: 'Yapay Zeka Turnuva Spikeri', icon: '🗣️', type: 'auto', power: 2.7e10, cost: 2.8e15, skillType: 'instantAuto', sec: 40 },
+            { id: 'laser_mouse', name: 'Sıfır Gecikmeli Lazer Sensör', icon: '🎯', type: 'click', power: 7200000, cost: 7.0e15, skillType: 'instantClick', mult: 60 },
+            { id: 'solar_roof', name: 'Güneş Enerjili Kafe Çatısı', icon: '☀️', type: 'auto', power: 7.0e10, cost: 1.75e16, skillType: 'allMult', mult: 5, dur: 10 },
+            { id: 'crypto_farm', name: 'Arka Oda Kripto Mining Tesisi', icon: '⛏️', type: 'auto', power: 1.8e11, cost: 4.3e16, skillType: 'instantAuto', sec: 45 },
+            { id: 'haptic_suit', name: 'Tam Vücut Titreşimli Oyuncu Zırhı', icon: '🦾', type: 'click', power: 27000000, cost: 1.08e17, skillType: 'clickMult', mult: 6, dur: 10 },
+            { id: 'franchise_chain', name: '81 İlde Siber Kafe Şubesi', icon: '🏢', type: 'auto', power: 4.6e11, cost: 2.7e17, skillType: 'allMult', mult: 5, dur: 14 },
+            { id: 'game_dev_lab', name: 'Kafe İçi Oyun Geliştirme Stüdyosu', icon: '💻', type: 'auto', power: 1.2e12, cost: 6.7e17, skillType: 'instantAuto', sec: 45 },
+            { id: 'neural_link', name: 'Düşünce Hızında Kontrol Çipi', icon: '🧠', type: 'click', power: 100000000, cost: 1.65e18, skillType: 'instantClick', mult: 80 },
+            { id: 'esports_stadium', name: '50.000 Kişilik Siber Stadyum', icon: '🏟️', type: 'auto', power: 3.1e12, cost: 4.1e18, skillType: 'allMult', mult: 5.5, dur: 12 },
+            { id: 'quantum_pc', name: 'Oda Sıcaklığında Kuantum PC', icon: '⚛️', type: 'auto', power: 8.0e12, cost: 1.0e19, skillType: 'instantAuto', sec: 50 },
+            { id: 'cyber_gloves', name: 'Titanyum Refleks Eldivenleri', icon: '🧤', type: 'click', power: 380000000, cost: 2.5e19, skillType: 'clickMult', mult: 6, dur: 12 },
+            { id: 'satellite_net', name: 'Kafeye Özel Yörünge Uydusu', icon: '🛰️', type: 'auto', power: 2.1e13, cost: 6.2e19, skillType: 'allMult', mult: 6, dur: 12 },
+            { id: 'fusion_reactor', name: 'Mini Soğuk Füzyon Jeneratörü', icon: '☢️', type: 'auto', power: 5.4e13, cost: 1.55e20, skillType: 'instantAuto', sec: 50 },
+            { id: 'time_dilator', name: 'Refleks Yavaşlatıcı Zaman Alanı', icon: '⏳', type: 'click', power: 1.4e9, cost: 3.8e20, skillType: 'instantClick', mult: 100 },
+            { id: 'cyber_city', name: 'Neon Siber Teknoloji Şehri', icon: '🌆', type: 'auto', power: 1.4e14, cost: 9.5e20, skillType: 'allMult', mult: 6, dur: 15 },
+            { id: 'moon_branch', name: 'Ay Yüzeyi Düşük Yerçekimi Şubesi', icon: '🌑', type: 'auto', power: 3.6e14, cost: 2.4e21, skillType: 'instantAuto', sec: 60 },
+            { id: 'dyson_server', name: 'Dyson Küresi Enerji Sunucusu', icon: '☀️', type: 'click', power: 4.8e9, cost: 6.0e21, skillType: 'clickMult', mult: 8, dur: 15 },
+            { id: 'galactic_league', name: 'Galaksiler Arası Şampiyonlar Ligi', icon: '🌌', type: 'auto', power: 4.2e14, cost: 1.4e22, skillType: 'allMult', mult: 7, dur: 15 },
+            { id: 'multiverse_hub', name: 'Çoklu Evren Siber Kafe İmparatorluğu', icon: '♾️', type: 'auto', power: 1.2e15, cost: 3.5e22, skillType: 'allMult', mult: 10, dur: 20 },
+            { id: 'hyper_cable', name: 'Süper İletken Kuantum Kablosu', icon: '🔌', type: 'click', power: 1.5e10, cost: 8.5e22, skillType: 'clickMult', mult: 8, dur: 14 },
+            { id: 'plasma_screen', name: 'Plazma Alanlı 16K Monitör', icon: '🖥️', type: 'auto', power: 3.5e15, cost: 2.0e23, skillType: 'instantAuto', sec: 60 },
+            { id: 'zero_g_chair', name: 'Sıfır Yerçekimi Süspansiyon Koltuğu', icon: '💺', type: 'auto', power: 8.5e15, cost: 4.8e23, skillType: 'allMult', mult: 8, dur: 15 },
+            { id: 'nano_mouse', name: 'Nanoteknoloji Zihin Kontrollü Fare', icon: '🖱️', type: 'click', power: 4.5e10, cost: 1.1e24, skillType: 'instantClick', mult: 180 },
+            { id: 'dark_matter_psu', name: 'Karanlık Madde Güç Kaynağı', icon: '🔋', type: 'auto', power: 2.1e16, cost: 2.6e24, skillType: 'instantAuto', sec: 65 },
+            { id: 'wormhole_router', name: 'Solucan Deliği Ping Sıfırlayıcı', icon: '🌀', type: 'click', power: 1.3e11, cost: 6.2e24, skillType: 'clickMult', mult: 9, dur: 15 },
+            { id: 'asteroid_lan', name: 'Asteroit Kuşağı LAN Partisi', icon: '☄️', type: 'auto', power: 5.2e16, cost: 1.5e25, skillType: 'allMult', mult: 8, dur: 16 },
+            { id: 'cryo_drinks', name: 'Kriyojenik Soğutmalı Enerji İksiri', icon: '🧪', type: 'auto', power: 1.2e17, cost: 3.5e25, skillType: 'instantAuto', sec: 70 },
+            { id: 'holo_keyboard', name: 'Lazer Projeksiyonlu Dokunmatik Klavye', icon: '⌨️', type: 'click', power: 3.8e11, cost: 8.2e25, skillType: 'instantClick', mult: 200 },
+            { id: 'nebula_cloud', name: 'Bulutsu Bulut Oyun Sunucusu', icon: '☁️', type: 'auto', power: 3.0e17, cost: 1.9e26, skillType: 'allMult', mult: 9, dur: 15 },
+            { id: 'photon_headset', name: 'Foton Dalgalı Telepatik Kulaklık', icon: '🎧', type: 'auto', power: 7.5e17, cost: 4.5e26, skillType: 'instantAuto', sec: 70 },
+            { id: 'gravity_pad', name: 'Yapay Yerçekimi Mousepad', icon: '⬛', type: 'click', power: 1.1e12, cost: 1.05e27, skillType: 'clickMult', mult: 10, dur: 15 },
+            { id: 'star_forge_gpu', name: 'Yıldız Çekirdekli Ekran Kartı', icon: '🎇', type: 'auto', power: 1.8e18, cost: 2.5e27, skillType: 'allMult', mult: 9, dur: 18 },
+            { id: 'alien_snacks', name: 'Galaktik Sokak Lezzetleri Standı', icon: '🌮', type: 'auto', power: 4.4e18, cost: 6.0e27, skillType: 'instantAuto', sec: 75 },
+            { id: 'chrono_trigger', name: 'Zaman Bükücü Refleks Eldiveni', icon: '🧤', type: 'click', power: 3.3e12, cost: 1.4e28, skillType: 'instantClick', mult: 220 },
+            { id: 'pulsar_modem', name: 'Pulsar Sinyalli Kozmik Modem', icon: '📡', type: 'auto', power: 1.1e19, cost: 3.3e28, skillType: 'allMult', mult: 10, dur: 16 },
+            { id: 'blackhole_cool', name: 'Kara Delik Emici Soğutma Sistemi', icon: '🕳️', type: 'auto', power: 2.6e19, cost: 7.8e28, skillType: 'instantAuto', sec: 80 },
+            { id: 'telekinesis_vr', name: 'Telekinetik Tam Dalış VR Kapsülü', icon: '🥽', type: 'click', power: 9.8e12, cost: 1.8e29, skillType: 'clickMult', mult: 10, dur: 18 },
+            { id: 'android_barista', name: 'Bilinçli Android Barista Ekibi', icon: '🤖', type: 'auto', power: 6.5e19, cost: 4.3e29, skillType: 'allMult', mult: 10, dur: 18 },
+            { id: 'supernova_led', name: 'Süpernova Parlaklığında RGB Şerit', icon: '🌈', type: 'auto', power: 1.6e20, cost: 1.0e30, skillType: 'instantAuto', sec: 80 },
+            { id: 'quantum_chip', name: '1 Milyon Kübitlik İşlemci', icon: '💎', type: 'click', power: 2.9e13, cost: 2.4e30, skillType: 'instantClick', mult: 250 },
+            { id: 'orbital_ring', name: 'Dünya Yörüngesi E-Spor Halkası', icon: '🪐', type: 'auto', power: 3.9e20, cost: 5.6e30, skillType: 'allMult', mult: 11, dur: 18 },
+            { id: 'plasma_tost', name: 'Plazma Isıtmalı Süper Tost Makinesi', icon: '🥪', type: 'auto', power: 9.5e20, cost: 1.3e31, skillType: 'instantAuto', sec: 85 },
+            { id: 'astral_arcade', name: 'Astral Boyut Atari Salonu', icon: '🕹️', type: 'click', power: 8.5e13, cost: 3.1e31, skillType: 'clickMult', mult: 12, dur: 16 },
+            { id: 'dimension_gate', name: 'Boyutlar Arası Müşteri Geçidi', icon: '🚪', type: 'auto', power: 2.3e21, cost: 7.4e31, skillType: 'allMult', mult: 12, dur: 20 },
+            { id: 'cosmic_ray_ram', name: 'Kozmik Işın Depolamalı RAM', icon: '📟', type: 'auto', power: 5.6e21, cost: 1.75e32, skillType: 'instantAuto', sec: 90 },
+            { id: 'singularity_pc', name: 'Tekillik Noktası Oyuncu Kasası', icon: '🔮', type: 'click', power: 2.5e14, cost: 4.1e32, skillType: 'instantClick', mult: 300 },
+            { id: 'galaxy_wifi', name: 'Samanyolu Çapında Ücretsiz Wi-Fi', icon: '📶', type: 'auto', power: 1.4e22, cost: 9.8e32, skillType: 'allMult', mult: 12, dur: 20 },
+            { id: 'antimatter_cafe', name: 'Antimadde Enerjili VIP Kafe', icon: '⚛️', type: 'auto', power: 3.4e22, cost: 2.3e33, skillType: 'instantAuto', sec: 90 },
+            { id: 'god_tier_gpu', name: 'Evren Simülatörü Grafik Motoru', icon: '🌌', type: 'click', power: 7.5e14, cost: 5.5e33, skillType: 'clickMult', mult: 14, dur: 18 },
+            { id: 'time_loop_lan', name: 'Sonsuz Zaman Döngüsü Turnuvası', icon: '⏳', type: 'auto', power: 8.2e22, cost: 1.3e34, skillType: 'allMult', mult: 13, dur: 20 },
+            { id: 'cyber_nebula', name: 'Yapay Zeka Bulutsu Veri Merkezi', icon: '🌠', type: 'auto', power: 2.0e23, cost: 3.1e34, skillType: 'instantAuto', sec: 95 },
+            { id: 'omega_mouse', name: 'Omega Seviye Işınlanma Faresi', icon: '🖱️', type: 'click', power: 2.2e15, cost: 7.3e34, skillType: 'instantClick', mult: 350 },
+            { id: 'star_cluster_hub', name: 'Yıldız Kümesi E-Spor Federasyonu', icon: '✨', type: 'auto', power: 4.8e23, cost: 1.7e35, skillType: 'allMult', mult: 14, dur: 20 },
+            { id: 'ether_drinks', name: 'Eter Özlü Ölümsüzlük İçeceği', icon: '🍹', type: 'auto', power: 1.15e24, cost: 4.1e35, skillType: 'instantAuto', sec: 100 },
+            { id: 'reality_editor', name: 'Gerçeklik Bükücü Oyun Konsolu', icon: '🎮', type: 'click', power: 6.5e15, cost: 9.6e35, skillType: 'clickMult', mult: 15, dur: 20 },
+            { id: 'hyperverse_net', name: 'Hiper-Evren Fiber Optik Ağı', icon: '🌐', type: 'auto', power: 2.8e24, cost: 2.2e36, skillType: 'allMult', mult: 15, dur: 22 },
+            { id: 'celestial_arena', name: 'Göksel Varlıklar Şampiyonası', icon: '🏛️', type: 'auto', power: 6.8e24, cost: 5.3e36, skillType: 'instantAuto', sec: 100 },
+            { id: 'infinity_kb', name: 'Sonsuzluk Taşlı Mekanik Klavye', icon: '⌨️', type: 'click', power: 1.9e16, cost: 1.25e37, skillType: 'instantClick', mult: 400 },
+            { id: 'dark_energy_grid', name: 'Karanlık Enerji Şebeke Bağlantısı', icon: '⚡', type: 'auto', power: 1.6e25, cost: 3.0e37, skillType: 'allMult', mult: 16, dur: 22 },
+            { id: 'quantum_reality', name: 'Paralel Evren Şube Zinciri', icon: '🧬', type: 'auto', power: 3.9e25, cost: 7.0e37, skillType: 'instantAuto', sec: 110 },
+            { id: 'cosmic_eye_mon', name: 'Her Şeyi Gören Kozmik Monitör', icon: '👁️', type: 'click', power: 5.8e16, cost: 1.65e38, skillType: 'clickMult', mult: 18, dur: 20 },
+            { id: 'big_bang_server', name: 'Büyük Patlama Enerjili Ana Sunucu', icon: '💥', type: 'auto', power: 9.5e25, cost: 3.9e38, skillType: 'allMult', mult: 18, dur: 25 },
+            { id: 'astral_noodle', name: 'Kozmik Ejderha Ramen Restoranı', icon: '🍜', type: 'auto', power: 2.3e26, cost: 9.2e38, skillType: 'instantAuto', sec: 120 },
+            { id: 'omni_glove', name: 'Mutlak Hakimiyet Oyuncu Eldiveni', icon: '🦾', type: 'click', power: 1.7e17, cost: 2.1e39, skillType: 'instantClick', mult: 500 },
+            { id: 'eternal_lan', name: 'Ebedi Siber Kafe Tapınağı', icon: '⛩️', type: 'auto', power: 5.5e26, cost: 5.0e39, skillType: 'allMult', mult: 20, dur: 25 },
+            { id: 'zero_ping_god', name: 'Mutlak Sıfır Ping Çekirdeği', icon: '💠', type: 'auto', power: 1.3e27, cost: 1.2e40, skillType: 'instantAuto', sec: 120 },
+            { id: 'genesis_rig', name: 'Yaratılış Kodlu Kuantum Bilgisayar', icon: '💻', type: 'click', power: 5.2e17, cost: 2.8e40, skillType: 'clickMult', mult: 20, dur: 25 },
+            { id: 'omniverse_hub', name: 'Tüm Varoluşun Siber Kafe Merkezi', icon: '👑', type: 'auto', power: 3.2e27, cost: 6.6e40, skillType: 'allMult', mult: 25, dur: 30 },
+            { id: 'cyber_nirvana', name: 'Siber Nirvana: Nihai Oyun Evreni', icon: '🌟', type: 'auto', power: 8.5e27, cost: 1.5e41, skillType: 'allMult', mult: 30, dur: 30 }
+        ];
+
+        // Başlangıç metni formatlayıcı
+        function formatInitNum(n) {
+            if (n >= 1e39) return (n / 1e39).toFixed(1) + ' Dodesilyon';
+            if (n >= 1e36) return (n / 1e36).toFixed(1) + ' Undesilyon';
+            if (n >= 1e33) return (n / 1e33).toFixed(1) + ' Desilyon';
+            if (n >= 1e30) return (n / 1e30).toFixed(1) + ' Nonilyon';
+            if (n >= 1e27) return (n / 1e27).toFixed(1) + ' Oktilyon';
+            if (n >= 1e24) return (n / 1e24).toFixed(1) + ' Septilyon';
+            if (n >= 1e21) return (n / 1e21).toFixed(1) + ' Sekstilyon';
+            if (n >= 1e18) return (n / 1e18).toFixed(1) + ' Kentilyon';
+            if (n >= 1e15) return (n / 1e15).toFixed(1) + ' Katrilyon';
+            if (n >= 1e12) return (n / 1e12).toFixed(1) + ' Trilyon';
+            if (n >= 1e9) return (n / 1e9).toFixed(1) + ' Milyar';
+            if (n >= 1e6) return (n / 1e6).toFixed(1) + ' Milyon';
+            if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+            return n.toLocaleString('tr-TR');
+        }
+
+        // 100 Yeni Ekipmanı Ana Listeye Otomatik Ekle
+        extraItemsData.forEach((item, idx) => {
+            const cd = Math.min(90, 20 + Math.floor(idx / 1.5));
+            let sDesc = '';
+            let skillFn = null;
+
+            if (item.skillType === 'clickMult') {
+                sDesc = `${item.dur} sn boyunca tıklama gücünü ${item.mult}x yapar`;
+                skillFn = () => activateSkillBoost('click', item.mult, item.dur, `${item.icon} ${item.name} (${item.mult}x Tık)!`);
+            } else if (item.skillType === 'allMult') {
+                sDesc = `${item.dur} sn boyunca tüm gelirleri ${item.mult}x yapar`;
+                skillFn = () => activateSkillBoost('all', item.mult, item.dur, `${item.icon} ${item.name} (${item.mult}x Gelir)!`);
+            } else if (item.skillType === 'instantAuto') {
+                sDesc = `Anında ${item.sec} saniyelik otomatik gelir kazandırır`;
+                skillFn = () => {
+                    const effectiveAuto = gameState.autoIncome * getPermanentMultiplier();
+                    const bonus = Math.max(item.power * 5, effectiveAuto * item.sec);
+                    gameState.money += bonus;
+                    gameState.totalEarned += bonus;
+                    gameState.runEarned += bonus;
+                    showNews(`${item.icon} ${item.name} Devrede! Anında +${formatNumber(bonus)} ₺!`);
+                    createFloatingText(window.innerWidth / 2, window.innerHeight / 2, `+${formatNumber(bonus)} ₺`, 'text-emerald-400 text-2xl');
+                };
+            } else if (item.skillType === 'instantClick') {
+                sDesc = `Anında ${item.mult} tıklama değerinde nakit kazandırır`;
+                skillFn = () => {
+                    const effectiveClick = gameState.clickPower * getPermanentMultiplier();
+                    const bonus = effectiveClick * item.mult;
+                    gameState.money += bonus;
+                    gameState.totalEarned += bonus;
+                    gameState.runEarned += bonus;
+                    showNews(`${item.icon} ${item.name} Patlaması! Anında +${formatNumber(bonus)} ₺!`);
+                    createFloatingText(window.innerWidth / 2, window.innerHeight / 2, `+${formatNumber(bonus)} ₺`, 'text-cyan-400 text-2xl');
+                };
+            }
+
+            upgrades.push({
+                id: item.id,
+                name: item.name,
+                icon: item.icon.trim(),
+                desc: item.type === 'click'
+                    ? `Her tıklamaya +${formatInitNum(item.power)} ₺ ekler`
+                    : `Saniyede +${formatInitNum(item.power)} ₺ kazandırır`,
+                skillDesc: sDesc,
+                type: item.type,
+                power: item.power,
+                baseCost: item.cost,
+                cost: item.cost,
+                count: 0,
+                cooldown: cd,
+                cdLeft: 0,
+                useSkill: skillFn
+            });
+        });
+
+        // Aktif Ekipman Güçlendirmeleri
+        let activeSkillMultiplier = 1;
+        let activeClickSkillMultiplier = 1;
+
+        // --- KAFE RÜTBELERİ / SEVİYELERİ ---
+        const cafeLevels = [
+            { threshold: 0, name: 'Seviye 1: Bodrum Katı İnternet Kafe' },
+            { threshold: 500, name: 'Seviye 2: Mahalle Arası Oyun Salonu' },
+            { threshold: 10000, name: 'Seviye 3: Neon Oyuncu Merkezi' },
+            { threshold: 250000, name: 'Seviye 4: Profesyonel Siber Arena' },
+            { threshold: 10000000, name: 'Seviye 5: Ulusal E-Spor Kompleksi' },
+            { threshold: 1000000000, name: 'Seviye 6: Siber Teknoloji Holdingi' },
+            { threshold: 1000000000000, name: 'Seviye 7: Küresel Oyun İmparatorluğu' },
+            { threshold: 1e16, name: 'Seviye 8: Galaktik Siber Kafe Federasyonu' },
+            { threshold: 1e20, name: 'Seviye 9: Çoklu Evren E-Spor Tanrısı' },
+            { threshold: 1e26, name: 'Seviye 10: Kozmik Boyut Kafe Lordu' },
+            { threshold: 1e32, name: 'Seviye 11: Zaman ve Mekan Ötesi İmparator' },
+            { threshold: 1e38, name: 'Seviye 12: Siber Nirvana Efsanesi' }
+        ];
+
+        // --- HABER BANDI MESAJLARI ---
+        const newsMessages = [
+            "💡 İpucu: Otomatik gelir sağlayan sistemler alarak sen tıklamadan da para kazanabilirsin!",
+            "🔥 Mahalledeki gençler yeni kurduğun sistemleri konuşuyor!",
+            "⚡ 107 farklı ekipmanın her birinin kendine özel aktif yeteneği var!",
+            "🏆 Paralel evrenlerden gelen oyuncular bile kafende sıra bekliyor!",
+            "💎 100.000 ₺ kazanca ulaşınca Prestij yaparak kalıcı bonus kazanabilirsin!"
+        ];
+
+        // --- BAŞARIMLAR SİSTEMİ ---
+        const achievements = [
+            { id: 'click_50', name: 'Isınma Turları', icon: '🖱️', desc: '50 kez bilgisayara tıkla', bonusText: '+5% Gelir', check: () => gameState.totalClicks >= 50, unlocked: false },
+            { id: 'click_500', name: 'Hızlı Parmaklar', icon: '⚡', desc: '500 kez bilgisayara tıkla', bonusText: '+10% Gelir', check: () => gameState.totalClicks >= 500, unlocked: false },
+            { id: 'click_2500', name: 'Makro Gibi Tıklayıcı', icon: '🤖', desc: '2.500 kez bilgisayara tıkla', bonusText: '+15% Gelir', check: () => gameState.totalClicks >= 2500, unlocked: false },
+            { id: 'earn_1k', name: 'İlk Sermaye', icon: '💵', desc: 'Toplam 1.000 ₺ kazan', bonusText: '+5% Gelir', check: () => gameState.totalEarned >= 1000, unlocked: false },
+            { id: 'earn_1m', name: 'Milyoner Kafe', icon: '💰', desc: 'Toplam 1 Milyon ₺ kazan', bonusText: '+10% Gelir', check: () => gameState.totalEarned >= 1e6, unlocked: false },
+            { id: 'earn_1b', name: 'Siber Milyarder', icon: '🏦', desc: 'Toplam 1 Milyar ₺ kazan', bonusText: '+20% Gelir', check: () => gameState.totalEarned >= 1e9, unlocked: false },
+            { id: 'equip_5', name: 'Donanım Meraklısı', icon: '🔧', desc: '5 farklı ekipman aç', bonusText: '+5% Gelir', check: () => upgrades.filter(u => u.count > 0).length >= 5, unlocked: false },
+            { id: 'equip_20', name: 'Teknoloji Üssü', icon: '🖥️', desc: '20 farklı ekipman aç', bonusText: '+15% Gelir', check: () => upgrades.filter(u => u.count > 0).length >= 20, unlocked: false },
+            { id: 'equip_all', name: 'Koleksiyoncu', icon: '👑', desc: '107 ekipmanın tamamını aç', bonusText: '+50% Gelir', check: () => upgrades.filter(u => u.count > 0).length >= 107, unlocked: false },
+            { id: 'skill_5', name: 'Yetenek Avcısı', icon: '🔥', desc: '5 kez özel güç kullan', bonusText: '+5% Gelir', check: () => gameState.skillsUsed >= 5, unlocked: false },
+            { id: 'vip_3', name: 'VIP Dostu', icon: '⭐', desc: '3 VIP müşteri ağırla', bonusText: '+10% Gelir', check: () => gameState.vipsCaught >= 3, unlocked: false },
+            { id: 'prestige_1', name: 'Yeniden Doğuş', icon: '💎', desc: 'İlk Prestij işlemini gerçekleştir', bonusText: '+25% Gelir', check: () => gameState.prestigeCount >= 1, unlocked: false }
+        ];
+
+        const achievementBonusMap = {
+            click_50: 0.05, click_500: 0.10, click_2500: 0.15,
+            earn_1k: 0.05, earn_1m: 0.10, earn_1b: 0.20,
+            equip_5: 0.05, equip_20: 0.15, equip_all: 0.50,
+            skill_5: 0.05, vip_3: 0.10, prestige_1: 0.25
+        };
+
+        // --- KRİZ & TAMİR MİNİ OYUNU ---
+        let activeCrisis = null;
+        const crisisTypes = [
+            "🌐 İNTERNET BAĞLANTISI KOPTU!",
+            "⚡ ELEKTRİK ŞALTERİ ATTI!",
+            "🔥 ANA SUNUCU AŞIRI ISINDI!",
+            "👾 SİBER SALDIRI TESPİT EDİLDİ!"
+        ];
+
+        // --- DOM ELEMENTLERİ ---
+        const moneyEl = document.getElementById('money-display');
+        const cpsEl = document.getElementById('cps-display');
+        const cpcEl = document.getElementById('cpc-display');
+        const rankEl = document.getElementById('cafe-rank');
+        const totalEarnedEl = document.getElementById('total-earned-display');
+        const statClicksEl = document.getElementById('stat-clicks');
+        const statItemsEl = document.getElementById('stat-items');
+        const statVipsEl = document.getElementById('stat-vips');
+        const shopListEl = document.getElementById('shop-list');
+        const ownedGridEl = document.getElementById('owned-grid');
+        const clickZoneEl = document.getElementById('click-zone');
+        const mainPcBtn = document.getElementById('main-pc-btn');
+        const vipBtn = document.getElementById('vip-btn');
+        const boostBanner = document.getElementById('boost-banner');
+        const boostTimerEl = document.getElementById('boost-timer');
+        const newsTickerEl = document.getElementById('news-ticker');
+        const diamondDisplayEl = document.getElementById('diamond-display');
+        const bonusDisplayEl = document.getElementById('bonus-display');
+        const crisisBannerEl = document.getElementById('crisis-banner');
+        const crisisTitleEl = document.getElementById('crisis-title');
+        const crisisFixBtn = document.getElementById('crisis-fix-btn');
+
+        // --- SAYI FORMATLAYICI ---
+        function formatNumber(num) {
+            if (num >= 1e42) return (num / 1e42).toFixed(2) + ' Td';
+            if (num >= 1e39) return (num / 1e39).toFixed(2) + ' Dd';
+            if (num >= 1e36) return (num / 1e36).toFixed(2) + ' Ud';
+            if (num >= 1e33) return (num / 1e33).toFixed(2) + ' Dc';
+            if (num >= 1e30) return (num / 1e30).toFixed(2) + ' No';
+            if (num >= 1e27) return (num / 1e27).toFixed(2) + ' Oc';
+            if (num >= 1e24) return (num / 1e24).toFixed(2) + ' Sp';
+            if (num >= 1e21) return (num / 1e21).toFixed(2) + ' Sx';
+            if (num >= 1e18) return (num / 1e18).toFixed(2) + ' Qi';
+            if (num >= 1e15) return (num / 1e15).toFixed(2) + ' Qa';
+            if (num >= 1e12) return (num / 1e12).toFixed(2) + 'T';
+            if (num >= 1e9) return (num / 1e9).toFixed(2) + 'B';
+            if (num >= 1e6) return (num / 1e6).toFixed(2) + 'M';
+            if (num >= 1e3) return (num / 1e3).toFixed(1) + 'K';
+            return Math.floor(num).toLocaleString('tr-TR');
+        }
+
+        // --- KALICI ÇARPAN HESAPLAMA ---
+        function getAchievementBonus() {
+            let total = 0;
+            achievements.forEach(a => {
+                if (a.unlocked) total += (achievementBonusMap[a.id] || 0);
+            });
+            return total;
+        }
+
+        function getPermanentMultiplier() {
+            const diamondBonus = gameState.diamonds * 0.25;
+            const achBonus = getAchievementBonus();
+            const crisisPenalty = activeCrisis ? 0.5 : 1;
+            return (1 + diamondBonus + achBonus) * crisisPenalty;
+        }
+
+        // --- TOPLU SATIN ALMA MALİYET HESABI ---
+        function getBulkPurchaseInfo(item, mode) {
+            const r = 1.18;
+            if (mode === 1) {
+                return { qty: 1, totalCost: item.cost };
+            }
+            if (mode === 10) {
+                const totalCost = Math.floor(item.cost * (Math.pow(r, 10) - 1) / (r - 1));
+                return { qty: 10, totalCost };
+            }
+            // 'max' modu
+            if (gameState.money < item.cost) {
+                return { qty: 1, totalCost: item.cost };
+            }
+            let maxQty = Math.floor(Math.log(1 + (gameState.money * (r - 1)) / item.cost) / Math.log(r));
+            maxQty = Math.max(1, maxQty);
+            let totalCost = Math.floor(item.cost * (Math.pow(r, maxQty) - 1) / (r - 1));
+            while (totalCost > gameState.money && maxQty > 1) {
+                maxQty--;
+                totalCost = Math.floor(item.cost * (Math.pow(r, maxQty) - 1) / (r - 1));
+            }
+            return { qty: maxQty, totalCost };
+        }
+
+        function setBuyMode(mode) {
+            gameState.buyMode = mode;
+            ['1', '10', 'max'].forEach(m => {
+                const btn = document.getElementById(`buy-mode-${m}`);
+                if (String(mode) === m) {
+                    btn.className = 'px-2.5 py-1 rounded-lg text-xs font-cyber font-bold bg-purple-600 text-white transition';
+                } else {
+                    btn.className = 'px-2.5 py-1 rounded-lg text-xs font-cyber font-bold text-slate-400 hover:text-white transition';
+                }
+            });
+            renderShop();
+        }
+
+        // --- MAĞAZAYI OLUŞTUR VE GÜNCELLE ---
+        function renderShop() {
+            shopListEl.innerHTML = '';
+            upgrades.forEach((item, index) => {
+                const { qty, totalCost } = getBulkPurchaseInfo(item, gameState.buyMode);
+                const canAfford = gameState.money >= totalCost;
+                const btn = document.createElement('button');
+                btn.className = `w-full text-left p-3 rounded-2xl border transition-all flex items-center justify-between gap-3 ${
+                    canAfford 
+                    ? 'bg-slate-800/90 hover:bg-slate-800 border-purple-500/50 hover:border-cyan-400 cursor-pointer shadow-md' 
+                    : 'bg-slate-950/50 border-slate-800/80 opacity-60 cursor-not-allowed'
+                }`;
+                
+                btn.onclick = () => buyUpgrade(index);
+
+                btn.innerHTML = `
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-11 h-11 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center text-2xl shrink-0">
+                            ${item.icon}
+                        </div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                                <h3 class="font-bold text-sm text-white truncate">${item.name}</h3>
+                                <span class="text-[11px] font-cyber px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30 shrink-0">
+                                    x${item.count}
+                                </span>
+                            </div>
+                            <p class="text-xs text-slate-400 truncate">${item.desc}</p>
+                            <p class="text-[10px] text-cyan-400/90 truncate mt-0.5">⚡ ${item.skillDesc}</p>
+                        </div>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <span class="font-cyber text-xs sm:text-sm font-bold ${canAfford ? 'text-emerald-400' : 'text-rose-400'} block">
+                            ${formatNumber(totalCost)} ₺
+                        </span>
+                        <span class="text-[10px] text-slate-400 font-semibold">${qty > 1 ? `+${qty} Adet Al` : 'Satın Al'}</span>
+                    </div>
+                `;
+                shopListEl.appendChild(btn);
+            });
+        }
+
+        // --- AKTİF KULLANILABİLİR ENVANTER KUTUCUKLARI ---
+        function renderOwnedGrid() {
+            ownedGridEl.innerHTML = '';
+            upgrades.forEach((item, index) => {
+                const isOwned = item.count > 0;
+                const isReady = isOwned && item.cdLeft <= 0;
+
+                const box = document.createElement('button');
+                box.type = 'button';
+                box.title = isOwned
+                    ? `${item.name} (${item.count} Adet) - ${item.skillDesc}`
+                    : `${item.name} (Kilidi açmak için mağazadan satın al)`;
+
+                if (!isOwned) {
+                    box.className = 'p-2 rounded-xl border border-slate-800/80 bg-slate-950/60 flex flex-col items-center justify-center opacity-40 cursor-not-allowed';
+                    box.innerHTML = `
+                        <span class="text-xl grayscale">${item.icon}</span>
+                        <span class="text-[9px] text-slate-500 mt-1 font-semibold">KİLİTLİ</span>
+                    `;
+                } else if (isReady) {
+                    box.className = 'p-2 rounded-xl border border-cyan-400/70 bg-cyan-950/40 hover:bg-cyan-900/60 hover:scale-105 active:scale-95 transition-all flex flex-col items-center justify-center cursor-pointer shadow-[0_0_12px_rgba(34,211,238,0.25)]';
+                    box.onclick = () => triggerEquipmentSkill(index);
+                    box.innerHTML = `
+                        <div class="relative">
+                            <span class="text-xl">${item.icon}</span>
+                            <span class="absolute -top-1 -right-2.5 text-[9px] font-cyber bg-cyan-500 text-slate-950 font-extrabold px-1 rounded">x${item.count}</span>
+                        </div>
+                        <span class="text-[9px] text-cyan-300 font-cyber font-bold mt-1 tracking-wider">KULLAN</span>
+                    `;
+                } else {
+                    box.className = 'p-2 rounded-xl border border-purple-500/30 bg-slate-900/90 flex flex-col items-center justify-center cursor-not-allowed opacity-80';
+                    box.innerHTML = `
+                        <div class="relative">
+                            <span class="text-xl opacity-60">${item.icon}</span>
+                            <span class="absolute -top-1 -right-2.5 text-[9px] font-cyber bg-slate-700 text-slate-300 px-1 rounded">x${item.count}</span>
+                        </div>
+                        <span class="text-[10px] text-amber-400 font-cyber font-bold mt-1">${item.cdLeft}s</span>
+                    `;
+                }
+
+                ownedGridEl.appendChild(box);
+            });
+        }
+
+        // --- EKİPMAN ÖZEL YETENEĞİNİ AKTİFLEŞTİR ---
+        function triggerEquipmentSkill(index) {
+            const item = upgrades[index];
+            if (item.count <= 0 || item.cdLeft > 0) return;
+
+            sfx.skill();
+            item.cdLeft = item.cooldown;
+            gameState.skillsUsed++;
+            item.useSkill();
+            checkAchievements();
+            updateUI();
+        }
+
+        let skillBoostTimer = null;
+        function activateSkillBoost(type, mult, duration, message) {
+            if (skillBoostTimer) clearTimeout(skillBoostTimer);
+            activeSkillMultiplier = 1;
+            activeClickSkillMultiplier = 1;
+
+            if (type === 'click') {
+                activeClickSkillMultiplier = mult;
+            } else {
+                activeSkillMultiplier = mult;
+            }
+
+            showNews(message);
+            skillBoostTimer = setTimeout(() => {
+                activeSkillMultiplier = 1;
+                activeClickSkillMultiplier = 1;
+                updateUI();
+            }, duration * 1000);
+        }
+
+        // --- YÜKSELTME SATIN ALMA ---
+        function buyUpgrade(index) {
+            const item = upgrades[index];
+            const { qty, totalCost } = getBulkPurchaseInfo(item, gameState.buyMode);
+
+            if (gameState.money >= totalCost) {
+                sfx.buy();
+                gameState.money -= totalCost;
+                item.count += qty;
+
+                const addedPower = item.power * qty;
+                if (item.type === 'click') {
+                    gameState.clickPower += addedPower;
+                } else {
+                    gameState.autoIncome += addedPower;
+                }
+
+                item.cost = Math.ceil(item.baseCost * Math.pow(1.18, item.count));
+                
+                showNews(`✅ ${qty > 1 ? qty + 'x ' : ''}${item.name} kuruldu!`);
+                checkAchievements();
+                updateUI();
+            }
+        }
+
+        // --- ANA BİLGİSAYAR TIKLAMA OLAYI ---
+        mainPcBtn.addEventListener('click', (e) => {
+            sfx.click();
+            const earned = gameState.clickPower * getPermanentMultiplier() * gameState.vipMultiplier * activeSkillMultiplier * activeClickSkillMultiplier;
+            gameState.money += earned;
+            gameState.totalEarned += earned;
+            gameState.runEarned += earned;
+            gameState.totalClicks++;
+
+            const rect = clickZoneEl.getBoundingClientRect();
+            const x = e.clientX ? e.clientX - rect.left : rect.width / 2;
+            const y = e.clientY ? e.clientY - rect.top : rect.height / 2;
+            
+            const isBoosted = gameState.vipMultiplier > 1 || activeSkillMultiplier > 1 || activeClickSkillMultiplier > 1;
+            createFloatingText(x, y, `+${formatNumber(earned)} ₺`, isBoosted ? 'text-amber-300 text-xl' : 'text-cyan-300 text-lg');
+            
+            checkAchievements();
+            updateUI();
+        });
+
+        // --- UÇUŞAN YAZI EFEKTİ ---
+        function createFloatingText(x, y, text, colorClass) {
+            const el = document.createElement('div');
+            el.className = `floating-text font-cyber ${colorClass}`;
+            el.style.left = `${x - 20}px`;
+            el.style.top = `${y - 20}px`;
+            el.textContent = text;
+            clickZoneEl.appendChild(el);
+            setTimeout(() => el.remove(), 850);
+        }
+
+        // --- VIP MÜŞTERİ SİSTEMİ ---
+        function spawnVipCustomer() {
+            if (gameState.vipTimeLeft > 0) return;
+            vipBtn.classList.remove('hidden');
+            setTimeout(() => {
+                if (gameState.vipMultiplier === 1) {
+                    vipBtn.classList.add('hidden');
+                }
+            }, 9000);
+        }
+
+        vipBtn.addEventListener('click', () => {
+            sfx.vip();
+            vipBtn.classList.add('hidden');
+            gameState.vipMultiplier = 5;
+            gameState.vipTimeLeft = 10;
+            gameState.vipsCaught++;
+            boostBanner.classList.remove('hidden');
+            boostTimerEl.textContent = gameState.vipTimeLeft;
+            showNews("⭐ VIP Müşteri geldi! 10 saniye boyunca TÜM GELİRLER 5 KATINA çıktı!");
+            checkAchievements();
+            updateUI();
+        });
+
+        // --- KRİZ & TAMİR MİNİ OYUNU SİSTEMİ ---
+        function triggerRandomCrisis() {
+            if (activeCrisis || gameState.autoIncome < 5) return;
+            sfx.crisis();
+            const title = crisisTypes[Math.floor(Math.random() * crisisTypes.length)];
+            activeCrisis = { title, clicksLeft: 5 };
+            crisisTitleEl.textContent = title;
+            crisisFixBtn.textContent = `TAMİR ET (${activeCrisis.clicksLeft})`;
+            crisisBannerEl.classList.remove('hidden');
+            showNews(`⚠️ DİKKAT: ${title} Hemen müdahale et!`);
+            updateUI();
+        }
+
+        function fixCrisisClick() {
+            if (!activeCrisis) return;
+            playTone(380 + (5 - activeCrisis.clicksLeft) * 90, 'square', 0.07, 0.08);
+            activeCrisis.clicksLeft--;
+            if (activeCrisis.clicksLeft <= 0) {
+                const reward = Math.max(100, gameState.autoIncome * getPermanentMultiplier() * 12);
+                gameState.money += reward;
+                gameState.totalEarned += reward;
+                gameState.runEarned += reward;
+                gameState.crisesFixed++;
+                activeCrisis = null;
+                crisisBannerEl.classList.add('hidden');
+                sfx.buy();
+                showNews(`🔧 Arıza giderildi! Müşteri memnuniyeti bahşişi: +${formatNumber(reward)} ₺`);
+                createFloatingText(window.innerWidth / 2, window.innerHeight / 2, `+${formatNumber(reward)} ₺`, 'text-emerald-400 text-2xl');
+                checkAchievements();
+            } else {
+                crisisFixBtn.textContent = `TAMİR ET (${activeCrisis.clicksLeft})`;
+            }
+            updateUI();
+        }
+
+        // --- PRESTİJ (YENİDEN DOĞUŞ) SİSTEMİ ---
+        function getClaimableDiamonds() {
+            if (gameState.runEarned < 100000) return 0;
+            return Math.floor(Math.sqrt(gameState.runEarned / 100000));
+        }
+
+        function updatePrestigeModal() {
+            const claimable = getClaimableDiamonds();
+            const totalAfter = gameState.diamonds + claimable;
+            const totalBonusPct = Math.round((totalAfter * 25) + (getAchievementBonus() * 100));
+
+            document.getElementById('modal-current-diamonds').textContent = `${formatNumber(gameState.diamonds)} 💎`;
+            document.getElementById('modal-claimable-diamonds').textContent = `+${formatNumber(claimable)} 💎`;
+            document.getElementById('modal-next-bonus').textContent = `+%${totalBonusPct} Kalıcı Gelir`;
+
+            const btn = document.getElementById('do-prestige-btn');
+            const note = document.getElementById('prestige-req-note');
+            if (claimable > 0) {
+                btn.disabled = false;
+                note.classList.add('hidden');
+            } else {
+                btn.disabled = true;
+                note.classList.remove('hidden');
+            }
+        }
+
+        function executePrestige() {
+            const claimable = getClaimableDiamonds();
+            if (claimable <= 0) return;
+
+            sfx.achievement();
+            gameState.diamonds += claimable;
+            gameState.prestigeCount++;
+
+            // Mevcut turu sıfırla
+            gameState.money = 0;
+            gameState.runEarned = 0;
+            gameState.clickPower = 1;
+            gameState.autoIncome = 0;
+            gameState.vipMultiplier = 1;
+            gameState.vipTimeLeft = 0;
+            activeSkillMultiplier = 1;
+            activeClickSkillMultiplier = 1;
+            activeCrisis = null;
+            crisisBannerEl.classList.add('hidden');
+            boostBanner.classList.add('hidden');
+
+            upgrades.forEach(u => {
+                u.count = 0;
+                u.cost = u.baseCost;
+                u.cdLeft = 0;
+            });
+
+            closeModal('prestige-modal');
+            showNews(`💎 PRESTİJ TAMAMLANDI! +${claimable} Siber Elmas ile yeni kafeni açtın!`);
+            checkAchievements();
+            updateUI();
+        }
+
+        // --- BAŞARIMLAR KONTROLÜ ---
+        function checkAchievements() {
+            let newlyUnlocked = false;
+            achievements.forEach(ach => {
+                if (!ach.unlocked && ach.check()) {
+                    ach.unlocked = true;
+                    newlyUnlocked = true;
+                    sfx.achievement();
+                    showNews(`🏆 BAŞARIM AÇILDI: ${ach.name} (${ach.bonusText})!`);
+                }
+            });
+            if (newlyUnlocked) {
+                document.getElementById('ach-badge').classList.remove('hidden');
+            }
+            renderAchievements();
+        }
+
+        function renderAchievements() {
+            const listEl = document.getElementById('achievements-list');
+            const unlockedCount = achievements.filter(a => a.unlocked).length;
+            const totalBonusPct = Math.round(getAchievementBonus() * 100);
+            document.getElementById('ach-summary').textContent = `Açılan: ${unlockedCount} / ${achievements.length} (Kalıcı Bonus: +%${totalBonusPct})`;
+
+            listEl.innerHTML = '';
+            achievements.forEach(ach => {
+                const row = document.createElement('div');
+                row.className = `p-3 rounded-2xl border flex items-center justify-between gap-3 ${
+                    ach.unlocked
+                    ? 'bg-amber-950/30 border-amber-500/50'
+                    : 'bg-slate-950/60 border-slate-800 opacity-60'
+                }`;
+                row.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <span class="text-2xl ${ach.unlocked ? '' : 'grayscale'}">${ach.icon}</span>
+                        <div>
+                            <h4 class="font-bold text-xs sm:text-sm ${ach.unlocked ? 'text-amber-300' : 'text-slate-300'}">${ach.name}</h4>
+                            <p class="text-[11px] text-slate-400">${ach.desc}</p>
+                        </div>
+                    </div>
+                    <span class="font-cyber text-xs font-bold px-2.5 py-1 rounded-lg ${ach.unlocked ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-slate-800 text-slate-500'}">
+                        ${ach.bonusText}
+                    </span>
+                `;
+                listEl.appendChild(row);
+            });
+        }
+
+        // --- MODAL YÖNETİMİ ---
+        function openModal(id) {
+            if (id === 'prestige-modal') updatePrestigeModal();
+            if (id === 'achievements-modal') {
+                document.getElementById('ach-badge').classList.add('hidden');
+                renderAchievements();
+            }
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        // --- HABER BANDI GÜNCELLEME ---
+        function showNews(msg) {
+            newsTickerEl.textContent = msg;
+        }
+
+        // --- ARAYÜZ GÜNCELLEME ---
+        function updateUI() {
+            const permMult = getPermanentMultiplier();
+            const currentCps = gameState.autoIncome * permMult * gameState.vipMultiplier * activeSkillMultiplier;
+            const currentCpc = gameState.clickPower * permMult * gameState.vipMultiplier * activeSkillMultiplier * activeClickSkillMultiplier;
+
+            moneyEl.textContent = `${formatNumber(gameState.money)} ₺`;
+            cpsEl.textContent = `${formatNumber(currentCps)} ₺/sn`;
+            cpcEl.textContent = `${formatNumber(currentCpc)} ₺`;
+            totalEarnedEl.textContent = `Toplam Kazanç: ${formatNumber(gameState.totalEarned)} ₺`;
+
+            diamondDisplayEl.textContent = formatNumber(gameState.diamonds);
+            const totalPermBonusPct = Math.round(((gameState.diamonds * 0.25) + getAchievementBonus()) * 100);
+            bonusDisplayEl.textContent = `(+%${totalPermBonusPct})`;
+
+            statClicksEl.textContent = formatNumber(gameState.totalClicks);
+            const totalItems = upgrades.reduce((sum, u) => sum + u.count, 0);
+            statItemsEl.textContent = formatNumber(totalItems);
+            statVipsEl.textContent = gameState.vipsCaught;
+
+            // Kafe Rütbesi Kontrolü
+            let currentRank = cafeLevels[0].name;
+            for (let lvl of cafeLevels) {
+                if (gameState.totalEarned >= lvl.threshold) {
+                    currentRank = lvl.name;
+                }
+            }
+            rankEl.textContent = currentRank;
+
+            renderShop();
+            renderOwnedGrid();
+        }
+
+        // --- ZAMANLAYICILAR (OYUN DÖNGÜSÜ) ---
+        setInterval(() => {
+            // 1. Otomatik Gelir Ekle
+            if (gameState.autoIncome > 0) {
+                const earned = (gameState.autoIncome * getPermanentMultiplier() * gameState.vipMultiplier * activeSkillMultiplier) / 10;
+                gameState.money += earned;
+                gameState.totalEarned += earned;
+                gameState.runEarned += earned;
+            }
+            updateUI();
+        }, 100);
+
+        // Saniyelik Geri Sayımlar (VIP & Ekipman Cooldown)
+        setInterval(() => {
+            if (gameState.vipTimeLeft > 0) {
+                gameState.vipTimeLeft--;
+                boostTimerEl.textContent = gameState.vipTimeLeft;
+                if (gameState.vipTimeLeft <= 0) {
+                    gameState.vipMultiplier = 1;
+                    boostBanner.classList.add('hidden');
+                    showNews("VIP müşteri ayrıldı. Yeni müşteriler için tıklamaya devam et!");
+                }
+            }
+
+            upgrades.forEach(item => {
+                if (item.cdLeft > 0) {
+                    item.cdLeft--;
+                }
+            });
+
+            checkAchievements();
+        }, 1000);
+
+        // Rastgele VIP Müşteri (25 saniyede bir şans)
+        setInterval(() => {
+            if (Math.random() < 0.65) {
+                spawnVipCustomer();
+            }
+        }, 25000);
+
+        // Rastgele Kriz Olayı (45 saniyede bir şans)
+        setInterval(() => {
+            if (Math.random() < 0.45) {
+                triggerRandomCrisis();
+            }
+        }, 45000);
+
+        // Haber Bandı Döngüsü
+        let newsIdx = 0;
+        setInterval(() => {
+            newsIdx = (newsIdx + 1) % newsMessages.length;
+            showNews(newsMessages[newsIdx]);
+        }, 12000);
+
+        // Oyunu Başlat
+        renderAchievements();
+        updateUI();
+    </script>
+</body>
+</html>
