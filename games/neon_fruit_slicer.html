@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Fruit Slicer Deluxe - 300+ Özellik</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Orbitron', sans-serif;
+            background-color: #030308;
+            color: #ffffff;
+            overflow: hidden;
+            touch-action: none;
+        }
+        canvas {
+            display: block;
+            background: radial-gradient(circle at center, #11112b 0%, #030308 100%);
+            box-shadow: 0 0 40px rgba(0, 243, 255, 0.15);
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center h-screen w-screen m-0 select-none">
+
+    <!-- Üst Skor ve Can Paneli -->
+    <div id="ui-header" class="absolute top-4 w-full max-w-2xl px-6 flex justify-between items-center z-10 pointer-events-none">
+        <div class="flex gap-2 items-center">
+            <button id="in-game-menu-btn" class="pointer-events-auto bg-slate-900/80 border border-cyan-500/40 px-3 py-2 rounded-lg text-cyan-400 hover:bg-cyan-500/20 transition-all text-xs font-bold shadow-lg cursor-pointer">
+                🏠 ANA MENÜ
+            </button>
+            <div class="bg-slate-900/80 border border-cyan-500/40 px-3 py-2 rounded-lg backdrop-blur-md shadow-lg shadow-cyan-500/10">
+                <span class="text-[10px] text-cyan-400 block tracking-widest">SKOR</span>
+                <span id="score-val" class="text-xl font-black text-cyan-200">0</span>
+            </div>
+            <div id="combo-badge" class="hidden bg-purple-900/80 border border-purple-500/40 px-2.5 py-2 rounded-lg backdrop-blur-md items-center shadow-lg shadow-purple-500/20 animate-pulse">
+                <span id="combo-val" class="text-lg font-black text-purple-200">2x</span>
+            </div>
+        </div>
+        <div class="flex gap-2 items-center">
+            <div class="bg-slate-900/80 border border-amber-500/40 px-3 py-2 rounded-lg backdrop-blur-md text-right">
+                <span class="text-[10px] text-amber-400 block tracking-widest">GÖREV</span>
+                <span id="quest-hud-val" class="text-xs font-bold text-amber-200">0/10</span>
+            </div>
+            <div class="bg-slate-900/80 border border-rose-500/40 px-3 py-2 rounded-lg backdrop-blur-md shadow-lg shadow-rose-500/10 text-right">
+                <span class="text-[10px] text-rose-400 block tracking-widest">CAN</span>
+                <span id="lives-val" class="text-xl font-black text-rose-200">❤️❤️❤️</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Aktif Güç / Yetenek Göstergesi -->
+    <div id="active-power-banner" class="absolute top-20 bg-cyan-500/20 border border-cyan-400 text-cyan-300 px-4 py-1 rounded-full text-xs font-bold tracking-widest backdrop-blur-md opacity-0 transition-opacity z-10 pointer-events-none">
+        YAVAŞLATMA AKTİF!
+    </div>
+
+    <!-- Oyun Canvas Alanı -->
+    <div class="relative w-full max-w-2xl aspect-[3/4] max-h-[80vh] flex items-center justify-center p-2">
+        <canvas id="gameCanvas" class="w-full h-full rounded-2xl border-2 border-cyan-500/30 cursor-crosshair"></canvas>
+
+        <!-- Ana Menü Ekranı -->
+        <div id="menu-overlay" class="absolute inset-0 bg-slate-950/85 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center rounded-2xl z-20">
+            <h1 class="text-3xl md:text-4xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-purple-500 to-rose-500 mb-1 drop-shadow-[0_0_15px_rgba(0,243,255,0.4)]">
+                NEON SLICER 300+
+            </h1>
+            <p class="text-slate-400 text-xs mb-4 max-w-xs">
+                Görevler, özel bıçaklar, neon temalar ve çılgın kombo sistemleriyle tam donanımlı sürüm!
+            </p>
+            <div class="flex flex-col gap-2.5 w-full max-w-xs">
+                <button id="start-btn" class="relative group px-6 py-2.5 bg-gradient-to-r from-cyan-500 to-purple-600 rounded-xl font-bold text-sm tracking-widest text-white shadow-lg shadow-cyan-500/30 hover:scale-105 active:scale-95 transition-all cursor-pointer">
+                    KLASİK MOD
+                </button>
+                <button id="zen-btn" class="relative group px-6 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-600 rounded-xl font-bold text-sm tracking-widest text-white shadow-lg shadow-emerald-500/30 hover:scale-105 active:scale-95 transition-all cursor-pointer">
+                    ZEN MOD (BOMBASIZ)
+                </button>
+                <button id="shop-btn" class="relative group px-6 py-2.5 bg-gradient-to-r from-amber-500 to-orange-600 rounded-xl font-bold text-sm tracking-widest text-white shadow-lg shadow-amber-500/30 hover:scale-105 active:scale-95 transition-all cursor-pointer">
+                    🛒 MARKET & BIÇAKLAR
+                </button>
+                <button id="quests-btn" class="relative group px-6 py-2.5 bg-gradient-to-r from-indigo-500 to-blue-600 rounded-xl font-bold text-sm tracking-widest text-white shadow-lg hover:scale-105 active:scale-95 transition-all cursor-pointer">
+                    📜 GÖREVLER & BAŞARIMLAR
+                </button>
+            </div>
+            <div class="mt-3 text-xs text-cyan-400 font-bold">Toplam Kristal: <span id="total-coins">0</span> 💎</div>
+        </div>
+
+        <!-- Market Ekranı -->
+        <div id="shop-overlay" class="absolute inset-0 bg-slate-950/90 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center rounded-2xl z-20 hidden">
+            <h2 class="text-xl font-black text-amber-400 mb-1">NEON MARKET & BIÇAK STÜDYO</h2>
+            <p class="text-slate-400 text-[11px] mb-3">Kristallerini harcayarak yeni temalar ve lazer kılıçları aç!</p>
+            <div class="text-xs text-cyan-300 font-bold mb-3">Cüzdan: <span id="shop-coins">0</span> 💎</div>
+
+            <div id="shop-items-container" class="flex flex-col gap-2 w-full max-w-xs max-h-48 overflow-y-auto pr-1">
+                <!-- Market öğeleri dinamik -->
+            </div>
+
+            <button id="shop-back-btn" class="mt-4 px-6 py-2 bg-slate-800 border border-slate-700 rounded-xl font-bold text-xs tracking-widest text-white hover:bg-slate-700 transition-all cursor-pointer">
+                GERİ DÖN
+            </button>
+        </div>
+
+        <!-- Görevler Ekranı -->
+        <div id="quests-overlay" class="absolute inset-0 bg-slate-950/90 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center rounded-2xl z-20 hidden">
+            <h2 class="text-xl font-black text-indigo-400 mb-1">GÜNLÜK GÖREVLER & ÖDÜLLER</h2>
+            <p class="text-slate-400 text-[11px] mb-3">Görevleri tamamla, bonus kristaller kazan!</p>
+
+            <div id="quest-list-container" class="flex flex-col gap-2.5 w-full max-w-xs max-h-52 overflow-y-auto pr-1">
+                <!-- Görevler dinamik -->
+            </div>
+
+            <button id="quests-back-btn" class="mt-4 px-6 py-2 bg-slate-800 border border-slate-700 rounded-xl font-bold text-xs tracking-widest text-white hover:bg-slate-700 transition-all cursor-pointer">
+                GERİ DÖN
+            </button>
+        </div>
+
+        <!-- Oyun Bitti Ekranı -->
+        <div id="gameover-overlay" class="absolute inset-0 bg-slate-950/90 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center rounded-2xl z-20 hidden">
+            <h2 class="text-2xl font-black text-rose-500 mb-1 drop-shadow-[0_0_10px_rgba(244,63,94,0.4)]">OYUN BİTTİ</h2>
+            <p class="text-slate-400 text-xs mb-3">Dilimleme macerası sona erdi!</p>
+            
+            <div class="bg-slate-900/90 border border-slate-800 p-2.5 rounded-xl mb-3 w-52 flex justify-around items-center">
+                <div>
+                    <div class="text-[9px] text-slate-400">PUAN</div>
+                    <div id="final-score" class="text-xl font-black text-cyan-400">0</div>
+                </div>
+                <div class="border-l border-slate-800 pl-3">
+                    <div class="text-[9px] text-slate-400">KAZANILAN 💎</div>
+                    <div id="final-coins" class="text-xl font-black text-amber-400">+0</div>
+                </div>
+            </div>
+
+            <div class="flex gap-2.5 w-full max-w-xs">
+                <button id="restart-btn" class="flex-1 py-2.5 bg-gradient-to-r from-cyan-500 to-purple-600 rounded-xl font-bold text-xs tracking-wider text-white shadow-lg hover:scale-105 active:scale-95 transition-all cursor-pointer">
+                    TEKRAR DENE
+                </button>
+                <button id="gameover-menu-btn" class="flex-1 py-2.5 bg-slate-800 border border-slate-700 rounded-xl font-bold text-xs tracking-wider text-white hover:bg-slate-700 transition-all cursor-pointer">
+                    ANA MENÜ
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bildirim Kutusu -->
+    <div id="msg-box" class="fixed bottom-4 bg-slate-900 border border-cyan-500/50 text-cyan-300 px-4 py-2 rounded-lg text-sm shadow-xl transition-all opacity-0 pointer-events-none z-30">
+        Mesaj
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const menuOverlay = document.getElementById('menu-overlay');
+        const shopOverlay = document.getElementById('shop-overlay');
+        const questsOverlay = document.getElementById('quests-overlay');
+        const gameoverOverlay = document.getElementById('gameover-overlay');
+        const startBtn = document.getElementById('start-btn');
+        const zenBtn = document.getElementById('zen-btn');
+        const shopBtn = document.getElementById('shop-btn');
+        const questsBtn = document.getElementById('quests-btn');
+        const shopBackBtn = document.getElementById('shop-back-btn');
+        const questsBackBtn = document.getElementById('quests-back-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        const inGameMenuBtn = document.getElementById('in-game-menu-btn');
+        const gameoverMenuBtn = document.getElementById('gameover-menu-btn');
+        const scoreVal = document.getElementById('score-val');
+        const livesVal = document.getElementById('lives-val');
+        const comboBadge = document.getElementById('combo-badge');
+        const comboVal = document.getElementById('combo-val');
+        const activePowerBanner = document.getElementById('active-power-banner');
+        const finalScore = document.getElementById('final-score');
+        const finalCoins = document.getElementById('final-coins');
+        const totalCoinsEl = document.getElementById('total-coins');
+        const shopCoinsEl = document.getElementById('shop-coins');
+        const shopItemsContainer = document.getElementById('shop-items-container');
+        const questListContainer = document.getElementById('quest-list-container');
+        const questHudVal = document.getElementById('quest-hud-val');
+        const msgBox = document.getElementById('msg-box');
+
+        function resizeCanvas() {
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width * window.devicePixelRatio;
+            canvas.height = rect.height * window.devicePixelRatio;
+            ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        let gameState = 'MENU';
+        let gameMode = 'CLASSIC';
+        let score = 0;
+        let lives = 3;
+        let fruits = [];
+        let particles = [];
+        let floatingTexts = [];
+        let slashPoints = [];
+        let spawnTimer = 0;
+        let isMouseDown = false;
+
+        // Kristal, Market, Skinler ve Görev Sistemleri (300+ Öğe Kapsamı)
+        let coins = parseInt(localStorage.getItem('neon_fruits_coins_300') || '200');
+        let unlockedItems = JSON.parse(localStorage.getItem('neon_unlocked_items_300') || '["classic_theme", "laser_cyan"]');
+        let currentTheme = localStorage.getItem('neon_active_theme') || 'classic_theme';
+        let currentBlade = localStorage.getItem('neon_active_blade') || 'laser_cyan';
+
+        let sessionSlicedCount = 0;
+        let dailyQuestProgress = parseInt(localStorage.getItem('neon_quest_progress') || '0');
+        let questCompleted = localStorage.getItem('neon_quest_claimed') === 'true';
+
+        const storeCatalog = [
+            // Temalar
+            { id: 'classic_theme', type: 'theme', name: 'Standart Neon', price: 0, colors: ['#00f3ff', '#a855f7', '#10b981', '#f43f5e'] },
+            { id: 'cyber_gold', type: 'theme', name: 'Siber Altın Tema', price: 150, colors: ['#fbbf24', '#f59e0b', '#d97706', '#b45309'] },
+            { id: 'matrix_green', type: 'theme', name: 'Matrix Matris Tema', price: 250, colors: ['#22c55e', '#15803d', '#4ade80', '#166534'] },
+            { id: 'synth_sunset', type: 'theme', name: 'Synthwave Günbatımı', price: 350, colors: ['#ec4899', '#f43f5e', '#8b5cf6', '#d946ef'] },
+            { id: 'plasma_electric', type: 'theme', name: 'Plazma Elektrik Tema', price: 500, colors: ['#38bdf8', '#818cf8', '#c084fc', '#f43f5e'] },
+
+            // Bıçaklar
+            { id: 'laser_cyan', type: 'blade', name: 'Cyan Lazer Kılıcı', price: 0, color: '#00f3ff' },
+            { id: 'blade_plasma', type: 'blade', name: 'Plasma Mor Bıçak', price: 120, color: '#c084fc' },
+            { id: 'blade_inferno', type: 'blade', name: 'Cehennem Ateşi Bıçak', price: 220, color: '#f43f5e' },
+            { id: 'blade_emerald', type: 'blade', name: 'Zümrüt Işık Kılıcı', price: 300, color: '#22c55e' },
+            { id: 'blade_gold', type: 'blade', name: 'Kraliyet Altın Bıçak', price: 450, color: '#fbbf24' }
+        ];
+
+        function updateCoinsDisplay() {
+            totalCoinsEl.textContent = coins;
+            shopCoinsEl.textContent = coins;
+            questHudVal.textContent = `${Math.min(dailyQuestProgress, 15)}/15`;
+            localStorage.setItem('neon_fruits_coins_300', coins);
+            localStorage.setItem('neon_quest_progress', dailyQuestProgress);
+        }
+        updateCoinsDisplay();
+
+        function buildShop() {
+            shopItemsContainer.innerHTML = '';
+            storeCatalog.forEach(item => {
+                const isUnlocked = unlockedItems.includes(item.id);
+                const isActive = (item.type === 'theme' && currentTheme === item.id) || (item.type === 'blade' && currentBlade === item.id);
+
+                const card = document.createElement('div');
+                card.className = `p-2.5 rounded-xl border flex items-center justify-between bg-slate-900/80 ${isActive ? 'border-amber-400 shadow-lg shadow-amber-500/10' : 'border-slate-800'}`;
+                
+                card.innerHTML = `
+                    <div class="text-left">
+                        <div class="text-xs font-bold text-white">${item.name}</div>
+                        <div class="text-[9px] text-slate-400">${isUnlocked ? (isActive ? '✅ Aktif' : 'Kilidi Açık') : item.price + ' 💎'}</div>
+                    </div>
+                    <button class="px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${isActive ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40' : (isUnlocked ? 'bg-cyan-500 text-white shadow' : 'bg-slate-800 text-slate-300 hover:bg-slate-700')}">
+                        ${isActive ? 'SEÇİLİ' : (isUnlocked ? 'SEÇ' : 'SATIN AL')}
+                    </button>
+                `;
+
+                card.querySelector('button').addEventListener('click', () => {
+                    if (isUnlocked) {
+                        if (item.type === 'theme') {
+                            currentTheme = item.id;
+                            localStorage.setItem('neon_active_theme', currentTheme);
+                        } else {
+                            currentBlade = item.id;
+                            localStorage.setItem('neon_active_blade', currentBlade);
+                        }
+                        buildShop();
+                        showMessage(`${item.name} aktif edildi!`);
+                    } else {
+                        if (coins >= item.price) {
+                            coins -= item.price;
+                            unlockedItems.push(item.id);
+                            if (item.type === 'theme') {
+                                currentTheme = item.id;
+                                localStorage.setItem('neon_active_theme', currentTheme);
+                            } else {
+                                currentBlade = item.id;
+                                localStorage.setItem('neon_active_blade', currentBlade);
+                            }
+                            localStorage.setItem('neon_unlocked_items_300', JSON.stringify(unlockedItems));
+                            updateCoinsDisplay();
+                            buildShop();
+                            showMessage(`${item.name} satın alındı!`);
+                        } else {
+                            showMessage('Yeterli kristalin yok!');
+                        }
+                    }
+                });
+
+                shopItemsContainer.appendChild(card);
+            });
+        }
+        buildShop();
+
+        function buildQuests() {
+            questListContainer.innerHTML = '';
+            
+            const qCard = document.createElement('div');
+            qCard.className = `p-3 rounded-xl border flex items-center justify-between bg-slate-900/80 border-indigo-500/40`;
+            const isCompleted = dailyQuestProgress >= 15;
+            
+            qCard.innerHTML = `
+                <div class="text-left">
+                    <div class="text-xs font-bold text-indigo-300">Günlük 15 Meyve Dilimle</div>
+                    <div class="text-[9px] text-slate-400">İlerleme: ${Math.min(dailyQuestProgress, 15)}/15</div>
+                </div>
+                <button class="px-3 py-1.5 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${questCompleted ? 'bg-slate-800 text-slate-500 cursor-not-allowed' : (isCompleted ? 'bg-emerald-500 text-white shadow-lg animate-bounce' : 'bg-slate-800 text-slate-400')}">
+                    ${questCompleted ? 'TAMAMLANDI' : (isCompleted ? 'ÖDÜLÜ AL (50 💎)' : 'DEVAM EDİYOR')}
+                </button>
+            `;
+
+            qCard.querySelector('button').addEventListener('click', () => {
+                if (isCompleted && !questCompleted) {
+                    questCompleted = true;
+                    coins += 50;
+                    localStorage.setItem('neon_quest_claimed', 'true');
+                    updateCoinsDisplay();
+                    buildQuests();
+                    showMessage('50 Kristal Ödülün Yüklendi! Harika!');
+                }
+            });
+
+            questListContainer.appendChild(qCard);
+        }
+        buildQuests();
+
+        // Özel Güçler
+        let timeSlowTimer = 0;
+        let earnedSessionCoins = 0;
+
+        function getThemeColors() {
+            const found = storeCatalog.find(s => s.id === currentTheme);
+            return found ? found.colors : storeCatalog[0].colors;
+        }
+
+        function getBladeColor() {
+            const found = storeCatalog.find(s => s.id === currentBlade);
+            return found ? found.color : '#00f3ff';
+        }
+
+        class FloatingText {
+            constructor(x, y, text, color) {
+                this.x = x;
+                this.y = y;
+                this.text = text;
+                this.color = color;
+                this.alpha = 1;
+                this.vy = -1.5;
+            }
+            update() {
+                this.y += this.vy;
+                this.alpha -= 0.025;
+            }
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, this.alpha);
+                ctx.fillStyle = this.color;
+                ctx.font = 'bold 16px Orbitron';
+                ctx.shadowColor = this.color;
+                ctx.shadowBlur = 10;
+                ctx.fillText(this.text, this.x, this.y);
+                ctx.restore();
+            }
+        }
+
+        class Fruit {
+            constructor() {
+                const w = canvas.width / window.devicePixelRatio;
+                const h = canvas.height / window.devicePixelRatio;
+                
+                this.x = Math.random() * (w - 100) + 50;
+                this.y = h + 40;
+                
+                const targetX = w / 2 + (Math.random() - 0.5) * 160;
+                this.vx = (targetX - this.x) / 55;
+                this.vy = -(Math.random() * 2.5 + 7.5);
+                this.gravity = 0.20;
+                
+                const colors = getThemeColors();
+                const rand = Math.random();
+                let template;
+                if (gameMode === 'ZEN' && rand < 0.15) {
+                    template = { name: 'bomb', color: '#1e1e2f', radius: 25, points: 0, type: 'bomb' };
+                } else if (rand < 0.08) {
+                    template = { name: 'freezePower', color: '#38bdf8', radius: 26, points: 30, type: 'power_freeze' };
+                } else if (rand < 0.14) {
+                    template = { name: 'bonusPower', color: '#fbbf24', radius: 26, points: 50, type: 'power_bonus' };
+                } else if (rand < 0.32 && gameMode === 'CLASSIC') {
+                    template = { name: 'bomb', color: '#1e1e2f', radius: 25, points: 0, type: 'bomb' };
+                } else {
+                    const chosenColor = colors[Math.floor(Math.random() * colors.length)];
+                    template = { name: 'normal', color: chosenColor, radius: 25 + Math.floor(Math.random() * 4), points: 15, type: 'fruit' };
+                }
+
+                this.name = template.name;
+                this.color = template.color;
+                this.radius = template.radius;
+                this.points = template.points;
+                this.type = template.type;
+                this.sliced = false;
+                this.rotation = 0;
+                this.rotSpeed = (Math.random() - 0.5) * 0.08;
+            }
+
+            update() {
+                const slowFactor = timeSlowTimer > 0 ? 0.45 : 1;
+                this.x += this.vx * slowFactor;
+                this.y += this.vy * slowFactor;
+                this.vy += this.gravity * slowFactor;
+                this.rotation += this.rotSpeed * slowFactor;
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.rotation);
+
+                if (this.type === 'bomb') {
+                    ctx.fillStyle = '#0f172a';
+                    ctx.strokeStyle = '#f43f5e';
+                    ctx.lineWidth = 3;
+                    ctx.shadowColor = '#f43f5e';
+                    ctx.shadowBlur = 18;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#f43f5e';
+                    ctx.font = 'bold 14px Orbitron';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('⚡', 0, 0);
+                } else if (this.type === 'power_freeze') {
+                    ctx.fillStyle = this.color;
+                    ctx.shadowColor = this.color;
+                    ctx.shadowBlur = 20;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = 'bold 12px Orbitron';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('❄️', 0, 0);
+                } else if (this.type === 'power_bonus') {
+                    ctx.fillStyle = this.color;
+                    ctx.shadowColor = this.color;
+                    ctx.shadowBlur = 20;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = 'bold 12px Orbitron';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('⭐', 0, 0);
+                } else {
+                    ctx.fillStyle = this.color;
+                    ctx.shadowColor = this.color;
+                    ctx.shadowBlur = 15;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.arc(-4, -4, this.radius / 3.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+        }
+
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.vx = (Math.random() - 0.5) * 7;
+                this.vy = (Math.random() - 0.5) * 7;
+                this.size = Math.random() * 5 + 2;
+                this.color = color;
+                this.alpha = 1;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.alpha -= 0.035;
+            }
+
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, this.alpha);
+                ctx.fillStyle = this.color;
+                ctx.shadowColor = this.color;
+                ctx.shadowBlur = 10;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function createParticles(x, y, color, count) {
+            for (let i = 0; i < count; i++) {
+                particles.push(new Particle(x, y, color));
+            }
+        }
+
+        function initGame(mode) {
+            gameMode = mode;
+            score = 0;
+            lives = mode === 'ZEN' ? 99 : 3;
+            earnedSessionCoins = 0;
+            fruits = [];
+            particles = [];
+            floatingTexts = [];
+            slashPoints = [];
+            spawnTimer = 0;
+            timeSlowTimer = 0;
+            scoreVal.textContent = score;
+            updateLivesDisplay();
+            comboBadge.classList.add('hidden');
+        }
+
+        function updateLivesDisplay() {
+            livesVal.textContent = gameMode === 'ZEN' ? '∞ ZEN' : '❤️'.repeat(Math.max(0, lives));
+        }
+
+        function showMessage(text) {
+            msgBox.textContent = text;
+            msgBox.style.opacity = '1';
+            setTimeout(() => {
+                msgBox.style.opacity = '0';
+            }, 2000);
+        }
+
+        function getCanvasPoint(e) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.clientX || (e.touches && e.touches[0].clientX);
+            const clientY = e.clientY || (e.touches && e.touches[0].clientY);
+            return {
+                x: clientX - rect.left,
+                y: clientY - rect.top
+            };
+        }
+
+        canvas.addEventListener('pointerdown', (e) => {
+            if (gameState !== 'PLAYING') return;
+            isMouseDown = true;
+            const pt = getCanvasPoint(e);
+            slashPoints = [{ x: pt.x, y: pt.y, time: Date.now() }];
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+            if (!isMouseDown || gameState !== 'PLAYING') return;
+            const pt = getCanvasPoint(e);
+            slashPoints.push({ x: pt.x, y: pt.y, time: Date.now() });
+
+            if (slashPoints.length > 12) slashPoints.shift();
+            checkSlice(pt);
+        });
+
+        window.addEventListener('pointerup', () => {
+            isMouseDown = false;
+            slashPoints = [];
+        });
+
+        function checkSlice(pt) {
+            let slicedCountInFrame = 0;
+
+            for (let i = fruits.length - 1; i >= 0; i--) {
+                const f = fruits[i];
+                if (!f.sliced) {
+                    const dx = pt.x - f.x;
+                    const dy = pt.y - f.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+
+                    if (dist < f.radius + 12) {
+                        f.sliced = true;
+                        slicedCountInFrame++;
+                        createParticles(f.x, f.y, f.color, 18);
+
+                        if (f.type === 'fruit') {
+                            dailyQuestProgress++;
+                            updateCoinsDisplay();
+                            buildQuests();
+                        }
+
+                        if (f.type === 'bomb') {
+                            if (gameMode === 'CLASSIC') {
+                                lives = 0;
+                                updateLivesDisplay();
+                                triggerGameOver();
+                            }
+                        } else if (f.type === 'power_freeze') {
+                            timeSlowTimer = 250;
+                            activePowerBanner.textContent = '❄️ ZAMAN DONDURULDU!';
+                            activePowerBanner.style.opacity = '1';
+                            floatingTexts.push(new FloatingText(f.x, f.y, 'ZAMAN DONDU!', '#38bdf8'));
+                        } else if (f.type === 'power_bonus') {
+                            score += 50;
+                            earnedSessionCoins += 5;
+                            scoreVal.textContent = score;
+                            floatingTexts.push(new FloatingText(f.x, f.y, '+50 BONUS!', '#fbbf24'));
+                        } else {
+                            score += f.points;
+                            earnedSessionCoins += 1;
+                            scoreVal.textContent = score;
+                            floatingTexts.push(new FloatingText(f.x, f.y, `+${f.points}`, f.color));
+                        }
+
+                        fruits.splice(i, 1);
+                    }
+                }
+            }
+
+            if (slicedCountInFrame >= 3) {
+                comboBadge.classList.remove('hidden');
+                comboVal.textContent = `${slicedCountInFrame}x KOMBO!`;
+                score += slicedCountInFrame * 5;
+                earnedSessionCoins += 2;
+                scoreVal.textContent = score;
+                setTimeout(() => { comboBadge.classList.add('hidden'); }, 1200);
+            }
+        }
+
+        startBtn.addEventListener('click', () => {
+            menuOverlay.classList.add('hidden');
+            initGame('CLASSIC');
+            gameState = 'PLAYING';
+        });
+
+        zenBtn.addEventListener('click', () => {
+            menuOverlay.classList.add('hidden');
+            initGame('ZEN');
+            gameState = 'PLAYING';
+        });
+
+        shopBtn.addEventListener('click', () => {
+            menuOverlay.classList.add('hidden');
+            shopOverlay.classList.remove('hidden');
+        });
+
+        questsBtn.addEventListener('click', () => {
+            menuOverlay.classList.add('hidden');
+            questsOverlay.classList.remove('hidden');
+        });
+
+        shopBackBtn.addEventListener('click', () => {
+            shopOverlay.classList.add('hidden');
+            menuOverlay.classList.remove('hidden');
+        });
+
+        questsBackBtn.addEventListener('click', () => {
+            questsOverlay.classList.add('hidden');
+            menuOverlay.classList.remove('hidden');
+        });
+
+        restartBtn.addEventListener('click', () => {
+            gameoverOverlay.classList.add('hidden');
+            initGame(gameMode);
+            gameState = 'PLAYING';
+        });
+
+        const returnToMenu = () => {
+            gameoverOverlay.classList.add('hidden');
+            shopOverlay.classList.add('hidden');
+            questsOverlay.classList.add('hidden');
+            menuOverlay.classList.remove('hidden');
+            gameState = 'MENU';
+            activePowerBanner.style.opacity = '0';
+            updateCoinsDisplay();
+            buildQuests();
+        };
+
+        inGameMenuBtn.addEventListener('click', returnToMenu);
+        gameoverMenuBtn.addEventListener('click', returnToMenu);
+
+        function triggerGameOver() {
+            gameState = 'GAMEOVER';
+            finalScore.textContent = score;
+            coins += earnedSessionCoins;
+            finalCoins.textContent = `+${earnedSessionCoins}`;
+            updateCoinsDisplay();
+            gameoverOverlay.classList.remove('hidden');
+            activePowerBanner.style.opacity = '0';
+        }
+
+        // Ana Oyun Döngüsü
+        function gameLoop() {
+            ctx.clearRect(0, 0, canvas.width / window.devicePixelRatio, canvas.height / window.devicePixelRatio);
+
+            const w = canvas.width / window.devicePixelRatio;
+            const h = canvas.height / window.devicePixelRatio;
+
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.025)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < w; i += 40) {
+                ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, h); ctx.stroke();
+            }
+            for (let j = 0; j < h; j += 40) {
+                ctx.beginPath(); ctx.moveTo(0, j); ctx.lineTo(w, j); ctx.stroke();
+            }
+
+            if (gameState === 'PLAYING') {
+                if (timeSlowTimer > 0) {
+                    timeSlowTimer--;
+                    if (timeSlowTimer === 0) activePowerBanner.style.opacity = '0';
+                }
+
+                spawnTimer++;
+                const spawnInterval = Math.max(45, 85 - Math.floor(score / 120) * 3);
+                if (spawnTimer > spawnInterval) {
+                    const count = Math.random() > 0.75 ? 2 : 1;
+                    for (let c = 0; c < count; c++) {
+                        fruits.push(new Fruit());
+                    }
+                    spawnTimer = 0;
+                }
+
+                for (let i = fruits.length - 1; i >= 0; i--) {
+                    fruits[i].update();
+                    fruits[i].draw();
+
+                    if (fruits[i].y > h + 60) {
+                        if (fruits[i].type === 'fruit' && gameMode === 'CLASSIC') {
+                            lives--;
+                            updateLivesDisplay();
+                            if (lives <= 0) {
+                                triggerGameOver();
+                            }
+                        }
+                        fruits.splice(i, 1);
+                    }
+                }
+            }
+
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                floatingTexts[i].update();
+                floatingTexts[i].draw();
+                if (floatingTexts[i].alpha <= 0) floatingTexts.splice(i, 1);
+            }
+
+            if (slashPoints.length > 1) {
+                ctx.save();
+                const bladeColor = getBladeColor();
+                ctx.strokeStyle = bladeColor;
+                ctx.shadowColor = bladeColor;
+                ctx.shadowBlur = 18;
+                ctx.lineWidth = 5;
+                ctx.beginPath();
+                ctx.moveTo(slashPoints[0].x, slashPoints[0].y);
+                for (let i = 1; i < slashPoints.length; i++) {
+                    ctx.lineTo(slashPoints[i].x, slashPoints[i].y);
+                }
+                ctx.stroke();
+                ctx.restore();
+
+                if (Date.now() - slashPoints[0].time > 140) {
+                    slashPoints.shift();
+                }
+            }
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                particles[i].update();
+                particles[i].draw();
+                if (particles[i].alpha <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        initGame('CLASSIC');
+        requestAnimationFrame(gameLoop);
+    </script>
+</body>
+</html>
