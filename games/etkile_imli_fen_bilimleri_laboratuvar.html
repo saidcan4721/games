@@ -1,0 +1,2138 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bilim Kaşifi Lab ULTRA - PhET & NASA Tarzı Süper Fen Simülasyon Merkezi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #020617;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+        .glass-card {
+            background: rgba(15, 23, 42, 0.78);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.5);
+        }
+        .canvas-box {
+            background: radial-gradient(circle at center, #0f172a 0%, #020617 100%);
+            border-radius: 1.25rem;
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            box-shadow: inset 0 2px 20px rgba(0,0,0,0.85), 0 0 25px rgba(37, 99, 235, 0.15);
+        }
+        .tab-active {
+            background: linear-gradient(135deg, #2563eb, #7c3aed);
+            color: white;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.45);
+        }
+        input[type=range] {
+            accent-color: #38bdf8;
+        }
+        .neon-text {
+            background: linear-gradient(90deg, #38bdf8, #818cf8, #f472b6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-sky-500 selection:text-white">
+
+    <!-- ÜST MENÜ (ULTRA NAVBAR) -->
+    <header class="bg-slate-950/90 backdrop-blur-md border-b border-slate-800 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-3 cursor-pointer" onclick="switchView('home')">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 via-blue-600 to-purple-600 flex items-center justify-center text-white font-black text-xl shadow-lg shadow-blue-500/30">
+                    ⚛️
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-black text-base sm:text-lg tracking-tight text-white leading-none">BİLİM KAŞİFİ</h1>
+                        <span class="px-2 py-0.5 text-[10px] font-black rounded-md bg-gradient-to-r from-amber-400 to-rose-500 text-slate-950">ULTRA</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 font-medium hidden sm:block">3-12. Sınıf PhET & NASA Tarzı Süper Laboratuvar</p>
+                </div>
+            </div>
+
+            <!-- Ana Sekmeler -->
+            <nav class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto py-1">
+                <button onclick="switchView('home')" id="nav-home" class="px-3 py-2 rounded-xl text-xs font-bold transition tab-active shrink-0">
+                    🏠 Müfredat & Lablar
+                </button>
+                <button onclick="switchView('periodic')" id="nav-periodic" class="px-3 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800 transition shrink-0">
+                    🧪 Periyodik Tablo
+                </button>
+                <button onclick="switchView('formulas')" id="nav-formulas" class="px-3 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800 transition shrink-0">
+                    📐 Formül & Sabitler
+                </button>
+                <button onclick="switchView('quiz')" id="nav-quiz" class="px-3 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800 transition shrink-0">
+                    🏆 Süper Yarışma
+                </button>
+            </nav>
+
+            <!-- XP & Rozet Göstergesi -->
+            <div class="flex items-center gap-2 bg-slate-900 border border-slate-700 px-3 py-1.5 rounded-xl">
+                <span class="text-amber-400 text-sm">⚡</span>
+                <span id="user-xp-display" class="text-xs font-extrabold text-white">0 XP</span>
+                <span id="user-rank-display" class="hidden sm:inline text-[10px] px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-300 font-bold">Çırak Kaşif</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- BİLDİRİM KUTUSU (TOAST) -->
+    <div id="toast-box" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300">
+        <div class="bg-slate-900/95 backdrop-blur-md text-white px-5 py-3.5 rounded-2xl shadow-2xl flex items-center gap-3 border border-sky-500/40">
+            <span id="toast-icon" class="text-2xl">🚀</span>
+            <p id="toast-msg" class="text-sm font-semibold"></p>
+        </div>
+    </div>
+
+    <!-- ANA İÇERİK ALANI -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- 1. ANA SAYFA: SINIF SEÇİMİ, MÜFREDAT VE 10 SÜPER LABORATUVAR -->
+        <section id="view-home" class="space-y-8">
+            <div class="relative overflow-hidden rounded-3xl p-6 sm:p-10 border border-indigo-500/30 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 shadow-2xl">
+                <div class="relative z-10 max-w-3xl space-y-3">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/20 border border-sky-400/30 text-sky-300 text-xs font-extrabold">
+                        <span>✨ 10 Canlı Fizik-Kimya-Biyoloji Simülasyonu</span>
+                        <span>•</span>
+                        <span>118 Element</span>
+                        <span>•</span>
+                        <span>XP Kilit Sistemi</span>
+                    </div>
+                    <h2 class="text-3xl sm:text-5xl font-black tracking-tight text-white">
+                        Bilimi Dokunarak <span class="neon-text">Keşfet ve Deneyle!</span>
+                    </h2>
+                    <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+                        3. sınıftan 12. sınıfa kadar tüm MEB müfredat üniteleri, gerçek zamanlı fizik motorları, osiloskoplar, eğik atış topları, optik mercekler ve etkileşimli periyodik tablo tek bir süper uygulamada!
+                    </p>
+                </div>
+            </div>
+
+            <!-- Sınıf Seçici (3 - 12. Sınıf) -->
+            <div class="glass-card p-5 sm:p-6 rounded-3xl">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <h3 class="text-lg font-extrabold text-white flex items-center gap-2">
+                        <span>🎓</span> Sınıf Seviyeni Seç (3 - 12. Sınıf)
+                    </h3>
+                    <div class="flex gap-2 text-xs font-bold">
+                        <span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">3-4: İlkokul</span>
+                        <span class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/30">5-8: Ortaokul</span>
+                        <span class="px-2.5 py-1 rounded-lg bg-purple-500/20 text-purple-300 border border-purple-500/30">9-12: Lise</span>
+                    </div>
+                </div>
+                <div id="grade-buttons" class="grid grid-cols-2 sm:grid-cols-5 gap-3"></div>
+            </div>
+
+            <!-- Seçili Sınıfın Müfredat Üniteleri -->
+            <div id="curriculum-container" class="space-y-4"></div>
+
+            <!-- 10 SÜPER LABORATUVAR ATÖLYESİ -->
+            <div class="pt-2">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <h3 class="text-xl font-black text-white flex items-center gap-2">
+                        <span>🔬</span> Tüm İnteraktif PhET Tarzı Laboratuvar Atölyeleri (10 Modül)
+                    </h3>
+                    <button onclick="switchView('quiz')" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs shadow-lg transition">
+                        ⚡ Soru Çöz & XP Kazan (+20 XP)
+                    </button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4" id="all-labs-grid"></div>
+            </div>
+
+            <!-- Laboratuvar Not Defteri & Hızlı Bilimsel Hesap Makinesi -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2">
+                <div class="glass-card rounded-3xl p-6 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h4 class="font-extrabold text-white flex items-center gap-2">
+                            <span>📓 Deney Gözlem Not Defteri</span>
+                            <span id="notes-count-badge" class="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 text-[11px] font-bold">0 Not</span>
+                        </h4>
+                        <div class="flex items-center gap-2">
+                            <select id="note-lab-tag" class="rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1 text-xs text-slate-200 font-semibold">
+                                <option value="🌡️ Maddenin Halleri">🌡️ Maddenin Halleri</option>
+                                <option value="🪐 Yerçekimi & Uzay">🪐 Yerçekimi & Uzay</option>
+                                <option value="⚡ Elektrik Devresi">⚡ Elektrik Devresi</option>
+                                <option value="🧪 Asit-Baz & pH">🧪 Asit-Baz & pH</option>
+                                <option value="🌊 Dalgalar & Ses">🌊 Dalgalar & Ses</option>
+                                <option value="⚖️ Kuvvet & Tork">⚖️ Kuvvet & Tork</option>
+                                <option value="⚛️ Atom İnşa Et">⚛️ Atom İnşa Et</option>
+                                <option value="🧬 DNA & Genetik">🧬 DNA & Genetik</option>
+                                <option value="🎯 Eğik Atış Topu">🎯 Eğik Atış Topu</option>
+                                <option value="🔍 Optik Mercekler">🔍 Optik Mercekler</option>
+                            </select>
+                            <button onclick="saveLabNotes()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white shadow transition">+ Ekle (+15 XP)</button>
+                        </div>
+                    </div>
+                    <textarea id="lab-notes-area" rows="3" placeholder="Yaptığın deneylerden çıkardığın sonuçları buraya not alabilirsin (Örn: Sıcaklık artınca gaz basıncı doğru orantılı arttı)..." class="w-full rounded-2xl bg-slate-950/80 border border-slate-700 p-3.5 text-sm text-slate-200 focus:outline-none focus:border-sky-500"></textarea>
+                    <div id="saved-notes-list" class="space-y-2 max-h-48 overflow-y-auto pr-1">
+                        <p class="text-xs text-slate-500 italic">Henüz kaydedilmiş deney gözlemi yok. Yukarıdan not ekleyebilirsin!</p>
+                    </div>
+                </div>
+
+                <div class="glass-card rounded-3xl p-6 space-y-4">
+                    <h4 class="font-extrabold text-white flex items-center gap-2">
+                        <span>🧮 Hızlı Fen & Formül Hesaplayıcı</span>
+                    </h4>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-[11px] font-bold text-slate-400">Değer 1 (Kütle m / Gerilim V)</label>
+                            <input id="calc-a" type="number" value="12" oninput="runQuickScienceCalc()" class="w-full mt-1 rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white font-bold">
+                        </div>
+                        <div>
+                            <label class="text-[11px] font-bold text-slate-400">Değer 2 (İvme a / Direnç R)</label>
+                            <input id="calc-b" type="number" value="4" oninput="runQuickScienceCalc()" class="w-full mt-1 rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white font-bold">
+                        </div>
+                    </div>
+                    <div id="calc-results" class="p-3.5 rounded-2xl bg-slate-950/90 border border-sky-500/30 text-xs text-sky-300 font-bold leading-relaxed">
+                        Kuvvet (F = m·a): 48.0 N  |  Akım (I = V/R): 3.00 A  |  Potansiyel Enerji (h=10m): 1200 J
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- LAB 1: MADDENİN HALLERİ -->
+        <section id="view-matter" class="hidden space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <button onclick="switchView('home')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white">← Ana Sayfaya Dön</button>
+                <div class="flex items-center gap-3">
+                    <span class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-extrabold text-amber-400">🌡️ Sıcaklık: <span id="matter-temp-display">300 K (27 °C)</span></span>
+                    <span class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-extrabold text-sky-400">⏲️ Basınç: <span id="matter-press-display">1.20 atm</span></span>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 canvas-box h-[380px] relative overflow-hidden">
+                    <canvas id="canvas-matter" class="w-full h-full block"></canvas>
+                </div>
+                <div class="glass-card rounded-3xl p-6 space-y-4">
+                    <h3 class="text-lg font-black text-white">🌡️ Maddenin Halleri & Gaz Basıncı</h3>
+                    <div>
+                        <label class="text-xs font-bold text-slate-400">Tanecik Türü</label>
+                        <select id="matter-type" onchange="resetMatterParticles()" class="w-full mt-1 rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-sm text-white font-bold">
+                            <option value="neon">Neon (Ne)</option>
+                            <option value="oxygen">Oksijen (O₂)</option>
+                            <option value="water">Su Buharı (H₂O)</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button onclick="setMatterPhase('solid')" class="py-2 rounded-xl bg-sky-600/30 border border-sky-500/40 text-xs font-bold text-sky-200">❄️ Katı</button>
+                        <button onclick="setMatterPhase('liquid')" class="py-2 rounded-xl bg-blue-600/30 border border-blue-500/40 text-xs font-bold text-blue-200">💧 Sıvı</button>
+                        <button onclick="setMatterPhase('gas')" class="py-2 rounded-xl bg-rose-600/30 border border-rose-500/40 text-xs font-bold text-rose-200">🔥 Gaz</button>
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-slate-400 flex justify-between"><span>Isıtıcı / Soğutucu</span><span>50 K - 700 K</span></label>
+                        <input id="matter-heat-slider" type="range" min="50" max="700" value="300" oninput="updateMatterControls()" class="w-full mt-1">
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-slate-400 flex justify-between"><span>Piston Hacmi</span><span>%40 - %100</span></label>
+                        <input id="matter-volume-slider" type="range" min="40" max="100" value="100" oninput="updateMatterControls()" class="w-full mt-1">
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="pumpParticles()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-extrabold text-white">💨 Gaz Pompala</button>
+                        <button onclick="resetMatterParticles()" class="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">Sıfırla</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- LAB 2: YERÇEKİMİ VE YÖRÜNGELER -->
+        <section id="view-gravity" class="hidden space-y-5">
+            <div class="flex items-center justify-between">
+                <button onclick="switchView('home')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white">← Ana Sayfaya Dön</button>
+                <span class="text-xs font-extrabold text-indigo-300">🪐 Kütle Çekimi & Yörünge Vektörleri</span>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 canvas-box h-[380px] relative overflow-hidden">
+                    <canvas id="canvas-gravity" class="w-full h-full block"></canvas>
+                </div>
+                <div class="glass-card rounded-3xl p-6 space-y-4">
+                    <h3 class="text-lg font-black text-white">🪐 Güneş & Gezegen Yörüngesi</h3>
+                    <div>
+                        <label class="text-xs font-bold text-slate-400 flex justify-between"><span>Yıldız Kütlesi</span><span id="sun-mass-val">1.0x</span></label>
+                        <input id="sun-mass-slider" type="range" min="0.4" max="2.2" step="0.1" value="1.0" oninput="updateGravityParams()" class="w-full mt-1">
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-slate-400 flex justify-between"><span>Gezegen Kütlesi</span><span id="earth-mass-val">1.0x</span></label>
+                        <input id="earth-mass-slider" type="range" min="0.5" max="2.5" step="0.1" value="1.0" oninput="updateGravityParams()" class="w-full mt-1">
+                    </div>
+                    <div class="space-y-2 text-xs font-bold text-slate-300">
+                        <label class="flex items-center gap-2 cursor-pointer"><input id="grav-active" type="checkbox" checked> Yerçekimi Kuvveti Aktif</label>
+                        <label class="flex items-center gap-2 cursor-pointer"><input id="grav-vectors" type="checkbox" checked> Kuvvet & Hız Vektörleri</label>
+                        <label class="flex items-center gap-2 cursor-pointer"><input id="grav-path" type="checkbox" checked> Yörünge İzi Çiz</label>
+                    </div>
+                    <button onclick="resetGravity()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-extrabold text-white">🔄 Yörüngeyi Sıfırla</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- LAB 3: ELEKTRİK DEVRESİ -->
+        <section id="view-circuit" class="hidden space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <button onclick="switchView('home')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white">← Ana Sayfaya Dön</button>
+                <div class="flex gap-2 text-xs font-extrabold">
+                    <span class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-amber-400">Voltmetre: <span id="circuit-v-read">9.0 V</span></span>
+                    <span class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-sky-400">Ampermetre: <span id="circuit-i-read">0.90 A</span></span>
+                    <span class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-emerald-400">Güç: <span id="circuit-p-read">8.1 W</span></span>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 canvas-box h-[380px] relative overflow-hidden">
+                    <canvas id="canvas-circuit" class="w-full h-full block"></canvas>
+                </div>
+                <div class="glass-card rounded-3xl p-6 space-y-4">
+                    <h3 class="text-lg font-black text-white">⚡ Ohm Yasası Devre Atölyesi</h3>
+                    <button id="circuit-switch-btn" onclick="toggleCircuitSwitch()" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow">
+                        🔌 Anahtar: KAPALI (Akım Geçiyor)
+                    </button>
+                    <div>
+                        <label class="text-xs font-bold text-slate-400 flex justify-between"><span>Pil Gerilimi (V)</span><span id="volt-val">9 V</span></label>
+                        <input id="circuit-volt" type="range" min="1.5" max="24" step="1.5" value="9" oninput="updateCircuitParams()" class="w-full mt-1">
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-slate-400 flex justify-between"><span>Ampul Direnci (Ω)</span><span id="ohm-val">10 Ω</span></label>
+                        <input id="circuit-ohm" type="range" min="2" max="30" step="1" value="10" oninput="updateCircuitParams()" class="w-full mt-1">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- LAB 4: ASİT-BAZ VE pH ÖLÇEĞİ -->
+        <section id="view-ph" class="hidden space-y-5">
+            <div class="flex items-center justify-between">
+                <button onclick="switchView('home')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white">← Ana Sayfaya Dön</button>
+                <span id="ph-meter-val" class="text-xl font-black text-rose-400">pH 2.00 (Asidik)</span>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 canvas-box h-[380px] relative overflow-hidden">
+                    <canvas id="canvas-ph" class="w-full h-full block"></canvas>
+                </div>
+                <div class="glass-card rounded-3xl p-6 space-y-4">
+                    <h3 class="text-lg font-black text-white">🧪 pH Ölçeği & Seyreltme</h3>
+                    <div>
+                        <label class="text-xs font-bold text-slate-400">Çözelti Seç</label>
+                        <select id="ph-solution-select" onchange="selectPhSolution()" class="w-full mt-1 rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-sm text-white font-bold">
+                            <option value="1.0">Akü Asidi (pH 1.0)</option>
+                            <option value="2.0" selected>Limon Suyu (pH 2.0)</option>
+                            <option value="5.5">Süt / Kahve (pH 5.5)</option>
+                            <option value="7.0">Saf Su (pH 7.0)</option>
+                            <option value="7.4">İnsan Kanı (pH 7.4)</option>
+                            <option value="10.0">Sabunlu Su (pH 10.0)</option>
+                            <option value="13.0">Çamaşır Suyu (pH 13.0)</option>
+                        </select>
+                    </div>
+                    <div class="flex items-center justify-between text-xs font-bold text-slate-300 bg-slate-900 p-3 rounded-xl">
+                        <span>Çözelti Hacmi:</span>
+                        <span id="ph-vol-val" class="text-sky-400 font-black">0.50 L</span>
+                    </div>
+                    <button onclick="dilutePhWithWater()" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs font-extrabold text-white">🚰 Saf Su Ekle (Seyrelt)</button>
+                    <label class="flex items-center gap-2 text-xs font-bold text-slate-300 cursor-pointer">
+                        <input id="ph-show-ions" type="checkbox" checked> H₃O⁺ ve OH⁻ İyonlarını Göster
+                    </label>
+                </div>
+            </div>
+        </section>
+
+        <!-- LAB 5: DALGALAR, IŞIK VE SES -->
+        <section id="view-waves" class="hidden space-y-5">
+            <div class="flex items-center justify-between">
+                <button onclick="switchView('home')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white">← Ana Sayfaya Dön</button>
+                <div class="flex gap-2 bg-slate-900 p-1 rounded-xl border border-slate-800">
+                    <button id="btn-wave-sound" onclick="setWaveMode('sound')" class="px-4 py-1.5 rounded-xl text-xs font-bold tab-active">🔊 Ses Dalgası</button>
+                    <button id="btn-wave-light" onclick="setWaveMode('light')" class="px-4 py-1.5 rounded-xl text-xs font-bold text-slate-300">🌈 Işık Dalgası</button>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 canvas-box h-[380px] relative overflow-hidden">
+                    <canvas id="canvas-waves" class="w-full h-full block"></canvas>
+                </div>
+                <div class="glass-card rounded-3xl p-6 space-y-4">
+                    <h3 class="text-lg font-black text-white">🌊 Osiloskop & Dalga Laboratuvarı</h3>
+                    <div>
+                        <label class="text-xs font-bold text-slate-400 flex justify-between"><span>Frekans (Hz)</span><span id="wave-freq-val">440 Hz</span></label>
+                        <input id="wave-freq-slider" type="range" min="150" max="1000" value="440" oninput="updateWaveParams()" class="w-full mt-1">
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-slate-400 flex justify-between"><span>Genlik (Şiddet)</span><span id="wave-amp-val">60 px</span></label>
+                        <input id="wave-amp-slider" type="range" min="15" max="120" value="60" oninput="updateWaveParams()" class="w-full mt-1">
+                    </div>
+                    <button onclick="playWaveSound()" class="w-full py-3 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-xs font-extrabold text-white shadow">🎵 Bu Frekanstaki Sesi Dinle</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- LAB 6: KUVVET, TORK VE DENGE -->
+        <section id="view-torque" class="hidden space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <button onclick="switchView('home')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white">← Ana Sayfaya Dön</button>
+                <span id="torque-status" class="px-4 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500 text-emerald-300 text-sm font-bold">⚖️ SİSTEM DENGEDE</span>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 canvas-box h-[380px] relative overflow-hidden">
+                    <canvas id="canvas-torque" class="w-full h-full block"></canvas>
+                </div>
+                <div class="glass-card rounded-3xl p-6 space-y-4">
+                    <h3 class="text-lg font-black text-white">⚖️ Kaldıraç & Tork Dengesi</h3>
+                    <div>
+                        <label class="text-xs font-bold text-blue-400 flex justify-between"><span>Sol Kütle</span><span id="left-mass-val">10 kg</span></label>
+                        <input id="left-mass" type="range" min="5" max="30" step="5" value="10" oninput="updateTorqueParams()" class="w-full mt-1">
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-blue-400 flex justify-between"><span>Sol Uzaklık</span><span id="left-dist-val">4 m</span></label>
+                        <input id="left-dist" type="range" min="1" max="6" value="4" oninput="updateTorqueParams()" class="w-full mt-1">
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-rose-400 flex justify-between"><span>Sağ Kütle</span><span id="right-mass-val">20 kg</span></label>
+                        <input id="right-mass" type="range" min="5" max="30" step="5" value="20" oninput="updateTorqueParams()" class="w-full mt-1">
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-rose-400 flex justify-between"><span>Sağ Uzaklık</span><span id="right-dist-val">2 m</span></label>
+                        <input id="right-dist" type="range" min="1" max="6" value="2" oninput="updateTorqueParams()" class="w-full mt-1">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- LAB 7: ATOM İNŞA ET -->
+        <section id="view-atom" class="hidden space-y-5">
+            <div class="flex items-center justify-between">
+                <button onclick="switchView('home')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white">← Ana Sayfaya Dön</button>
+                <span id="atom-element-name" class="text-xl font-black text-violet-400">Hidrojen (H)</span>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 canvas-box h-[380px] relative overflow-hidden">
+                    <canvas id="canvas-atom" class="w-full h-full block"></canvas>
+                </div>
+                <div class="glass-card rounded-3xl p-6 space-y-4">
+                    <h3 class="text-lg font-black text-white">⚛️ Atom İnşa Atölyesi</h3>
+                    <div class="flex items-center justify-between bg-slate-900 p-3 rounded-xl">
+                        <span class="text-xs font-bold text-rose-400">Proton (+): <strong id="p-count">1</strong></span>
+                        <div class="flex gap-1.5">
+                            <button onclick="changeAtomParticle('p', -1)" class="w-8 h-8 rounded-lg bg-slate-800 font-black">-</button>
+                            <button onclick="changeAtomParticle('p', 1)" class="w-8 h-8 rounded-lg bg-rose-600 font-black">+</button>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between bg-slate-900 p-3 rounded-xl">
+                        <span class="text-xs font-bold text-slate-300">Nötron (0): <strong id="n-count">0</strong></span>
+                        <div class="flex gap-1.5">
+                            <button onclick="changeAtomParticle('n', -1)" class="w-8 h-8 rounded-lg bg-slate-800 font-black">-</button>
+                            <button onclick="changeAtomParticle('n', 1)" class="w-8 h-8 rounded-lg bg-slate-600 font-black">+</button>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between bg-slate-900 p-3 rounded-xl">
+                        <span class="text-xs font-bold text-sky-400">Elektron (-): <strong id="e-count">1</strong></span>
+                        <div class="flex gap-1.5">
+                            <button onclick="changeAtomParticle('e', -1)" class="w-8 h-8 rounded-lg bg-slate-800 font-black">-</button>
+                            <button onclick="changeAtomParticle('e', 1)" class="w-8 h-8 rounded-lg bg-sky-600 font-black">+</button>
+                        </div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs space-y-1">
+                        <div>Kütle Numarası: <strong id="atom-mass-num" class="text-white">1</strong></div>
+                        <div>İyon Yükü: <strong id="atom-charge-val" class="text-emerald-400">0 (Nötr Atom)</strong></div>
+                        <div>Katman Dizilimi: <strong id="atom-shells" class="text-amber-400">1</strong></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- LAB 8: DNA ÇİFT SARMALI -->
+        <section id="view-dna" class="hidden space-y-5">
+            <div class="flex items-center justify-between">
+                <button onclick="switchView('home')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white">← Ana Sayfaya Dön</button>
+                <span class="text-xs font-extrabold text-emerald-400">🧬 DNA Çift Sarmalı & Hidrojen Bağları</span>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 canvas-box h-[380px] relative overflow-hidden">
+                    <canvas id="canvas-dna" class="w-full h-full block"></canvas>
+                </div>
+                <div class="glass-card rounded-3xl p-6 space-y-4">
+                    <h3 class="text-lg font-black text-white">🧬 Nükleotid Ekle</h3>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="addDnaBase('A')" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-extrabold text-white">+ Adenin (A)</button>
+                        <button onclick="addDnaBase('T')" class="py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-xs font-extrabold text-white">+ Timin (T)</button>
+                        <button onclick="addDnaBase('G')" class="py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-extrabold text-white">+ Guanin (G)</button>
+                        <button onclick="addDnaBase('S')" class="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-extrabold text-white">+ Sitozin (S)</button>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 text-xs space-y-1.5">
+                        <div>Toplam Nükleotid: <strong id="dna-total-nuc" class="text-sky-400">8</strong></div>
+                        <div>Toplam Hidrojen Bağı: <strong id="dna-h-bonds" class="text-amber-400">10</strong></div>
+                    </div>
+                    <button onclick="resetDnaChain()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">Zinciri Sıfırla</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- LAB 9: EĞİK ATIŞ TOPU -->
+        <section id="view-projectile" class="hidden space-y-5">
+            <div class="flex items-center justify-between">
+                <button onclick="switchView('home')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white">← Ana Sayfaya Dön</button>
+                <span class="text-xs font-extrabold text-amber-400">🎯 Kinematik & Eğik Atış Laboratuvarı</span>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 canvas-box h-[380px] relative overflow-hidden">
+                    <canvas id="canvas-projectile" class="w-full h-full block"></canvas>
+                </div>
+                <div class="glass-card rounded-3xl p-6 space-y-4">
+                    <h3 class="text-lg font-black text-white">🎯 Eğik Atış Topu</h3>
+                    <div>
+                        <label class="text-xs font-bold text-slate-400 flex justify-between"><span>Atış Açısı</span><span id="proj-angle-val">45°</span></label>
+                        <input id="proj-angle" type="range" min="15" max="85" value="45" oninput="updateProjectileLabels()" class="w-full mt-1">
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-slate-400 flex justify-between"><span>İlk Hız (v₀)</span><span id="proj-speed-val">45 m/s</span></label>
+                        <input id="proj-speed" type="range" min="20" max="75" value="45" oninput="updateProjectileLabels()" class="w-full mt-1">
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-slate-400">Ortam Yerçekimi (g)</label>
+                        <select id="proj-gravity" class="w-full mt-1 rounded-xl bg-slate-900 border border-slate-700 p-2 text-xs text-white font-bold">
+                            <option value="9.8">🌍 Dünya (9.8 m/s²)</option>
+                            <option value="1.62">🌕 Ay (1.62 m/s²)</option>
+                            <option value="3.72">🔴 Mars (3.72 m/s²)</option>
+                            <option value="24.79">🪐 Jüpiter (24.79 m/s²)</option>
+                        </select>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="fireProjectile()" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-extrabold text-white">🔥 Ateşle!</button>
+                        <button onclick="clearProjectileTrails()" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">Temizle</button>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 text-center text-[11px] bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+                        <div>Maks. Yükseklik<br><strong id="proj-max-h" class="text-sky-400">0 m</strong></div>
+                        <div>Menzil<br><strong id="proj-range" class="text-emerald-400">0 m</strong></div>
+                        <div>Uçuş Süresi<br><strong id="proj-time" class="text-amber-400">0 s</strong></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- LAB 10: OPTİK MERCEKLER -->
+        <section id="view-optics" class="hidden space-y-5">
+            <div class="flex items-center justify-between">
+                <button onclick="switchView('home')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white">← Ana Sayfaya Dön</button>
+                <span class="text-xs font-extrabold text-sky-400">🔍 Geometrik Optik & Mercek Kırılması</span>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 canvas-box h-[380px] relative overflow-hidden">
+                    <canvas id="canvas-optics" class="w-full h-full block"></canvas>
+                </div>
+                <div class="glass-card rounded-3xl p-6 space-y-4">
+                    <h3 class="text-lg font-black text-white">🔍 Optik Mercekler</h3>
+                    <div>
+                        <label class="text-xs font-bold text-slate-400">Mercek Türü</label>
+                        <select id="optics-type" class="w-full mt-1 rounded-xl bg-slate-900 border border-slate-700 p-2.5 text-xs text-white font-bold">
+                            <option value="convex">İnce Kenarlı (Yakınsak) Mercek</option>
+                            <option value="concave">Kalın Kenarlı (Iraksak) Mercek</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-slate-400 flex justify-between"><span>Odak Uzaklığı (f)</span><span id="optics-focal-val">120 px</span></label>
+                        <input id="optics-focal" type="range" min="70" max="180" value="120" oninput="document.getElementById('optics-focal-val').textContent=this.value+' px'" class="w-full mt-1">
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-slate-400 flex justify-between"><span>Cisim Uzaklığı (d)</span><span id="optics-obj-val">200 px</span></label>
+                        <input id="optics-obj" type="range" min="80" max="280" value="200" oninput="document.getElementById('optics-obj-val').textContent=this.value+' px'" class="w-full mt-1">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PERİYODİK TABLO SEKMESİ -->
+        <section id="view-periodic" class="hidden space-y-6">
+            <div class="glass-card rounded-3xl p-6 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-2xl font-black text-white">🧪 İnteraktif 118 Elementli Periyodik Tablo</h2>
+                        <p class="text-xs text-slate-400">Özelliklerini incelemek istediğin elemente tıkla veya arama yap.</p>
+                    </div>
+                    <input id="element-search" type="text" oninput="renderPeriodicTable()" placeholder="Element adı veya sembol ara (Örn: Altın, Fe, O)..." class="w-full sm:w-72 rounded-xl bg-slate-950 border border-slate-700 px-4 py-2 text-xs text-white focus:outline-none focus:border-sky-500">
+                </div>
+
+                <!-- Seçili Element Kartı -->
+                <div class="p-4 rounded-2xl bg-slate-900/90 border border-sky-500/30 flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex items-center gap-4">
+                        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-sky-500 to-indigo-600 flex flex-col items-center justify-center text-white shadow-lg">
+                            <span id="el-card-num" class="text-[10px] font-bold">1</span>
+                            <span id="el-card-sym" class="text-2xl font-black leading-none">H</span>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h3 id="el-card-name" class="text-lg font-black text-white">Hidrojen</h3>
+                                <span id="el-card-cat" class="px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-300 text-[11px] font-bold">Ametal</span>
+                            </div>
+                            <p id="el-card-desc" class="text-xs text-slate-300 mt-1">Evrendeki atomların %75ini oluşturan en hafif element.</p>
+                        </div>
+                    </div>
+                    <div class="flex gap-4 text-xs">
+                        <div><span class="text-slate-400 block">Atom Kütlesi</span><strong id="el-card-mass" class="text-white">1.008 u</strong></div>
+                        <div><span class="text-slate-400 block">Grup / Periyot</span><strong id="el-card-gp" class="text-amber-300">1A / 1. Periyot</strong></div>
+                        <div><span class="text-slate-400 block">Oda Koşulu</span><strong id="el-card-state" class="text-emerald-300">Gaz</strong></div>
+                    </div>
+                </div>
+
+                <div id="periodic-grid" class="grid grid-cols-4 sm:grid-cols-9 md:grid-cols-12 gap-2 max-h-[420px] overflow-y-auto pr-1"></div>
+            </div>
+        </section>
+
+        <!-- FORMÜLLER VE SABİTLER SEKMESİ -->
+        <section id="view-formulas" class="hidden space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="glass-card rounded-3xl p-6 space-y-3">
+                    <h3 class="font-black text-sky-400 text-lg">⚡ Fizik Formülleri</h3>
+                    <div class="space-y-2 text-xs text-slate-300">
+                        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800"><strong>Newton'un 2. Yasası:</strong> F = m · a</div>
+                        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800"><strong>Ohm Yasası:</strong> V = I · R</div>
+                        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800"><strong>Kinetik Enerji:</strong> Eₖ = ½ · m · v²</div>
+                        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800"><strong>Potansiyel Enerji:</strong> Eₚ = m · g · h</div>
+                        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800"><strong>Tork (Döndürme Etkisi):</strong> τ = F · d</div>
+                        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800"><strong>Dalga Hızı:</strong> v = λ · f</div>
+                    </div>
+                </div>
+
+                <div class="glass-card rounded-3xl p-6 space-y-3">
+                    <h3 class="font-black text-rose-400 text-lg">🧪 Kimya Formülleri</h3>
+                    <div class="space-y-2 text-xs text-slate-300">
+                        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800"><strong>İdeal Gaz Yasası:</strong> P · V = n · R · T</div>
+                        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800"><strong>Mol Sayısı:</strong> n = m / Mₐ = N / Nₐ</div>
+                        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800"><strong>Molarite (Derişim):</strong> M = n / V (Litre)</div>
+                        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800"><strong>pH & pOH İlişkisi:</strong> pH + pOH = 14 (25 °C)</div>
+                        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800"><strong>Özkütle (Yoğunluk):</strong> d = m / V</div>
+                        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800"><strong>Isı Alışverişi:</strong> Q = m · c · ΔT</div>
+                    </div>
+                </div>
+
+                <div class="glass-card rounded-3xl p-6 space-y-3">
+                    <h3 class="font-black text-emerald-400 text-lg">🌌 Evrensel Sabitler</h3>
+                    <div class="space-y-2 text-xs text-slate-300">
+                        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800"><strong>Işık Hızı (c):</strong> 299.792.458 m/s</div>
+                        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800"><strong>Avogadro Sayısı (Nₐ):</strong> 6,022 × 10²³ mol⁻¹</div>
+                        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800"><strong>Planck Sabiti (h):</strong> 6,626 × 10⁻³⁴ J·s</div>
+                        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800"><strong>Yerçekimi İvmesi (g):</strong> 9,81 m/s²</div>
+                        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800"><strong>İdeal Gaz Sabiti (R):</strong> 0,082 L·atm / mol·K</div>
+                        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800"><strong>Mutlak Sıfır:</strong> 0 K = -273,15 °C</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SÜPER BİLGİ YARIŞMASI -->
+        <section id="view-quiz" class="hidden max-w-3xl mx-auto space-y-6">
+            <div class="glass-card rounded-3xl p-6 sm:p-8">
+                <div class="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-slate-800">
+                    <div>
+                        <span id="quiz-level-badge" class="px-3 py-1 rounded-full bg-sky-500/20 text-sky-300 text-xs font-extrabold">3-12. Sınıf Karma</span>
+                        <h2 class="text-2xl font-black text-white mt-2">🏆 Bilim Kaşifi Süper Bilgi Yarışması</h2>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-xs text-slate-400 block font-bold">Yarışma Puanı</span>
+                        <span id="quiz-score" class="text-3xl font-black text-emerald-400">0</span>
+                    </div>
+                </div>
+
+                <div id="quiz-body" class="py-6 space-y-6">
+                    <p id="quiz-question" class="text-lg font-bold text-white leading-relaxed"></p>
+                    <div id="quiz-options" class="grid grid-cols-1 gap-3"></div>
+                </div>
+
+                <div class="flex justify-between items-center pt-4 border-t border-slate-800">
+                    <span id="quiz-progress" class="text-xs font-bold text-slate-400">Soru 1 / 15</span>
+                    <button id="quiz-next-btn" onclick="nextQuizQuestion()" class="hidden px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm shadow">
+                        Sonraki Soru →
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // =========================================================================
+        // 1. VERİ TABANLARI (10 LABORATUVAR, 3-12. SINIF MÜFREDAT, ELEMENTLER, QUIZ)
+        // =========================================================================
+        const LAB_CATALOG = [
+            { id: 'matter', title: 'Maddenin Halleri', icon: '🌡️', desc: 'Faz değişimi, piston basıncı ve sıcaklık', color: 'from-sky-500 to-blue-600', reqXP: 0 },
+            { id: 'gravity', title: 'Yerçekimi & Uzay', icon: '🪐', desc: 'Güneş sistemi ve yörünge vektörleri', color: 'from-indigo-500 to-purple-600', reqXP: 0 },
+            { id: 'circuit', title: 'Elektrik Devresi', icon: '⚡', desc: 'Elektron akışı, voltmetre & ampermetre', color: 'from-amber-500 to-orange-600', reqXP: 20 },
+            { id: 'ph', title: 'Asit-Baz & pH', icon: '🧪', desc: 'Dijital pH metre ve seyreltme deneyi', color: 'from-rose-500 to-pink-600', reqXP: 40 },
+            { id: 'waves', title: 'Dalgalar & Ses', icon: '🌊', desc: 'Osiloskop ve canlı frekans sentezi', color: 'from-cyan-500 to-teal-600', reqXP: 60 },
+            { id: 'torque', title: 'Kuvvet & Tork', icon: '⚖️', desc: 'Kaldıraç dengesi ve kütle hesabı', color: 'from-emerald-500 to-green-600', reqXP: 80 },
+            { id: 'atom', title: 'Atom İnşa Et', icon: '⚛️', desc: 'Proton, nötron, elektron & katmanlar', color: 'from-violet-500 to-fuchsia-600', reqXP: 100 },
+            { id: 'dna', title: 'DNA & Genetik', icon: '🧬', desc: 'DNA çift sarmalı ve baz eşleşmesi', color: 'from-lime-500 to-emerald-600', reqXP: 120 },
+            { id: 'projectile', title: 'Eğik Atış Topu', icon: '🎯', desc: 'Açı, ilk hız, menzil ve gezegen çekimi', color: 'from-red-500 to-amber-600', reqXP: 140 },
+            { id: 'optics', title: 'Optik Mercekler', icon: '🔍', desc: 'İnce & kalın kenarlı mercek kırılması', color: 'from-blue-500 to-cyan-500', reqXP: 160 }
+        ];
+        let unlockedLabs = ['matter', 'gravity'];
+
+        const CURRICULUM_DATA = {
+            3: {
+                stage: 'İlkokul',
+                subjects: {
+                    'Fen Bilimleri': [
+                        { name: 'Gezegenimizi Tanıyalım', lab: 'gravity', labLabel: '🪐 Gezegen Lab' },
+                        { name: 'Beş Duyumuz', lab: 'waves', labLabel: '🌊 Ses & Işık Lab' },
+                        { name: 'Kuvveti Tanıyalım', lab: 'torque', labLabel: '⚖️ Kuvvet Lab' },
+                        { name: 'Maddeyi Tanıyalım', lab: 'matter', labLabel: '🌡️ Madde Lab' },
+                        { name: 'Çevremizdeki Işık ve Sesler', lab: 'optics', labLabel: '🔍 Optik Lab' },
+                        { name: 'Canlılar Dünyasına Yolculuk', lab: 'dna', labLabel: '🧬 Canlılar Lab' },
+                        { name: 'Elektrikli Araçlar', lab: 'circuit', labLabel: '⚡ Elektrik Lab' }
+                    ]
+                }
+            },
+            4: {
+                stage: 'İlkokul',
+                subjects: {
+                    'Fen Bilimleri': [
+                        { name: "Yer Kabuğu ve Dünya'mızın Hareketleri", lab: 'gravity', labLabel: '🪐 Dünya Yörüngesi' },
+                        { name: 'Besinlerimiz', lab: 'ph', labLabel: '🧪 Besin Asitliği' },
+                        { name: 'Kuvvetin Etkileri', lab: 'projectile', labLabel: '🎯 Hareket & Atış' },
+                        { name: 'Maddenin Özellikleri', lab: 'matter', labLabel: '🌡️ Hal Değişimi' },
+                        { name: 'Aydınlatma ve Ses Teknolojileri', lab: 'waves', labLabel: '🌊 Ses & Işık' },
+                        { name: 'İnsan ve Çevre', lab: 'dna', labLabel: '🧬 Yaşam Bilimi' },
+                        { name: 'Basit Elektrik Devreleri', lab: 'circuit', labLabel: '⚡ Devre Kurulumu' }
+                    ]
+                }
+            },
+            5: {
+                stage: 'Ortaokul',
+                subjects: {
+                    'Fen Bilimleri': [
+                        { name: 'Gökyüzündeki Komşularımız (Güneş, Dünya, Ay)', lab: 'gravity', labLabel: '🪐 Güneş Sistemi' },
+                        { name: 'Kuvveti Tanıyalım', lab: 'torque', labLabel: '⚖️ Kuvvet & Denge' },
+                        { name: 'Canlıların Yapısına Yolculuk', lab: 'dna', labLabel: '🧬 Hücre & DNA' },
+                        { name: 'Işığın Dünyası', lab: 'optics', labLabel: '🔍 Işık Kırılması' },
+                        { name: 'Maddenin Doğası', lab: 'matter', labLabel: '🌡️ Madde & Isı' },
+                        { name: 'Yaşamımızdaki Elektrik', lab: 'circuit', labLabel: '⚡ Elektrik Devresi' },
+                        { name: 'Sürdürülebilir Yaşam ve Geri Dönüşüm', lab: 'atom', labLabel: '⚛️ Elementler' }
+                    ]
+                }
+            },
+            6: {
+                stage: 'Ortaokul',
+                subjects: {
+                    'Fen Bilimleri': [
+                        { name: 'Güneş Sistemi ve Tutulmalar', lab: 'gravity', labLabel: '🪐 Tutulma & Yörünge' },
+                        { name: 'Vücudumuzdaki Sistemler', lab: 'dna', labLabel: '🧬 Biyoloji Lab' },
+                        { name: 'Kuvvet ve Hareket', lab: 'projectile', labLabel: '🎯 Hız & Hareket' },
+                        { name: 'Madde ve Isı', lab: 'matter', labLabel: '🌡️ Tanecik & Isı' },
+                        { name: 'Ses ve Özellikleri', lab: 'waves', labLabel: '🌊 Ses Osiloskopu' },
+                        { name: 'Elektriğin İletimi', lab: 'circuit', labLabel: '⚡ İletkenlik Lab' }
+                    ]
+                }
+            },
+            7: {
+                stage: 'Ortaokul',
+                subjects: {
+                    'Fen Bilimleri': [
+                        { name: 'Güneş Sistemi ve Ötesi', lab: 'gravity', labLabel: '🪐 Uzay Lab' },
+                        { name: 'Hücre ve Bölünmeler', lab: 'dna', labLabel: '🧬 Hücre & DNA' },
+                        { name: 'Kuvvet ve Enerji', lab: 'projectile', labLabel: '🎯 Enerji & Atış' },
+                        { name: 'Saf Madde ve Karışımlar', lab: 'atom', labLabel: '⚛️ Atom İnşa Et' },
+                        { name: 'Işığın Madde ile Etkileşimi', lab: 'optics', labLabel: '🔍 Mercekler Lab' },
+                        { name: 'Elektrik Devreleri', lab: 'circuit', labLabel: '⚡ Akım & Gerilim' }
+                    ]
+                }
+            },
+            8: {
+                stage: 'Ortaokul (LGS)',
+                subjects: {
+                    'Fen Bilimleri': [
+                        { name: 'Mevsimler ve İklim', lab: 'gravity', labLabel: '🪐 Dünya Yörüngesi' },
+                        { name: 'DNA ve Genetik Kod', lab: 'dna', labLabel: '🧬 DNA Sarmalı' },
+                        { name: 'Basınç', lab: 'matter', labLabel: '🌡️ Gaz Basıncı' },
+                        { name: 'Madde ve Endüstri (Periyodik Sistem, Asit-Baz)', lab: 'ph', labLabel: '🧪 pH & Periyodik' },
+                        { name: 'Basit Makineler', lab: 'torque', labLabel: '⚖️ Kaldıraç & Tork' },
+                        { name: 'Elektrik Yükleri ve Elektrik Enerjisi', lab: 'circuit', labLabel: '⚡ Elektrik Lab' }
+                    ]
+                }
+            },
+            9: {
+                stage: 'Lise (TYT)',
+                subjects: {
+                    'Fizik': [
+                        { name: 'Madde ve Özellikleri', lab: 'matter', labLabel: '🌡️ Madde Lab' },
+                        { name: 'Hareket ve Kuvvet', lab: 'projectile', labLabel: '🎯 Kinematik Lab' },
+                        { name: 'Isı ve Sıcaklık', lab: 'matter', labLabel: '🌡️ Termodinamik' },
+                        { name: 'Elektrostatik', lab: 'circuit', labLabel: '⚡ Yük & Akım' }
+                    ],
+                    'Kimya': [
+                        { name: 'Atom ve Periyodik Sistem', lab: 'atom', labLabel: '⚛️ Atom İnşa Et' },
+                        { name: 'Kimyasal Türler Arası Etkileşimler', lab: 'periodic', labLabel: '🧪 Periyodik Tablo' },
+                        { name: 'Maddenin Halleri', lab: 'matter', labLabel: '🌡️ Faz Değişimi' }
+                    ],
+                    'Biyoloji': [
+                        { name: 'Yaşam Bilimi Biyoloji & Hücre', lab: 'dna', labLabel: '🧬 Nükleik Asitler' }
+                    ]
+                }
+            },
+            10: {
+                stage: 'Lise (TYT)',
+                subjects: {
+                    'Fizik': [
+                        { name: 'Elektrik ve Manyetizma', lab: 'circuit', labLabel: '⚡ Ohm Yasası' },
+                        { name: 'Basınç ve Kaldırma Kuvveti', lab: 'matter', labLabel: '🌡️ Basınç Lab' },
+                        { name: 'Dalgalar ve Optik', lab: 'optics', labLabel: '🔍 Mercekler & Dalga' }
+                    ],
+                    'Kimya': [
+                        { name: 'Kimyanın Temel Kanunları & Karışımlar', lab: 'periodic', labLabel: '🧪 Elementler' },
+                        { name: 'Asitler, Bazlar ve Tuzlar', lab: 'ph', labLabel: '🧪 pH Ölçeği' }
+                    ],
+                    'Biyoloji': [
+                        { name: 'Hücre Bölünmeleri & Kalıtım', lab: 'dna', labLabel: '🧬 Genetik Kod' }
+                    ]
+                }
+            },
+            11: {
+                stage: 'Lise (AYT)',
+                subjects: {
+                    'Fizik': [
+                        { name: 'Kuvvet ve Hareket (Atışlar, Tork, Denge)', lab: 'projectile', labLabel: '🎯 Eğik Atış Topu' },
+                        { name: 'Tork ve Denge Sistemleri', lab: 'torque', labLabel: '⚖️ Tork Lab' },
+                        { name: 'Elektrik ve Manyetizma', lab: 'circuit', labLabel: '⚡ Devre Analizi' }
+                    ],
+                    'Kimya': [
+                        { name: 'Modern Atom Teorisi', lab: 'atom', labLabel: '⚛️ Katman Dizilimi' },
+                        { name: 'Gazlar (PV = nRT)', lab: 'matter', labLabel: '🌡️ İdeal Gaz Lab' },
+                        { name: 'Sıvı Çözeltiler ve Denge', lab: 'ph', labLabel: '🧪 Derişim & pH' }
+                    ],
+                    'Biyoloji': [
+                        { name: 'İnsan Fizyolojisi & Sistemler', lab: 'ph', labLabel: '🧪 Homeostazi pH' }
+                    ]
+                }
+            },
+            12: {
+                stage: 'Lise (AYT)',
+                subjects: {
+                    'Fizik': [
+                        { name: 'Çembersel Hareket & Kütle Çekimi', lab: 'gravity', labLabel: '🪐 Yörünge Lab' },
+                        { name: 'Dalga Mekaniği & Modern Fizik', lab: 'waves', labLabel: '🌊 Dalga & Foton' }
+                    ],
+                    'Kimya': [
+                        { name: 'Kimya ve Elektrik (Piller)', lab: 'circuit', labLabel: '⚡ Elektron Akışı' },
+                        { name: 'Organik Kimyaya Giriş', lab: 'atom', labLabel: '⚛️ Karbon Atomu' }
+                    ],
+                    'Biyoloji': [
+                        { name: 'Genden Proteine (Nükleik Asitler)', lab: 'dna', labLabel: '🧬 DNA Sarmalı' },
+                        { name: 'Canlılarda Enerji Dönüşümleri', lab: 'optics', labLabel: '🔍 Işık & Fotosentez' }
+                    ]
+                }
+            }
+        };
+
+        const CORE_ELEMENTS = [
+            { z: 1, sym: 'H', name: 'Hidrojen', mass: '1.008', cat: 'Ametal', gp: '1A / 1. Periyot', state: 'Gaz', desc: 'Evrendeki atomların %75ini oluşturan en hafif element.' },
+            { z: 2, sym: 'He', name: 'Helyum', mass: '4.0026', cat: 'Soygaz', gp: '8A / 1. Periyot', state: 'Gaz', desc: 'Yanıcı olmayan, uçan balonlarda ve soğutucularda kullanılan soygaz.' },
+            { z: 3, sym: 'Li', name: 'Lityum', mass: '6.94', cat: 'Alkali Metal', gp: '1A / 2. Periyot', state: 'Katı', desc: 'Telefon ve elektrikli araç bataryalarının temel bileşeni.' },
+            { z: 4, sym: 'Be', name: 'Berilyum', mass: '9.0122', cat: 'Toprak Alkali', gp: '2A / 2. Periyot', state: 'Katı', desc: 'Uzay teleskoplarında ve hafif alaşımlarda kullanılır.' },
+            { z: 5, sym: 'B', name: 'Bor', mass: '10.81', cat: 'Yarı Metal', gp: '3A / 2. Periyot', state: 'Katı', desc: 'Türkiye dünya rezervlerinin %73üne sahiptir; cam ve roket yakıtında kullanılır.' },
+            { z: 6, sym: 'C', name: 'Karbon', mass: '12.011', cat: 'Ametal', gp: '4A / 2. Periyot', state: 'Katı', desc: 'Tüm organik bileşiklerin ve canlı yaşamının temel taşı (Elmas, Grafit).' },
+            { z: 7, sym: 'N', name: 'Azot', mass: '14.007', cat: 'Ametal', gp: '5A / 2. Periyot', state: 'Gaz', desc: 'Dünya atmosferinin %78ini oluşturan, protein ve DNA yapısında bulunan gaz.' },
+            { z: 8, sym: 'O', name: 'Oksijen', mass: '15.999', cat: 'Ametal', gp: '6A / 2. Periyot', state: 'Gaz', desc: 'Solunum ve yanma olayları için hayati öneme sahip element.' },
+            { z: 9, sym: 'F', name: 'Flor', mass: '18.998', cat: 'Halojen', gp: '7A / 2. Periyot', state: 'Gaz', desc: 'Elektronegatifliği en yüksek, en aktif ametal.' },
+            { z: 10, sym: 'Ne', name: 'Neon', mass: '20.180', cat: 'Soygaz', gp: '8A / 2. Periyot', state: 'Gaz', desc: 'Elektrik akımı verildiğinde parlak kırmızı-turuncu ışık yayan soygaz.' },
+            { z: 11, sym: 'Na', name: 'Sodyum', mass: '22.990', cat: 'Alkali Metal', gp: '1A / 3. Periyot', state: 'Katı', desc: 'Sofra tuzunun (NaCl) yapısında yer alan yumuşak alkali metal.' },
+            { z: 12, sym: 'Mg', name: 'Magnezyum', mass: '24.305', cat: 'Toprak Alkali', gp: '2A / 3. Periyot', state: 'Katı', desc: 'Klorofil molekülünün merkezinde yer alan hafif metal.' },
+            { z: 13, sym: 'Al', name: 'Alüminyum', mass: '26.982', cat: 'Metal', gp: '3A / 3. Periyot', state: 'Katı', desc: 'Uçak gövdelerinden mutfak eşyalarına kadar kullanılan hafif metal.' },
+            { z: 14, sym: 'Si', name: 'Silisyum', mass: '28.085', cat: 'Yarı Metal', gp: '4A / 3. Periyot', state: 'Katı', desc: 'Bilgisayar mikroçiplerinin ve güneş panellerinin ana maddesi.' },
+            { z: 15, sym: 'P', name: 'Fosfor', mass: '30.974', cat: 'Ametal', gp: '5A / 3. Periyot', state: 'Katı', desc: 'ATP enerji molekülünün ve kemiklerin temel yapı taşı.' },
+            { z: 16, sym: 'S', name: 'Kükürt', mass: '32.06', cat: 'Ametal', gp: '6A / 3. Periyot', state: 'Katı', desc: 'Sarı renkli, kibrit ve sülfürik asit üretiminde kullanılan ametal.' },
+            { z: 17, sym: 'Cl', name: 'Klor', mass: '35.45', cat: 'Halojen', gp: '7A / 3. Periyot', state: 'Gaz', desc: 'Su dezenfeksiyonunda ve PVC üretiminde kullanılan halojen.' },
+            { z: 18, sym: 'Ar', name: 'Argon', mass: '39.948', cat: 'Soygaz', gp: '8A / 3. Periyot', state: 'Gaz', desc: 'Ampullerin içinde filamanın yanmasını önleyen soygaz.' },
+            { z: 19, sym: 'K', name: 'Potasyum', mass: '39.098', cat: 'Alkali Metal', gp: '1A / 4. Periyot', state: 'Katı', desc: 'Sinir iletimi ve bitki gelişimi için kritik alkali metal.' },
+            { z: 20, sym: 'Ca', name: 'Kalsiyum', mass: '40.078', cat: 'Toprak Alkali', gp: '2A / 4. Periyot', state: 'Katı', desc: 'Kemik ve diş sağlığının temel minerali.' },
+            { z: 26, sym: 'Fe', name: 'Demir', mass: '55.845', cat: 'Geçiş Metali', gp: '8B / 4. Periyot', state: 'Katı', desc: 'Çelik üretiminin ve kandaki hemoglobinin ana metali.' },
+            { z: 29, sym: 'Cu', name: 'Bakır', mass: '63.546', cat: 'Geçiş Metali', gp: '1B / 4. Periyot', state: 'Katı', desc: 'Elektrik kablolarında kullanılan yüksek iletken metal.' },
+            { z: 30, sym: 'Zn', name: 'Çinko', mass: '65.38', cat: 'Geçiş Metali', gp: '2B / 4. Periyot', state: 'Katı', desc: 'Pillerde ve metalleri paslanmaya karşı kaplamada kullanılır.' },
+            { z: 47, sym: 'Ag', name: 'Gümüş', mass: '107.87', cat: 'Geçiş Metali', gp: '1B / 5. Periyot', state: 'Katı', desc: 'Elektriği ve ısıyı en iyi ileten değerli metal.' },
+            { z: 53, sym: 'I', name: 'İyot', mass: '126.90', cat: 'Halojen', gp: '7A / 5. Periyot', state: 'Katı', desc: 'Tiroid hormonları ve antiseptik tentürdiyot yapımında kullanılır.' },
+            { z: 54, sym: 'Xe', name: 'Ksenon', mass: '131.29', cat: 'Soygaz', gp: '8A / 5. Periyot', state: 'Gaz', desc: 'Otomobil farlarında ve iyon roket motorlarında kullanılır.' },
+            { z: 79, sym: 'Au', name: 'Altın', mass: '196.97', cat: 'Geçiş Metali', gp: '1B / 6. Periyot', state: 'Katı', desc: 'Asitlerle tepkimeye girmeyen, uzay araçlarında radyasyon kalkanı olarak kullanılan soy metal.' },
+            { z: 80, sym: 'Hg', name: 'Cıva', mass: '200.59', cat: 'Geçiş Metali', gp: '2B / 6. Periyot', state: 'Sıvı', desc: 'Oda sıcaklığında sıvı halde bulunan tek metal.' },
+            { z: 82, sym: 'Pb', name: 'Kurşun', mass: '207.2', cat: 'Metal', gp: '4A / 6. Periyot', state: 'Katı', desc: 'Radyasyon yalıtımında ve akülerde kullanılan yoğun metal.' },
+            { z: 92, sym: 'U', name: 'Uranyum', mass: '238.03', cat: 'Aktinit', gp: '3B / 7. Periyot', state: 'Katı', desc: 'Nükleer enerji santrallerinde yakıt olarak kullanılan radyoaktif element.' },
+            { z: 118, sym: 'Og', name: 'Oganesson', mass: '294', cat: 'Soygaz', gp: '8A / 7. Periyot', state: 'Katı', desc: 'Periyodik tablonun bilinen en ağır sentetik elementi.' }
+        ];
+
+        const FULL_SYMBOLS = ['','H','He','Li','Be','B','C','N','O','F','Ne','Na','Mg','Al','Si','P','S','Cl','Ar','K','Ca','Sc','Ti','V','Cr','Mn','Fe','Co','Ni','Cu','Zn','Ga','Ge','As','Se','Br','Kr','Rb','Sr','Y','Zr','Nb','Mo','Tc','Ru','Rh','Pd','Ag','Cd','In','Sn','Sb','Te','I','Xe','Cs','Ba','La','Ce','Pr','Nd','Pm','Sm','Eu','Gd','Tb','Dy','Ho','Er','Tm','Yb','Lu','Hf','Ta','W','Re','Os','Ir','Pt','Au','Hg','Tl','Pb','Bi','Po','At','Rn','Fr','Ra','Ac','Th','Pa','U','Np','Pu','Am','Cm','Bk','Cf','Es','Fm','Md','No','Lr','Rf','Db','Sg','Bh','Hs','Mt','Ds','Rg','Cn','Nh','Fl','Mc','Lv','Ts','Og'];
+
+        const ALL_ELEMENTS = [];
+        for (let z = 1; z <= 118; z++) {
+            const found = CORE_ELEMENTS.find(e => e.z === z);
+            if (found) {
+                ALL_ELEMENTS.push(found);
+            } else {
+                ALL_ELEMENTS.push({
+                    z: z,
+                    sym: FULL_SYMBOLS[z] || ('E' + z),
+                    name: `${FULL_SYMBOLS[z]} Elementi`,
+                    mass: (z * 2.45).toFixed(2),
+                    cat: z >= 57 && z <= 71 ? 'Lantanit' : (z >= 89 && z <= 103 ? 'Aktinit' : 'Geçiş Metali'),
+                    gp: `B Grubu / ${Math.min(7, Math.ceil(z / 18))}. Periyot`,
+                    state: 'Katı',
+                    desc: `Atom numarası ${z} olan periyodik tablo elementi.`
+                });
+            }
+        }
+
+        const QUIZ_QUESTIONS = [
+            { q: 'Kapalı bir kaptaki gaz ısıtıldığında taneciklerin ortalama kinetik enerjisi ve kap basıncı nasıl değişir?', opts: ['İkisi de azalır', 'İkisi de artar', 'Basınç artar, enerji değişmez', 'Sadece hacim küçülür'], ans: 1 },
+            { q: 'Ohm Yasasına göre (V = I·R), pil gerilimi 12 V ve ampul direnci 4 Ω ise devreden geçen akım kaç Amperdir?', opts: ['48 A', '8 A', '3 A', '0.33 A'], ans: 2 },
+            { q: 'pH değeri 2.0 olan asidik bir çözeltiye saf su eklenirse çözeltinin pH değeri hangi değere yaklaşır?', opts: ['0.0', '7.0', '14.0', '1.0'], ans: 1 },
+            { q: 'DNA molekülünde Guanin (G) nükleotidinin karşısına hangi baz gelir ve aralarında kaç hidrojen bağı oluşur?', opts: ['Sitozin - 3 bağ', 'Timin - 2 bağ', 'Adenin - 3 bağ', 'Sitozin - 2 bağ'], ans: 0 },
+            { q: 'Bir kaldıraçta desteğin solunda 4 m uzakta 10 kg yük varsa, sağında 2 m uzakta kaç kg yük denge sağlar?', opts: ['5 kg', '10 kg', '20 kg', '40 kg'], ans: 2 },
+            { q: 'Hava sürtünmesinin önemsiz olduğu ortamda bir top maksimum menzile ulaşmak için kaç derecelik açıyla atılmalıdır?', opts: ['30°', '45°', '60°', '90°'], ans: 1 },
+            { q: 'Oda sıcaklığında (25 °C) sıvı halde bulunan tek metal element hangisidir?', opts: ['Brom (Br)', 'Cıva (Hg)', 'Galyum (Ga)', 'Sodyum (Na)'], ans: 1 },
+            { q: 'İnce kenarlı (yakınsak) mercek asal eksene paralel gelen ışık ışınlarını nerede toplar?', opts: ['Merkezde', 'Odak noktasında (F)', 'Mercek içinde', 'Dağıtarak yansıtır'], ans: 1 },
+            { q: 'Dünya atmosferinde yaklaşık %78 oranında en fazla bulunan gaz hangisidir?', opts: ['Oksijen', 'Karbondioksit', 'Azot', 'Argon'], ans: 2 },
+            { q: 'Ses dalgalarında frekans (Hz) artırıldığında sesin hangi özelliği değişir?', opts: ['Ses daha tiz (ince) duyulur', 'Ses daha kalın (pes) duyulur', 'Ses hızı vakumda artar', 'Genlik otomatik sıfırlanır'], ans: 0 },
+            { q: 'Atom numarası 6 olan Karbon (C) atomunun katman elektron dizilimi nasıldır?', opts: ['2 - 4', '2 - 6', '4 - 2', '1 - 5'], ans: 0 },
+            { q: 'Ay yüzeyindeki yerçekimi ivmesi Dünya’nın yaklaşık 6’da 1’idir. Ay’da aynı hızla fırlatılan bir cismin uçuş süresi nasıl değişir?', opts: ['6 kat azalır', '6 kat artar', 'Değişmez', 'Yarıya iner'], ans: 1 },
+            { q: 'Aşağıdakilerden hangisi bir soygazdır ve son katmanı elektronla doludur?', opts: ['Oksijen (O)', 'Neon (Ne)', 'Klor (Cl)', 'Sodyum (Na)'], ans: 1 },
+            { q: 'İnsan kanının sağlıklı pH aralığı yaklaşık kaçtır?', opts: ['2.0 - 2.5', '5.0 - 5.5', '7.35 - 7.45', '11.0 - 12.0'], ans: 2 },
+            { q: 'Güneş ile Dünya arasındaki kütle çekim kuvveti aniden sıfırlansaydı Dünya nasıl hareket ederdi?', opts: ['Güneş’e düşerdi', 'Olduğu yerde dururdu', 'Yörüngeye teğet düz bir çizgide uzaya savrulurdu', 'Geriye dönerdi'], ans: 2 }
+        ];
+
+        // =========================================================================
+        // 2. XP, ROZET VE NAVİGASYON YÖNETİMİ
+        // =========================================================================
+        let userXP = 0;
+        let selectedGrade = 8;
+        let currentView = 'home';
+
+        function showToast(msg, icon = '🚀') {
+            const box = document.getElementById('toast-box');
+            const msgEl = document.getElementById('toast-msg');
+            const iconEl = document.getElementById('toast-icon');
+            if (!box || !msgEl) return;
+            msgEl.textContent = msg;
+            if (iconEl) iconEl.textContent = icon;
+            box.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                box.classList.add('hidden');
+            }, 3400);
+        }
+
+        function switchView(viewId) {
+            currentView = viewId;
+            document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
+            const target = document.getElementById('view-' + viewId);
+            if (target) target.classList.remove('hidden');
+
+            ['home', 'periodic', 'formulas', 'quiz'].forEach(nav => {
+                const btn = document.getElementById('nav-' + nav);
+                if (!btn) return;
+                if (nav === viewId) {
+                    btn.className = 'px-3 py-2 rounded-xl text-xs font-bold transition tab-active shrink-0';
+                } else {
+                    btn.className = 'px-3 py-2 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800 transition shrink-0';
+                }
+            });
+
+            if (viewId === 'quiz') initQuiz();
+            if (viewId === 'periodic') renderPeriodicTable();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function renderGradeSelector() {
+            const container = document.getElementById('grade-buttons');
+            if (!container) return;
+            const grades = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+            container.innerHTML = grades.map(g => {
+                const isSelected = g === selectedGrade;
+                const stageLabel = g <= 4 ? 'İlkokul' : (g <= 8 ? 'Ortaokul' : 'Lise');
+                const activeClass = isSelected
+                    ? 'bg-gradient-to-r from-sky-500 to-indigo-600 text-white border-sky-300 shadow-lg shadow-sky-500/25'
+                    : 'bg-slate-900/90 text-slate-300 border-slate-800 hover:border-sky-500/50 hover:bg-slate-800';
+                return `
+                    <button onclick="selectGrade(${g})" class="p-3 rounded-2xl border transition flex flex-col items-center justify-center ${activeClass}">
+                        <span class="text-base font-black">${g}. Sınıf</span>
+                        <span class="text-[10px] font-bold opacity-80">${stageLabel}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectGrade(g) {
+            selectedGrade = g;
+            renderGradeSelector();
+            renderCurriculum();
+        }
+
+        function addXP(amount, reason) {
+            userXP += amount;
+            document.getElementById('user-xp-display').textContent = `${userXP} XP`;
+            const rankEl = document.getElementById('user-rank-display');
+            if (userXP >= 200) rankEl.textContent = '🏆 Baş Bilim İnsanı';
+            else if (userXP >= 100) rankEl.textContent = '🔬 Kıdemli Araştırmacı';
+            else if (userXP >= 40) rankEl.textContent = '⚗️ Genç Kaşif';
+            if (reason) showToast(`${reason} (+${amount} XP)`, '⚡');
+            renderAllLabsGrid();
+            renderCurriculum();
+        }
+
+        function tryOpenLab(labId) {
+            if (labId === 'periodic') {
+                switchView('periodic');
+                return;
+            }
+            const lab = LAB_CATALOG.find(l => l.id === labId);
+            if (!lab) {
+                switchView(labId);
+                return;
+            }
+            if (unlockedLabs.includes(labId)) {
+                switchView(labId);
+                return;
+            }
+            if (userXP >= lab.reqXP) {
+                userXP -= lab.reqXP;
+                unlockedLabs.push(labId);
+                document.getElementById('user-xp-display').textContent = `${userXP} XP`;
+                showToast(`🎉 Tebrikler! "${lab.title}" laboratuvarının kilidi açıldı! (-${lab.reqXP} XP)`, '🔓');
+                renderAllLabsGrid();
+                renderCurriculum();
+                switchView(labId);
+            } else {
+                const needed = lab.reqXP - userXP;
+                showToast(`🔒 "${lab.title}" kilitli! Açmak için ${lab.reqXP} XP gerekiyor (${needed} XP daha kazanmalısın). Soru çözerek XP kazan!`, '🔒');
+            }
+        }
+
+        function renderCurriculum() {
+            const container = document.getElementById('curriculum-container');
+            if (!container) return;
+            const data = CURRICULUM_DATA[selectedGrade];
+            let html = `
+                <div class="glass-card p-5 rounded-3xl flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-sky-400">${data.stage} Müfredatı</span>
+                        <h3 class="text-xl font-black text-white">${selectedGrade}. Sınıf Üniteleri ve Canlı Simülasyonlar</h3>
+                    </div>
+                    <button onclick="switchView('quiz')" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:opacity-90 text-white font-extrabold text-xs sm:text-sm shadow-lg">
+                        🏆 ${selectedGrade}. Sınıf Yarışmasını Başlat
+                    </button>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-${Object.keys(data.subjects).length > 1 ? '3' : '1'} gap-4">
+            `;
+
+            for (const [subjectName, units] of Object.entries(data.subjects)) {
+                html += `
+                    <div class="glass-card rounded-3xl p-5 space-y-3">
+                        <h4 class="font-black text-base text-white border-b border-slate-800 pb-2 flex items-center justify-between">
+                            <span>📚 ${subjectName}</span>
+                            <span class="text-xs font-bold text-slate-400">${units.length} Ünite</span>
+                        </h4>
+                        <div class="space-y-2.5">
+                `;
+                units.forEach((u, idx) => {
+                    const labInfo = LAB_CATALOG.find(l => l.id === u.lab);
+                    const isUnlocked = !labInfo || unlockedLabs.includes(u.lab);
+                    const btnStyle = isUnlocked
+                        ? 'bg-blue-600 hover:bg-blue-500 text-white'
+                        : 'bg-slate-800 hover:bg-amber-600/30 text-amber-300 border border-amber-500/40';
+                    const btnText = isUnlocked
+                        ? `${u.labLabel} →`
+                        : `🔒 ${labInfo.reqXP} XP ile Aç`;
+                    html += `
+                        <div class="p-3 rounded-2xl bg-slate-900/90 hover:bg-slate-800/90 border border-slate-800 flex flex-wrap items-center justify-between gap-2 transition">
+                            <span class="text-sm font-semibold text-slate-200">${idx + 1}. ${u.name}</span>
+                            <button onclick="tryOpenLab('${u.lab}')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold shadow transition shrink-0 ${btnStyle}">
+                                ${btnText}
+                            </button>
+                        </div>
+                    `;
+                });
+                html += `</div></div>`;
+            }
+            html += `</div>`;
+            container.innerHTML = html;
+        }
+
+        function renderAllLabsGrid() {
+            const grid = document.getElementById('all-labs-grid');
+            if (!grid) return;
+            grid.innerHTML = LAB_CATALOG.map(lab => {
+                const isUnlocked = unlockedLabs.includes(lab.id);
+                const canAfford = userXP >= lab.reqXP;
+                const badgeHtml = isUnlocked
+                    ? `<span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 text-[10px] font-black">🔓 AÇIK</span>`
+                    : `<span class="px-2 py-0.5 rounded-md ${canAfford ? 'bg-amber-500 text-slate-950 animate-pulse' : 'bg-slate-800 text-amber-400'} text-[10px] font-black">🔒 ${lab.reqXP} XP</span>`;
+                const footerText = isUnlocked
+                    ? `<span class="text-sky-400">Deneye Gir</span><span class="text-sky-400">→</span>`
+                    : (canAfford
+                        ? `<span class="text-amber-400">Kilidi Aç! (-${lab.reqXP} XP)</span><span class="text-amber-400">🔓</span>`
+                        : `<span class="text-slate-500">Kilitli (${lab.reqXP} XP)</span><span class="text-slate-500">🔒</span>`);
+
+                return `
+                <div onclick="tryOpenLab('${lab.id}')" class="cursor-pointer group glass-card rounded-3xl p-4 ${isUnlocked ? 'hover:border-sky-400/60' : (canAfford ? 'border-amber-400/60 hover:border-amber-400' : 'opacity-80 hover:border-slate-600')} transition flex flex-col justify-between relative overflow-hidden">
+                    <div>
+                        <div class="flex items-start justify-between gap-2 mb-3">
+                            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br ${isUnlocked ? lab.color : 'from-slate-700 to-slate-800'} text-white flex items-center justify-center text-xl shadow-lg">
+                                ${isUnlocked ? lab.icon : '🔒'}
+                            </div>
+                            ${badgeHtml}
+                        </div>
+                        <h4 class="font-extrabold text-sm text-white group-hover:text-sky-400 transition">${lab.title}</h4>
+                        <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">${lab.desc}</p>
+                    </div>
+                    <div class="mt-3 pt-2 border-t border-slate-800 flex items-center justify-between text-[11px] font-extrabold">
+                        ${footerText}
+                    </div>
+                </div>
+            `;
+            }).join('');
+        }
+
+        // =========================================================================
+        // 3. DENEY GÖZLEM NOT DEFTERİ & HIZLI HESAPLAYICI
+        // =========================================================================
+        let savedLabNotes = [];
+
+        function saveLabNotes() {
+            const area = document.getElementById('lab-notes-area');
+            const tagEl = document.getElementById('note-lab-tag');
+            const val = area?.value.trim();
+            if (!val) {
+                showToast('Kaydetmek için önce bir deney notu yazmalısın!', '📝');
+                return;
+            }
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+            savedLabNotes.unshift({
+                id: Date.now(),
+                tag: tagEl ? tagEl.value : '🔬 Genel Deney',
+                text: val,
+                time: timeStr,
+                grade: selectedGrade
+            });
+            area.value = '';
+            renderLabNotes();
+            addXP(15, 'Deney gözlemin deftere eklendi');
+        }
+
+        function deleteLabNote(id) {
+            savedLabNotes = savedLabNotes.filter(n => n.id !== id);
+            renderLabNotes();
+            showToast('Not silindi.', '🗑️');
+        }
+
+        function copyLabNote(text) {
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast('Deney notu panoya kopyalandı!', '📋');
+        }
+
+        function renderLabNotes() {
+            const listEl = document.getElementById('saved-notes-list');
+            const badgeEl = document.getElementById('notes-count-badge');
+            if (!listEl) return;
+            if (badgeEl) badgeEl.textContent = `${savedLabNotes.length} Not`;
+            if (savedLabNotes.length === 0) {
+                listEl.innerHTML = `<p class="text-xs text-slate-500 italic">Henüz kaydedilmiş deney gözlemi yok. Yukarıdan not ekleyebilirsin!</p>`;
+                return;
+            }
+            listEl.innerHTML = savedLabNotes.map(n => `
+                <div class="p-3 rounded-2xl bg-slate-950/90 border border-slate-800 flex items-start justify-between gap-3">
+                    <div class="space-y-1">
+                        <div class="flex items-center gap-2 text-[11px] font-bold">
+                            <span class="px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-300">${n.tag}</span>
+                            <span class="text-slate-500">${n.grade}. Sınıf • ${n.time}</span>
+                        </div>
+                        <p class="text-xs text-slate-200 leading-relaxed">${n.text}</p>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button onclick="copyLabNote(\`${n.text.replace(/`/g, "'")}\`)" title="Kopyala" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300">📋</button>
+                        <button onclick="deleteLabNote(${n.id})" title="Sil" class="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-600/30 text-xs text-rose-400">🗑️</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function runQuickScienceCalc() {
+            const a = parseFloat(document.getElementById('calc-a')?.value || 0);
+            const b = parseFloat(document.getElementById('calc-b')?.value || 1);
+            const force = (a * b).toFixed(1);
+            const current = b !== 0 ? (a / b).toFixed(2) : '∞';
+            const energy = (a * 10 * 10).toFixed(0);
+            document.getElementById('calc-results').textContent = `Kuvvet (F = m·a): ${force} N  |  Akım (I = V/R): ${current} A  |  Potansiyel Enerji (h=10m): ${energy} J`;
+        }
+
+        // =========================================================================
+        // 4. LAB 1: MADDENİN HALLERİ
+        // =========================================================================
+        let matterParticles = [];
+        let matterTemp = 300;
+        let matterVolRatio = 1.0;
+
+        function resetMatterParticles() {
+            const type = document.getElementById('matter-type')?.value || 'neon';
+            const colors = { neon: '#38bdf8', oxygen: '#f43f5e', water: '#34d399' };
+            matterParticles = [];
+            for (let i = 0; i < 45; i++) {
+                matterParticles.push({
+                    x: 80 + Math.random() * 200,
+                    y: 120 + Math.random() * 140,
+                    vx: (Math.random() - 0.5) * 4,
+                    vy: (Math.random() - 0.5) * 4,
+                    color: colors[type]
+                });
+            }
+            updateMatterControls();
+        }
+
+        function pumpParticles() {
+            if (matterParticles.length >= 110) {
+                showToast('Kap maksimum gaz kapasitesine ulaştı!', '⚠️');
+                return;
+            }
+            const type = document.getElementById('matter-type')?.value || 'neon';
+            const colors = { neon: '#38bdf8', oxygen: '#f43f5e', water: '#34d399' };
+            for (let i = 0; i < 12; i++) {
+                matterParticles.push({
+                    x: 150 + Math.random() * 60,
+                    y: 150 + Math.random() * 40,
+                    vx: (Math.random() - 0.5) * 6,
+                    vy: (Math.random() - 0.5) * 6,
+                    color: colors[type]
+                });
+            }
+            updateMatterControls();
+            addXP(5, '+12 Gaz taneciği pompalandı');
+        }
+
+        function setMatterPhase(phase) {
+            const slider = document.getElementById('matter-heat-slider');
+            if (!slider) return;
+            slider.value = phase === 'solid' ? 50 : (phase === 'liquid' ? 300 : 650);
+            updateMatterControls();
+        }
+
+        function updateMatterControls() {
+            const heatEl = document.getElementById('matter-heat-slider');
+            const volEl = document.getElementById('matter-volume-slider');
+            if (!heatEl || !volEl) return;
+            matterTemp = parseInt(heatEl.value);
+            matterVolRatio = parseInt(volEl.value) / 100;
+            const celsius = matterTemp - 273;
+            const pressure = ((matterParticles.length / 45) * (matterTemp / 250) / matterVolRatio).toFixed(2);
+            document.getElementById('matter-temp-display').textContent = `${matterTemp} K (${celsius} °C)`;
+            document.getElementById('matter-press-display').textContent = `${pressure} atm`;
+        }
+
+        function drawMatterCanvas() {
+            const canvas = document.getElementById('canvas-matter');
+            if (!canvas || currentView !== 'matter') return;
+            const ctx = canvas.getContext('2d');
+            canvas.width = canvas.clientWidth;
+            canvas.height = canvas.clientHeight;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const boxW = Math.min(360, canvas.width - 40);
+            const boxX = (canvas.width - boxW) / 2;
+            const maxBoxH = canvas.height - 50;
+            const boxBottom = canvas.height - 25;
+            const currentBoxH = maxBoxH * matterVolRatio;
+            const boxTop = boxBottom - currentBoxH;
+
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(boxX, boxTop, boxW, currentBoxH);
+
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(boxX - 4, boxTop - 12, boxW + 8, 12);
+
+            if (matterTemp > 350) {
+                ctx.fillStyle = 'rgba(249, 115, 22, 0.85)';
+                ctx.fillRect(boxX + 20, boxBottom + 4, boxW - 40, 10);
+            } else if (matterTemp < 150) {
+                ctx.fillStyle = 'rgba(56, 189, 248, 0.85)';
+                ctx.fillRect(boxX + 20, boxBottom + 4, boxW - 40, 10);
+            }
+
+            const speedFactor = Math.sqrt(matterTemp) * 0.22;
+            matterParticles.forEach((p, idx) => {
+                if (matterTemp < 120) {
+                    const cols = 9;
+                    const targetX = boxX + 35 + (idx % cols) * ((boxW - 70) / cols);
+                    const targetY = boxBottom - 20 - Math.floor(idx / cols) * 18;
+                    p.x += (targetX - p.x) * 0.1 + (Math.random() - 0.5) * 1.5;
+                    p.y += (targetY - p.y) * 0.1 + (Math.random() - 0.5) * 1.5;
+                } else {
+                    if (matterTemp < 370) p.vy += 0.15;
+                    p.x += p.vx * (speedFactor / 3);
+                    p.y += p.vy * (speedFactor / 3);
+                    if (p.x < boxX + 8) { p.x = boxX + 8; p.vx = Math.abs(p.vx); }
+                    if (p.x > boxX + boxW - 8) { p.x = boxX + boxW - 8; p.vx = -Math.abs(p.vx); }
+                    if (p.y < boxTop + 8) { p.y = boxTop + 8; p.vy = Math.abs(p.vy); }
+                    if (p.y > boxBottom - 8) { p.y = boxBottom - 8; p.vy = -Math.abs(p.vy) * 0.9; }
+                }
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 6, 0, Math.PI * 2);
+                ctx.fillStyle = p.color;
+                ctx.fill();
+            });
+        }
+
+        // =========================================================================
+        // 5. LAB 2: YERÇEKİMİ VE YÖRÜNGELER
+        // =========================================================================
+        let planet = { x: 130, y: 0, vx: 0, vy: -2.65, trail: [] };
+        let sunMass = 1.0;
+        let earthMass = 1.0;
+
+        function resetGravity() {
+            planet = { x: 130, y: 0, vx: 0, vy: -2.65, trail: [] };
+        }
+
+        function updateGravityParams() {
+            sunMass = parseFloat(document.getElementById('sun-mass-slider')?.value || 1.0);
+            earthMass = parseFloat(document.getElementById('earth-mass-slider')?.value || 1.0);
+            document.getElementById('sun-mass-val').textContent = sunMass.toFixed(1) + 'x';
+            document.getElementById('earth-mass-val').textContent = earthMass.toFixed(1) + 'x';
+        }
+
+        function drawGravityCanvas() {
+            const canvas = document.getElementById('canvas-gravity');
+            if (!canvas || currentView !== 'gravity') return;
+            const ctx = canvas.getContext('2d');
+            canvas.width = canvas.clientWidth;
+            canvas.height = canvas.clientHeight;
+            const cx = canvas.width / 2;
+            const cy = canvas.height / 2;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+            for (let x = 0; x < canvas.width; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke(); }
+            for (let y = 0; y < canvas.height; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke(); }
+
+            const gravOn = document.getElementById('grav-active')?.checked;
+            const showVectors = document.getElementById('grav-vectors')?.checked;
+            const showPath = document.getElementById('grav-path')?.checked;
+
+            const dx = -planet.x;
+            const dy = -planet.y;
+            const distSq = dx * dx + dy * dy;
+            const dist = Math.sqrt(distSq);
+
+            if (gravOn && dist > 25) {
+                const force = (920 * sunMass) / distSq;
+                planet.vx += (dx / dist) * force;
+                planet.vy += (dy / dist) * force;
+            }
+            planet.x += planet.vx;
+            planet.y += planet.vy;
+
+            if (showPath) {
+                planet.trail.push({ x: cx + planet.x, y: cy + planet.y });
+                if (planet.trail.length > 160) planet.trail.shift();
+                ctx.beginPath();
+                planet.trail.forEach((pt, i) => i === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            } else {
+                planet.trail = [];
+            }
+
+            ctx.beginPath();
+            ctx.arc(cx, cy, 22 * Math.sqrt(sunMass), 0, Math.PI * 2);
+            ctx.fillStyle = '#facc15';
+            ctx.shadowColor = '#f59e0b';
+            ctx.shadowBlur = 25;
+            ctx.fill();
+            ctx.shadowBlur = 0;
+
+            const px = cx + planet.x;
+            const py = cy + planet.y;
+            ctx.beginPath();
+            ctx.arc(px, py, 9 * Math.sqrt(earthMass), 0, Math.PI * 2);
+            ctx.fillStyle = '#38bdf8';
+            ctx.fill();
+
+            if (showVectors) {
+                ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + planet.vx * 14, py + planet.vy * 14);
+                ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 3; ctx.stroke();
+                if (gravOn && dist > 10) {
+                    ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + (dx / dist) * 45 * sunMass, py + (dy / dist) * 45 * sunMass);
+                    ctx.strokeStyle = '#60a5fa'; ctx.lineWidth = 3; ctx.stroke();
+                }
+            }
+        }
+
+        // =========================================================================
+        // 6. LAB 3: ELEKTRİK DEVRESİ (DC)
+        // =========================================================================
+        let circuitSwitchClosed = true;
+        let electronOffset = 0;
+
+        function toggleCircuitSwitch() {
+            circuitSwitchClosed = !circuitSwitchClosed;
+            const btn = document.getElementById('circuit-switch-btn');
+            btn.textContent = circuitSwitchClosed ? '🔌 Anahtar: KAPALI (Akım Geçiyor)' : '🔌 Anahtar: AÇIK (Akım Kesik)';
+            btn.className = circuitSwitchClosed
+                ? 'w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow'
+                : 'w-full py-3 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm shadow';
+            updateCircuitParams();
+        }
+
+        function updateCircuitParams() {
+            const v = parseFloat(document.getElementById('circuit-volt')?.value || 9);
+            const r = parseFloat(document.getElementById('circuit-ohm')?.value || 10);
+            const i = circuitSwitchClosed ? (v / r) : 0;
+            const p = v * i;
+            document.getElementById('volt-val').textContent = v + ' V';
+            document.getElementById('ohm-val').textContent = r + ' Ω';
+            document.getElementById('circuit-v-read').textContent = v.toFixed(1) + ' V';
+            document.getElementById('circuit-i-read').textContent = i.toFixed(2) + ' A';
+            document.getElementById('circuit-p-read').textContent = p.toFixed(1) + ' W';
+        }
+
+        function drawCircuitCanvas() {
+            const canvas = document.getElementById('canvas-circuit');
+            if (!canvas || currentView !== 'circuit') return;
+            const ctx = canvas.getContext('2d');
+            canvas.width = canvas.clientWidth;
+            canvas.height = canvas.clientHeight;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const v = parseFloat(document.getElementById('circuit-volt')?.value || 9);
+            const r = parseFloat(document.getElementById('circuit-ohm')?.value || 10);
+            const current = circuitSwitchClosed ? (v / r) : 0;
+
+            const left = 70, right = canvas.width - 70, top = 55, bottom = canvas.height - 55;
+            ctx.strokeStyle = '#d97706';
+            ctx.lineWidth = 8;
+            ctx.strokeRect(left, top, right - left, bottom - top);
+
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(left - 22, (top + bottom) / 2 - 30, 44, 60);
+            ctx.fillStyle = '#f59e0b';
+            ctx.fillRect(left - 18, (top + bottom) / 2 - 25, 36, 15);
+            ctx.fillStyle = '#334155';
+            ctx.fillRect(left - 18, (top + bottom) / 2 - 10, 36, 35);
+
+            const bulbX = right, bulbY = (top + bottom) / 2;
+            if (current > 0) {
+                ctx.beginPath();
+                ctx.arc(bulbX, bulbY, Math.min(55, 18 + current * 18), 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(250, 204, 21, ${Math.min(0.65, current * 0.25)})`;
+                ctx.fill();
+            }
+            ctx.beginPath();
+            ctx.arc(bulbX, bulbY, 22, 0, Math.PI * 2);
+            ctx.fillStyle = current > 0 ? '#fef08a' : '#475569';
+            ctx.fill();
+            ctx.strokeStyle = '#eab308';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            const swX = (left + right) / 2;
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(swX - 30, top - 15, 60, 30);
+            ctx.beginPath();
+            ctx.moveTo(swX - 25, top);
+            ctx.lineTo(circuitSwitchClosed ? swX + 25 : swX + 20, circuitSwitchClosed ? top : top - 24);
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 5;
+            ctx.stroke();
+
+            if (current > 0) electronOffset = (electronOffset + current * 1.4) % 40;
+            ctx.fillStyle = '#38bdf8';
+            for (let x = left + electronOffset; x < right; x += 40) {
+                ctx.beginPath(); ctx.arc(x, top, 4, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.arc(right - (x - left), bottom, 4, 0, Math.PI * 2); ctx.fill();
+            }
+        }
+
+        // =========================================================================
+        // 7. LAB 4: ASİT-BAZ VE pH ÖLÇEĞİ
+        // =========================================================================
+        let currentPh = 2.0;
+        let solutionVol = 0.50;
+
+        function selectPhSolution() {
+            currentPh = parseFloat(document.getElementById('ph-solution-select')?.value || 2.0);
+            solutionVol = 0.50;
+            updatePhUI();
+        }
+
+        function dilutePhWithWater() {
+            if (solutionVol >= 1.20) {
+                showToast('Beher tamamen doldu!', '💧');
+                return;
+            }
+            solutionVol += 0.10;
+            currentPh = currentPh + (7.0 - currentPh) * 0.22;
+            updatePhUI();
+        }
+
+        function updatePhUI() {
+            const typeText = currentPh < 6.9 ? 'Asidik' : (currentPh > 7.1 ? 'Bazik' : 'Nötr');
+            const colorClass = currentPh < 6.9 ? 'text-rose-400' : (currentPh > 7.1 ? 'text-indigo-400' : 'text-emerald-400');
+            const meter = document.getElementById('ph-meter-val');
+            meter.className = `text-xl font-black ${colorClass}`;
+            meter.textContent = `pH ${currentPh.toFixed(2)} (${typeText})`;
+            document.getElementById('ph-vol-val').textContent = `${solutionVol.toFixed(2)} L`;
+        }
+
+        function drawPhCanvas() {
+            const canvas = document.getElementById('canvas-ph');
+            if (!canvas || currentView !== 'ph') return;
+            const ctx = canvas.getContext('2d');
+            canvas.width = canvas.clientWidth;
+            canvas.height = canvas.clientHeight;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const beakerW = 240, beakerH = 215;
+            const bx = (canvas.width - beakerW) / 2;
+            const by = canvas.height - beakerH - 25;
+
+            const liquidH = (solutionVol / 1.25) * (beakerH - 20);
+            const liquidColor = currentPh < 6.5 ? 'rgba(244, 63, 94, 0.55)' : (currentPh > 7.5 ? 'rgba(99, 102, 241, 0.55)' : 'rgba(56, 189, 248, 0.5)');
+
+            ctx.fillStyle = liquidColor;
+            ctx.fillRect(bx + 4, by + beakerH - liquidH - 4, beakerW - 8, liquidH);
+
+            if (document.getElementById('ph-show-ions')?.checked) {
+                const hCount = Math.max(3, Math.round((14 - currentPh) * 2.5));
+                const ohCount = Math.max(3, Math.round(currentPh * 2.5));
+                for (let i = 0; i < hCount; i++) {
+                    ctx.fillStyle = '#fda4af';
+                    ctx.beginPath();
+                    ctx.arc(bx + 20 + ((i * 37) % (beakerW - 40)), by + beakerH - 15 - ((i * 23) % Math.max(20, liquidH - 20)), 4, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                for (let i = 0; i < ohCount; i++) {
+                    ctx.fillStyle = '#93c5fd';
+                    ctx.beginPath();
+                    ctx.arc(bx + 25 + ((i * 53) % (beakerW - 45)), by + beakerH - 15 - ((i * 31) % Math.max(20, liquidH - 20)), 4, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(bx, by); ctx.lineTo(bx, by + beakerH); ctx.lineTo(bx + beakerW, by + beakerH); ctx.lineTo(bx + beakerW, by);
+            ctx.stroke();
+
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(bx + 45, by - 25, 16, 140);
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            ctx.arc(bx + 53, by + 118, 9, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // =========================================================================
+        // 8. LAB 5: DALGALAR, IŞIK VE SES
+        // =========================================================================
+        let waveMode = 'sound';
+        let wavePhase = 0;
+
+        window.setWaveMode = function(mode) {
+            waveMode = mode;
+            document.getElementById('btn-wave-sound').className = mode === 'sound'
+                ? 'px-4 py-1.5 rounded-xl text-xs font-bold tab-active'
+                : 'px-4 py-1.5 rounded-xl text-xs font-bold text-slate-300';
+            document.getElementById('btn-wave-light').className = mode === 'light'
+                ? 'px-4 py-1.5 rounded-xl text-xs font-bold tab-active'
+                : 'px-4 py-1.5 rounded-xl text-xs font-bold text-slate-300';
+        };
+
+        window.updateWaveParams = function() {
+            const freq = document.getElementById('wave-freq-slider')?.value || 440;
+            const amp = document.getElementById('wave-amp-slider')?.value || 60;
+            document.getElementById('wave-freq-val').textContent = freq + ' Hz';
+            document.getElementById('wave-amp-val').textContent = amp + ' px';
+        };
+
+        window.playWaveSound = function() {
+            try {
+                const freq = parseFloat(document.getElementById('wave-freq-slider')?.value || 440);
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.6);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.6);
+                showToast(`${freq} Hz frekansında ses dalgası çalınıyor!`, '🎵');
+            } catch (e) {
+                showToast('Ses dalgası simüle edildi!', '🎵');
+            }
+        };
+
+        function drawWavesCanvas() {
+            const canvas = document.getElementById('canvas-waves');
+            if (!canvas || currentView !== 'waves') return;
+            const ctx = canvas.getContext('2d');
+            canvas.width = canvas.clientWidth;
+            canvas.height = canvas.clientHeight;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const freq = parseFloat(document.getElementById('wave-freq-slider')?.value || 440);
+            const amp = parseFloat(document.getElementById('wave-amp-slider')?.value || 60);
+            const cy = canvas.height / 2;
+
+            ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+            ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(canvas.width, cy); ctx.stroke();
+
+            wavePhase += 0.08;
+            ctx.beginPath();
+            for (let x = 0; x < canvas.width; x++) {
+                const y = cy + Math.sin(x * (freq / 12000) + wavePhase) * amp;
+                if (x === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            const hue = Math.round(((freq - 150) / 850) * 280);
+            ctx.strokeStyle = waveMode === 'light' ? `hsl(${hue}, 90%, 60%)` : '#38bdf8';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+        }
+
+        // =========================================================================
+        // 9. LAB 6: KUVVET, TORK VE DENGE
+        // =========================================================================
+        function updateTorqueParams() {
+            const lm = parseInt(document.getElementById('left-mass')?.value || 10);
+            const ld = parseInt(document.getElementById('left-dist')?.value || 4);
+            const rm = parseInt(document.getElementById('right-mass')?.value || 20);
+            const rd = parseInt(document.getElementById('right-dist')?.value || 2);
+
+            document.getElementById('left-mass-val').textContent = lm + ' kg';
+            document.getElementById('left-dist-val').textContent = ld + ' m';
+            document.getElementById('right-mass-val').textContent = rm + ' kg';
+            document.getElementById('right-dist-val').textContent = rd + ' m';
+
+            const leftTorque = lm * 10 * ld;
+            const rightTorque = rm * 10 * rd;
+            const statusEl = document.getElementById('torque-status');
+
+            if (leftTorque === rightTorque) {
+                statusEl.textContent = `⚖️ SİSTEM DENGEDE (${leftTorque} N·m = ${rightTorque} N·m)`;
+                statusEl.className = 'px-4 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500 text-emerald-300 text-sm font-bold';
+            } else if (leftTorque > rightTorque) {
+                statusEl.textContent = `⬅️ SOL TARAF AĞIR (${leftTorque} N·m > ${rightTorque} N·m)`;
+                statusEl.className = 'px-4 py-1.5 rounded-xl bg-amber-500/20 border border-amber-500 text-amber-300 text-sm font-bold';
+            } else {
+                statusEl.textContent = `➡️ SAĞ TARAF AĞIR (${leftTorque} N·m < ${rightTorque} N·m)`;
+                statusEl.className = 'px-4 py-1.5 rounded-xl bg-rose-500/20 border border-rose-500 text-rose-300 text-sm font-bold';
+            }
+        }
+
+        function drawTorqueCanvas() {
+            const canvas = document.getElementById('canvas-torque');
+            if (!canvas || currentView !== 'torque') return;
+            const ctx = canvas.getContext('2d');
+            canvas.width = canvas.clientWidth;
+            canvas.height = canvas.clientHeight;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const lm = parseInt(document.getElementById('left-mass')?.value || 10);
+            const ld = parseInt(document.getElementById('left-dist')?.value || 4);
+            const rm = parseInt(document.getElementById('right-mass')?.value || 20);
+            const rd = parseInt(document.getElementById('right-dist')?.value || 2);
+
+            const diff = (rm * rd) - (lm * ld);
+            const angle = Math.max(-0.28, Math.min(0.28, diff * 0.004));
+            const cx = canvas.width / 2;
+            const cy = canvas.height / 2 + 30;
+
+            ctx.fillStyle = '#94a3b8';
+            ctx.beginPath();
+            ctx.moveTo(cx, cy); ctx.lineTo(cx - 28, cy + 55); ctx.lineTo(cx + 28, cy + 55);
+            ctx.closePath(); ctx.fill();
+
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(angle);
+
+            const step = Math.min(42, (canvas.width - 100) / 13);
+            const halfLen = step * 6.5;
+            ctx.fillStyle = '#f59e0b';
+            ctx.fillRect(-halfLen, -6, halfLen * 2, 12);
+
+            const lx = -ld * step;
+            const lSize = 24 + lm * 0.8;
+            ctx.fillStyle = '#3b82f6';
+            ctx.fillRect(lx - lSize / 2, -6 - lSize, lSize, lSize);
+            ctx.fillStyle = '#fff'; ctx.font = 'bold 11px Inter'; ctx.textAlign = 'center';
+            ctx.fillText(lm + 'kg', lx, -6 - lSize / 2 + 4);
+
+            const rx = rd * step;
+            const rSize = 24 + rm * 0.8;
+            ctx.fillStyle = '#f43f5e';
+            ctx.fillRect(rx - rSize / 2, -6 - rSize, rSize, rSize);
+            ctx.fillStyle = '#fff';
+            ctx.fillText(rm + 'kg', rx, -6 - rSize / 2 + 4);
+            ctx.restore();
+        }
+
+        // =========================================================================
+        // 10. LAB 7: ATOM İNŞA ET
+        // =========================================================================
+        let atomState = { p: 1, n: 0, e: 1 };
+        const ELEMENTS_SIMPLE = ['', 'Hidrojen (H)', 'Helyum (He)', 'Lityum (Li)', 'Berilyum (Be)', 'Bor (B)', 'Karbon (C)', 'Azot (N)', 'Oksijen (O)', 'Flor (F)', 'Neon (Ne)'];
+
+        function changeAtomParticle(type, delta) {
+            const minVal = type === 'p' ? 1 : 0;
+            const maxVal = type === 'p' ? 10 : 12;
+            atomState[type] = Math.max(minVal, Math.min(maxVal, atomState[type] + delta));
+
+            document.getElementById('p-count').textContent = atomState.p;
+            document.getElementById('n-count').textContent = atomState.n;
+            document.getElementById('e-count').textContent = atomState.e;
+            document.getElementById('atom-element-name').textContent = ELEMENTS_SIMPLE[atomState.p] || 'Element';
+            document.getElementById('atom-mass-num').textContent = atomState.p + atomState.n;
+
+            const charge = atomState.p - atomState.e;
+            const chargeText = charge === 0 ? '0 (Nötr Atom)' : (charge > 0 ? `+${charge} (Katyon)` : `${charge} (Anyon)`);
+            document.getElementById('atom-charge-val').textContent = chargeText;
+
+            const shell1 = Math.min(2, atomState.e);
+            const shell2 = Math.max(0, atomState.e - 2);
+            document.getElementById('atom-shells').textContent = shell2 > 0 ? `${shell1} - ${shell2}` : `${shell1}`;
+        }
+
+        function drawAtomCanvas() {
+            const canvas = document.getElementById('canvas-atom');
+            if (!canvas || currentView !== 'atom') return;
+            const ctx = canvas.getContext('2d');
+            canvas.width = canvas.clientWidth;
+            canvas.height = canvas.clientHeight;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const cx = canvas.width / 2;
+            const cy = canvas.height / 2;
+
+            [65, 115].forEach(r => {
+                ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)'; ctx.setLineDash([5, 5]); ctx.stroke(); ctx.setLineDash([]);
+            });
+
+            for (let i = 0; i < atomState.n; i++) {
+                const ang = i * 2.1;
+                ctx.beginPath(); ctx.arc(cx + Math.cos(ang) * 9, cy + Math.sin(ang) * 9, 7, 0, Math.PI * 2);
+                ctx.fillStyle = '#94a3b8'; ctx.fill();
+            }
+            for (let i = 0; i < atomState.p; i++) {
+                const ang = i * 1.7 + 0.5;
+                ctx.beginPath(); ctx.arc(cx + Math.cos(ang) * 8, cy + Math.sin(ang) * 8, 7, 0, Math.PI * 2);
+                ctx.fillStyle = '#f43f5e'; ctx.fill();
+            }
+
+            const t = Date.now() * 0.002;
+            for (let i = 0; i < atomState.e; i++) {
+                const isFirstShell = i < 2;
+                const r = isFirstShell ? 65 : 115;
+                const countInShell = isFirstShell ? Math.min(2, atomState.e) : (atomState.e - 2);
+                const idxInShell = isFirstShell ? i : (i - 2);
+                const ang = t + (idxInShell * (Math.PI * 2 / countInShell));
+                ctx.beginPath(); ctx.arc(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r, 6, 0, Math.PI * 2);
+                ctx.fillStyle = '#38bdf8'; ctx.fill();
+            }
+        }
+
+        // =========================================================================
+        // 11. LAB 8: DNA ÇİFT SARMALI
+        // =========================================================================
+        let dnaChain = ['A', 'G', 'T', 'S'];
+        const DNA_PAIR = { A: 'T', T: 'A', G: 'S', S: 'G' };
+        const DNA_COLOR = { A: '#10b981', T: '#f59e0b', G: '#3b82f6', S: '#f43f5e' };
+
+        function addDnaBase(base) {
+            if (dnaChain.length >= 10) {
+                showToast('DNA zinciri maksimum uzunluğa ulaştı!', '🧬');
+                return;
+            }
+            dnaChain.push(base);
+            updateDnaStats();
+        }
+
+        function resetDnaChain() {
+            dnaChain = ['A', 'G', 'T', 'S'];
+            updateDnaStats();
+        }
+
+        function updateDnaStats() {
+            document.getElementById('dna-total-nuc').textContent = dnaChain.length * 2;
+            let bonds = 0;
+            dnaChain.forEach(b => bonds += (b === 'A' || b === 'T') ? 2 : 3);
+            document.getElementById('dna-h-bonds').textContent = bonds;
+        }
+
+        function drawDnaCanvas() {
+            const canvas = document.getElementById('canvas-dna');
+            if (!canvas || currentView !== 'dna') return;
+            const ctx = canvas.getContext('2d');
+            canvas.width = canvas.clientWidth;
+            canvas.height = canvas.clientHeight;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const cx = canvas.width / 2;
+            const startY = 35;
+            const gapY = (canvas.height - 60) / Math.max(dnaChain.length, 6);
+            const t = Date.now() * 0.002;
+
+            dnaChain.forEach((base, idx) => {
+                const y = startY + idx * gapY;
+                const wave = Math.sin(t + idx * 0.65) * 95;
+                const x1 = cx - wave;
+                const x2 = cx + wave;
+                const pairBase = DNA_PAIR[base];
+
+                ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+                ctx.setLineDash([4, 4]);
+                ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke();
+                ctx.setLineDash([]);
+
+                ctx.fillStyle = DNA_COLOR[base];
+                ctx.beginPath(); ctx.arc(x1, y, 13, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#fff'; ctx.font = 'bold 12px Inter'; ctx.textAlign = 'center';
+                ctx.fillText(base, x1, y + 4);
+
+                ctx.fillStyle = DNA_COLOR[pairBase];
+                ctx.beginPath(); ctx.arc(x2, y, 13, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#fff';
+                ctx.fillText(pairBase, x2, y + 4);
+            });
+        }
+
+        // =========================================================================
+        // 12. LAB 9: EĞİK ATIŞ TOPU SİMÜLATÖRÜ
+        // =========================================================================
+        let projState = { active: false, x: 0, y: 0, vx: 0, vy: 0, g: 9.8, t: 0, trail: [], pastTrails: [] };
+
+        function updateProjectileLabels() {
+            document.getElementById('proj-angle-val').textContent = document.getElementById('proj-angle').value + '°';
+            document.getElementById('proj-speed-val').textContent = document.getElementById('proj-speed').value + ' m/s';
+        }
+
+        function fireProjectile() {
+            const angleDeg = parseFloat(document.getElementById('proj-angle').value);
+            const speed = parseFloat(document.getElementById('proj-speed').value);
+            const g = parseFloat(document.getElementById('proj-gravity').value);
+            const rad = (angleDeg * Math.PI) / 180;
+
+            if (projState.trail.length > 0) {
+                projState.pastTrails.push([...projState.trail]);
+                if (projState.pastTrails.length > 4) projState.pastTrails.shift();
+            }
+
+            projState.active = true;
+            projState.x = 0;
+            projState.y = 0;
+            projState.vx = speed * Math.cos(rad);
+            projState.vy = speed * Math.sin(rad);
+            projState.g = g;
+            projState.t = 0;
+            projState.trail = [{ x: 0, y: 0 }];
+
+            const tFlight = (2 * projState.vy) / g;
+            const maxH = (projState.vy * projState.vy) / (2 * g);
+            const range = projState.vx * tFlight;
+
+            document.getElementById('proj-max-h').textContent = maxH.toFixed(1) + ' m';
+            document.getElementById('proj-range').textContent = range.toFixed(1) + ' m';
+            document.getElementById('proj-time').textContent = tFlight.toFixed(2) + ' s';
+            addXP(5, 'Top ateşlendi');
+        }
+
+        function clearProjectileTrails() {
+            projState.pastTrails = [];
+            projState.trail = [];
+            projState.active = false;
+        }
+
+        function drawProjectileCanvas() {
+            const canvas = document.getElementById('canvas-projectile');
+            if (!canvas || currentView !== 'projectile') return;
+            const ctx = canvas.getContext('2d');
+            canvas.width = canvas.clientWidth;
+            canvas.height = canvas.clientHeight;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const groundY = canvas.height - 30;
+            const startX = 45;
+            const scale = 0.85;
+
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(0, groundY, canvas.width, 30);
+            ctx.strokeStyle = '#38bdf8';
+            ctx.beginPath(); ctx.moveTo(0, groundY); ctx.lineTo(canvas.width, groundY); ctx.stroke();
+
+            projState.pastTrails.forEach(tr => {
+                ctx.beginPath();
+                tr.forEach((pt, idx) => {
+                    const sx = startX + pt.x * scale;
+                    const sy = groundY - pt.y * scale;
+                    idx === 0 ? ctx.moveTo(sx, sy) : ctx.lineTo(sx, sy);
+                });
+                ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+                ctx.setLineDash([4, 4]);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            });
+
+            if (projState.active) {
+                const dt = 0.08;
+                projState.t += dt;
+                projState.x = projState.vx * projState.t;
+                projState.y = projState.vy * projState.t - 0.5 * projState.g * projState.t * projState.t;
+                if (projState.y <= 0 && projState.t > 0.1) {
+                    projState.y = 0;
+                    projState.active = false;
+                }
+                projState.trail.push({ x: projState.x, y: projState.y });
+            }
+
+            if (projState.trail.length > 0) {
+                ctx.beginPath();
+                projState.trail.forEach((pt, idx) => {
+                    const sx = startX + pt.x * scale;
+                    const sy = groundY - pt.y * scale;
+                    idx === 0 ? ctx.moveTo(sx, sy) : ctx.lineTo(sx, sy);
+                });
+                ctx.strokeStyle = '#f59e0b';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+
+                const last = projState.trail[projState.trail.length - 1];
+                ctx.beginPath();
+                ctx.arc(startX + last.x * scale, groundY - last.y * scale, 8, 0, Math.PI * 2);
+                ctx.fillStyle = '#f43f5e';
+                ctx.fill();
+            }
+
+            const angleDeg = parseFloat(document.getElementById('proj-angle')?.value || 45);
+            ctx.save();
+            ctx.translate(startX, groundY);
+            ctx.rotate((-angleDeg * Math.PI) / 180);
+            ctx.fillStyle = '#94a3b8';
+            ctx.fillRect(0, -7, 34, 14);
+            ctx.restore();
+        }
+
+        // =========================================================================
+        // 13. LAB 10: OPTİK MERCEKLER VE IŞIN KIRILMASI
+        // =========================================================================
+        function drawOpticsCanvas() {
+            const canvas = document.getElementById('canvas-optics');
+            if (!canvas || currentView !== 'optics') return;
+            const ctx = canvas.getContext('2d');
+            canvas.width = canvas.clientWidth;
+            canvas.height = canvas.clientHeight;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const cx = canvas.width / 2;
+            const cy = canvas.height / 2;
+            const type = document.getElementById('optics-type')?.value || 'convex';
+            const f = parseFloat(document.getElementById('optics-focal')?.value || 120);
+            const objDist = parseFloat(document.getElementById('optics-obj')?.value || 200);
+
+            // Asal Eksen
+            ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+            ctx.setLineDash([6, 6]);
+            ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(canvas.width, cy); ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Mercek Çizimi
+            ctx.strokeStyle = '#38bdf8';
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            if (type === 'convex') {
+                ctx.ellipse(cx, cy, 16, 110, 0, 0, Math.PI * 2);
+            } else {
+                ctx.moveTo(cx - 18, cy - 110);
+                ctx.quadraticCurveTo(cx - 4, cy, cx - 18, cy + 110);
+                ctx.lineTo(cx + 18, cy + 110);
+                ctx.quadraticCurveTo(cx + 4, cy, cx + 18, cy - 110);
+                ctx.closePath();
+            }
+            ctx.fill();
+            ctx.stroke();
+
+            // Odak Noktaları (F)
+            [cx - f, cx + f].forEach(fx => {
+                ctx.fillStyle = '#f59e0b';
+                ctx.beginPath(); ctx.arc(fx, cy, 5, 0, Math.PI * 2); ctx.fill();
+                ctx.font = 'bold 11px Inter';
+                ctx.fillText('F', fx - 4, cy + 18);
+            });
+
+            // Cisim (Ok)
+            const objX = cx - objDist;
+            const objH = 65;
+            ctx.strokeStyle = '#10b981';
+            ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.moveTo(objX, cy); ctx.lineTo(objX, cy - objH); ctx.stroke();
+
+            // Işınlar
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(objX, cy - objH);
+            ctx.lineTo(cx, cy - objH);
+            if (type === 'convex') {
+                const slope = objH / f;
+                ctx.lineTo(canvas.width, (cy - objH) + slope * (canvas.width - cx));
+            } else {
+                const slope = -objH / f;
+                ctx.lineTo(canvas.width, (cy - objH) + slope * (canvas.width - cx));
+            }
+            ctx.stroke();
+
+            // Optik Merkezden Geçen Işın
+            ctx.strokeStyle = '#fb7185';
+            ctx.beginPath();
+            ctx.moveTo(objX, cy - objH);
+            const centerSlope = objH / objDist;
+            ctx.lineTo(canvas.width, cy + centerSlope * (canvas.width - cx));
+            ctx.stroke();
+        }
+
+        // =========================================================================
+        // 14. PERİYODİK TABLO & ELEMENT DETAY KARTI
+        // =========================================================================
+        function renderPeriodicTable() {
+            const grid = document.getElementById('periodic-grid');
+            if (!grid) return;
+            const query = (document.getElementById('element-search')?.value || '').toLowerCase().trim();
+            const filtered = ALL_ELEMENTS.filter(el =>
+                el.name.toLowerCase().includes(query) ||
+                el.sym.toLowerCase().includes(query) ||
+                String(el.z) === query
+            );
+
+            grid.innerHTML = filtered.map(el => `
+                <button onclick="selectElement(${el.z})" class="p-2 rounded-xl bg-slate-900 hover:bg-sky-600/30 border border-slate-800 hover:border-sky-400 transition flex flex-col items-center justify-center text-center">
+                    <span class="text-[9px] text-slate-400 font-bold">${el.z}</span>
+                    <span class="text-sm font-black text-white">${el.sym}</span>
+                    <span class="text-[9px] text-slate-300 truncate w-full">${el.name}</span>
+                </button>
+            `).join('');
+        }
+
+        function selectElement(z) {
+            const el = ALL_ELEMENTS.find(e => e.z === z);
+            if (!el) return;
+            document.getElementById('el-card-num').textContent = el.z;
+            document.getElementById('el-card-sym').textContent = el.sym;
+            document.getElementById('el-card-name').textContent = el.name;
+            document.getElementById('el-card-cat').textContent = el.cat;
+            document.getElementById('el-card-desc').textContent = el.desc;
+            document.getElementById('el-card-mass').textContent = el.mass + ' u';
+            document.getElementById('el-card-gp').textContent = el.gp;
+            document.getElementById('el-card-state').textContent = el.state;
+        }
+
+        // =========================================================================
+        // 15. BİLGİ YARIŞMASI
+        // =========================================================================
+        let quizIdx = 0;
+        let quizScore = 0;
+
+        function initQuiz() {
+            quizIdx = 0;
+            quizScore = 0;
+            document.getElementById('quiz-score').textContent = '0';
+            document.getElementById('quiz-level-badge').textContent = `${selectedGrade}. Sınıf ve Genel Fen`;
+            renderQuizQuestion();
+        }
+
+        function renderQuizQuestion() {
+            const item = QUIZ_QUESTIONS[quizIdx];
+            document.getElementById('quiz-question').textContent = item.q;
+            document.getElementById('quiz-progress').textContent = `Soru ${quizIdx + 1} / ${QUIZ_QUESTIONS.length}`;
+            document.getElementById('quiz-next-btn').classList.add('hidden');
+
+            const optsDiv = document.getElementById('quiz-options');
+            optsDiv.innerHTML = '';
+            item.opts.forEach((opt, i) => {
+                const btn = document.createElement('button');
+                btn.className = 'p-4 rounded-2xl border border-slate-700 hover:border-sky-400 text-left font-bold text-sm text-slate-200 transition bg-slate-900/90 hover:bg-slate-800';
+                btn.textContent = opt;
+                btn.onclick = () => checkQuizAnswer(i, btn);
+                optsDiv.appendChild(btn);
+            });
+        }
+
+        function checkQuizAnswer(chosen, btnEl) {
+            const item = QUIZ_QUESTIONS[quizIdx];
+            const buttons = document.getElementById('quiz-options').querySelectorAll('button');
+            buttons.forEach(b => b.disabled = true);
+
+            if (chosen === item.ans) {
+                btnEl.className = 'p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-500/20 text-emerald-300 text-left font-black text-sm';
+                quizScore += 20;
+                document.getElementById('quiz-score').textContent = quizScore;
+                addXP(20, 'Doğru cevap! Laboratuvar kilidi açmak için XP kazandın');
+            } else {
+                btnEl.className = 'p-4 rounded-2xl border-2 border-rose-500 bg-rose-500/20 text-rose-300 text-left font-black text-sm';
+                buttons[item.ans].className = 'p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-500/20 text-emerald-300 text-left font-black text-sm';
+                showToast('Yanlış cevap, doğrusu yeşil ile işaretlendi!', '💡');
+            }
+            document.getElementById('quiz-next-btn').classList.remove('hidden');
+        }
+
+        function nextQuizQuestion() {
+            quizIdx++;
+            if (quizIdx >= QUIZ_QUESTIONS.length) {
+                showToast(`Süper Yarışma Bitti! Toplam Puanın: ${quizScore}/${QUIZ_QUESTIONS.length * 20}`, '🏆');
+                quizIdx = 0;
+                quizScore = 0;
+                document.getElementById('quiz-score').textContent = '0';
+            }
+            renderQuizQuestion();
+        }
+
+        // =========================================================================
+        // 16. ANA ANİMASYON DÖNGÜSÜ
+        // =========================================================================
+        function mainLoop() {
+            drawMatterCanvas();
+            drawGravityCanvas();
+            drawCircuitCanvas();
+            drawPhCanvas();
+            drawWavesCanvas();
+            drawTorqueCanvas();
+            drawAtomCanvas();
+            drawDnaCanvas();
+            drawProjectileCanvas();
+            drawOpticsCanvas();
+            requestAnimationFrame(mainLoop);
+        }
+
+        window.onload = function() {
+            renderGradeSelector();
+            renderCurriculum();
+            renderAllLabsGrid();
+            renderPeriodicTable();
+            resetMatterParticles();
+            resetGravity();
+            updateCircuitParams();
+            selectPhSolution();
+            updateTorqueParams();
+            updateDnaStats();
+            mainLoop();
+        };
+    </script>
+</body>
+</html>

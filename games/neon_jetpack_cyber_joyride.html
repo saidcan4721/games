@@ -1,0 +1,2078 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NEON JETPACK // Cyber Joyride</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js for Procedural Synth Sound Effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Google Fonts: Orbitron -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #05030d;
+            color: #ffffff;
+            font-family: 'Orbitron', sans-serif;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .neon-text-cyan { text-shadow: 0 0 8px #00f3ff, 0 0 20px #00f3ff; }
+        .neon-text-pink { text-shadow: 0 0 8px #ff007f, 0 0 20px #ff007f; }
+        .neon-text-yellow { text-shadow: 0 0 8px #ffe600, 0 0 20px #ffe600; }
+        .neon-box-cyan {
+            box-shadow: 0 0 25px rgba(0, 243, 255, 0.35), inset 0 0 15px rgba(255, 0, 127, 0.2);
+            border: 1px solid #00f3ff;
+        }
+        .neon-btn {
+            background: rgba(0, 243, 255, 0.15);
+            border: 2px solid #00f3ff;
+            color: #00f3ff;
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.5), inset 0 0 10px rgba(0, 243, 255, 0.3);
+            transition: all 0.2s ease;
+        }
+        .neon-btn:hover {
+            background: #00f3ff;
+            color: #05030d;
+            box-shadow: 0 0 30px #00f3ff;
+            transform: scale(1.04);
+        }
+        .neon-btn:active { transform: scale(0.96); }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #05030d; }
+        ::-webkit-scrollbar-thumb { background: #00f3ff; border-radius: 3px; }
+        .scanlines {
+            background: linear-gradient(to bottom, rgba(255,255,255,0) 50%, rgba(0,0,0,0.22) 50%);
+            background-size: 100% 4px;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body class="relative flex items-center justify-center">
+
+    <!-- Main Game Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- CRT Scanline Visual Effect -->
+    <div class="scanlines fixed inset-0 z-10"></div>
+
+    <!-- Top HUD -->
+    <div id="hud" class="fixed top-0 left-0 w-full p-4 sm:p-6 flex justify-between items-start z-20 pointer-events-none hidden">
+        <!-- Distance Score & Credits -->
+        <div class="flex flex-col gap-1">
+            <div class="text-xs sm:text-sm text-cyan-400 tracking-widest opacity-80">UÇUŞ MESAFESİ</div>
+            <div id="scoreDisplay" class="text-2xl sm:text-4xl font-black text-white neon-text-cyan">0 m</div>
+            <div class="flex items-center gap-3">
+                <div id="speedDisplay" class="text-xs sm:text-sm font-bold text-yellow-400 neon-text-yellow">HIZ: 1.0x</div>
+                <div class="text-xs sm:text-sm font-bold text-emerald-400">💎 <span id="hudCreditsDisplay">0</span></div>
+            </div>
+        </div>
+
+        <!-- Sector & Magnet Indicator -->
+        <div class="flex flex-col items-center">
+            <div class="px-4 py-1 rounded-full bg-slate-950/80 border border-pink-500/50 text-pink-400 text-xs sm:text-sm font-bold tracking-widest">
+                SEKTÖR <span id="zoneDisplay" class="text-white">1</span>
+            </div>
+            <div class="flex items-center gap-2 mt-1.5">
+                <span id="comboBadge" class="px-2.5 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-400/60 text-cyan-300 text-[10px] sm:text-xs font-black">KOMBO x1</span>
+                <span id="feverBadge" class="px-2.5 py-0.5 rounded-full bg-yellow-400/20 border border-yellow-400 text-yellow-300 text-[10px] sm:text-xs font-black hidden">🔥 FEVER MODU!</span>
+            </div>
+            <div id="powerupIndicator" class="mt-1 text-xs font-bold text-yellow-300 neon-text-yellow opacity-0 transition-opacity duration-300">
+                MIKNATIS AKTİF!
+            </div>
+        </div>
+
+        <!-- Shield Energy & Market Button -->
+        <div class="flex flex-col items-end gap-2 pointer-events-auto">
+            <div class="flex items-center gap-2">
+                <button id="hudMarketBtn" class="p-2 px-3 rounded-lg bg-slate-950/90 border border-yellow-400/60 text-yellow-300 hover:bg-yellow-400/20 transition text-xs sm:text-sm font-bold cursor-pointer">
+                    🛒 MARKET (3000)
+                </button>
+                <button id="soundToggleBtn" class="p-2 rounded-lg bg-slate-950/80 border border-cyan-500/40 text-cyan-400 hover:bg-cyan-500/20 transition text-xs sm:text-sm cursor-pointer">
+                    🔊
+                </button>
+            </div>
+            <div class="w-32 sm:w-48 h-3 sm:h-4 bg-slate-950 rounded-full overflow-hidden border border-cyan-500/50 p-0.5">
+                <div id="healthBar" class="h-full bg-gradient-to-r from-pink-500 via-purple-500 to-cyan-400 rounded-full transition-all duration-200" style="width: 100%;"></div>
+            </div>
+            <div class="text-[10px] sm:text-xs text-cyan-300 tracking-wider">JETPACK KALKANI</div>
+        </div>
+    </div>
+
+    <!-- Bottom Thrust Hint (Subtle during play) -->
+    <div id="thrustHint" class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 pointer-events-none text-[11px] sm:text-xs text-cyan-300/70 tracking-widest hidden">
+        [ MOBİL: ALT BUTONLARA BAS / PC: BOŞLUK, SHIFT, E ]
+    </div>
+
+    <!-- Active Mission & Vehicle Banner (2000 In-Game Systems) -->
+    <div id="missionBanner" class="fixed top-20 sm:top-24 left-1/2 -translate-x-1/2 z-20 pointer-events-none hidden flex flex-col items-center gap-1 w-[92%] max-w-md">
+        <div class="w-full px-3 py-1.5 rounded-xl bg-slate-950/85 border border-cyan-500/40 backdrop-blur-sm flex items-center justify-between gap-2 text-[10px] sm:text-xs">
+            <span class="text-pink-400 font-bold shrink-0">🎯 GÖREV #<span id="missionIdEl">1</span>/1000</span>
+            <span id="missionTextEl" class="text-slate-200 truncate">50m Uçuş Yap</span>
+            <span id="missionProgEl" class="text-cyan-400 font-bold shrink-0">0/50</span>
+        </div>
+        <div id="vehicleBadge" class="px-3 py-1 rounded-full bg-yellow-400/20 border border-yellow-400 text-yellow-300 font-black text-[10px] sm:text-xs tracking-wider hidden">
+            🤖 SİBER MECH AKTİF!
+        </div>
+    </div>
+
+    <!-- Dedicated Ergonomic Mobile Touch Controls -->
+    <div id="mobileControls" class="fixed bottom-4 left-0 w-full px-4 sm:px-8 z-20 flex justify-between items-end pointer-events-none hidden">
+        <!-- Left Thumb: Hyper Dash & Shockwave -->
+        <div class="flex flex-col gap-2.5 pointer-events-auto">
+            <button id="mobilePulseBtn" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-pink-500/20 active:bg-pink-500/60 border-2 border-pink-400 text-pink-300 font-black text-[10px] sm:text-xs flex flex-col items-center justify-center shadow-[0_0_20px_rgba(255,0,127,0.4)] transition">
+                <span class="text-lg sm:text-2xl">⚡</span>
+                <span>ŞOK</span>
+                <span id="pulseCdText" class="text-[9px] text-white/80">HAZIR</span>
+            </button>
+            <button id="mobileDashBtn" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-yellow-400/20 active:bg-yellow-400/60 border-2 border-yellow-400 text-yellow-300 font-black text-[10px] sm:text-xs flex flex-col items-center justify-center shadow-[0_0_20px_rgba(255,230,0,0.4)] transition">
+                <span class="text-lg sm:text-2xl">⏩</span>
+                <span>DASH</span>
+                <span id="dashCdText" class="text-[9px] text-white/80">HAZIR</span>
+            </button>
+        </div>
+
+        <!-- Right Thumb: Primary Jetpack Thrust Button -->
+        <button id="mobileThrustBtn" class="pointer-events-auto w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-cyan-400/20 active:bg-cyan-400/55 border-4 border-cyan-400 text-cyan-300 font-black text-xs sm:text-sm flex flex-col items-center justify-center shadow-[0_0_30px_rgba(0,243,255,0.5)] transition">
+            <span class="text-3xl sm:text-4xl">🚀</span>
+            <span class="mt-1 tracking-wider">ATEŞLE</span>
+        </button>
+    </div>
+
+    <!-- Start Screen Overlay -->
+    <div id="startScreen" class="fixed inset-0 z-30 flex flex-col items-center justify-center bg-[#05030d]/85 backdrop-blur-sm p-6 text-center">
+        <div class="max-w-lg w-full p-8 rounded-2xl bg-slate-950/90 neon-box-cyan flex flex-col items-center">
+            <div class="text-xs tracking-[0.3em] text-pink-400 font-bold mb-2">CYBER LAB ESCAPE // v5.0</div>
+            <h1 class="text-4xl sm:text-6xl font-black text-white neon-text-cyan tracking-wider mb-4">
+                NEON <span class="text-pink-500 neon-text-pink">JETPACK</span>
+            </h1>
+            <p class="text-slate-300 text-xs sm:text-sm mb-6 leading-relaxed">
+                Mobil dokunmatik butonlarla plazma jetpack'ini ateşle, Hiper Dash ve EMP Şok dalgasıyla engelleri parçala! Oyundaki <b>2.000+ yeni görev, siber sektör, araç kutusu ve lazer varyasyonu</b> seni bekliyor.
+            </p>
+
+            <!-- Controls Guide -->
+            <div class="grid grid-cols-2 gap-4 w-full mb-6 text-left text-xs bg-slate-900/70 p-4 rounded-xl border border-slate-800">
+                <div>
+                    <span class="text-cyan-400 font-bold block mb-1">📱 MOBİL KONTROLLER</span>
+                    <span class="text-slate-400 block">• Sağ Buton: <b class="text-white">Basılı Tut & Uç</b></span>
+                    <span class="text-slate-400 block">• Sol Butonlar: <b class="text-white">Dash & EMP Şok</b></span>
+                </div>
+                <div>
+                    <span class="text-pink-400 font-bold block mb-1">💻 BİLGİSAYAR</span>
+                    <span class="text-slate-400 block">• Uçuş: <b class="text-white">Boşluk / W / ↑</b></span>
+                    <span class="text-slate-400 block">• Yetenekler: <b class="text-white">Shift (Dash) / E (Şok)</b></span>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3 w-full justify-center">
+                <button id="startBtn" class="neon-btn px-8 py-4 rounded-xl font-black text-base sm:text-lg tracking-widest uppercase cursor-pointer flex-1">
+                    JETPACK'İ ATEŞLE
+                </button>
+                <button id="menuMarketBtn" class="px-6 py-4 rounded-xl font-black text-base sm:text-lg tracking-wider uppercase cursor-pointer bg-yellow-500/10 border-2 border-yellow-400 text-yellow-300 hover:bg-yellow-400 hover:text-slate-950 transition shadow-[0_0_15px_rgba(255,230,0,0.4)]">
+                    🛒 MARKET (3000)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3,000-Item Cyber Jetpack Market Modal -->
+    <div id="marketModal" class="fixed inset-0 z-40 flex items-center justify-center bg-[#05030d]/95 backdrop-blur-md p-3 sm:p-6 hidden">
+        <div class="max-w-5xl w-full h-[90vh] rounded-2xl bg-slate-950 border-2 border-cyan-400 shadow-[0_0_40px_rgba(0,243,255,0.3)] flex flex-col overflow-hidden">
+            
+            <!-- Market Header -->
+            <div class="p-4 sm:p-5 border-b border-slate-800 bg-slate-900/80 flex flex-wrap justify-between items-center gap-3">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h2 class="text-xl sm:text-2xl font-black text-white neon-text-cyan">JETPACK HANGAR MARKETİ</h2>
+                        <span class="px-2 py-0.5 text-[10px] sm:text-xs font-bold bg-pink-500/20 text-pink-400 border border-pink-500/50 rounded-full">3.000 EŞYA</span>
+                    </div>
+                    <p class="text-slate-400 text-xs mt-0.5">Plazma jetpack motorları, kalkanlar, kasklar, ateş izleri ve mıknatıs çipleri</p>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <div class="px-4 py-2 rounded-xl bg-slate-950 border border-emerald-400/50 flex items-center gap-2">
+                        <span class="text-xs text-slate-400">BAKİYE:</span>
+                        <span id="marketCreditsDisplay" class="text-base sm:text-lg font-black text-emerald-400">0</span>
+                        <span class="text-xs text-emerald-400">💎</span>
+                    </div>
+                    <button id="closeMarketBtn" class="px-4 py-2 rounded-xl bg-pink-500/20 border border-pink-500 text-pink-400 hover:bg-pink-500 hover:text-white font-bold text-xs sm:text-sm transition cursor-pointer">
+                        ✕ KAPAT
+                    </button>
+                </div>
+            </div>
+
+            <!-- Category Tabs & Search Filter -->
+            <div class="p-3 sm:p-4 bg-slate-900/40 border-b border-slate-800 flex flex-col md:flex-row gap-3 justify-between items-center">
+                <!-- 6 Categories x 500 items = 3,000 items -->
+                <div class="flex flex-wrap gap-1.5 w-full md:w-auto justify-center md:justify-start" id="marketCategoryTabs">
+                    <button data-cat="ALL" class="cat-tab active px-3 py-1.5 rounded-lg text-xs font-bold bg-cyan-400 text-slate-950 cursor-pointer">TÜMÜ (3000)</button>
+                    <button data-cat="JETPACK" class="cat-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">🚀 JETPACK (500)</button>
+                    <button data-cat="ARMOR" class="cat-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">🛡️ KALKAN (500)</button>
+                    <button data-cat="HELMET" class="cat-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">🪖 KASKLAR (500)</button>
+                    <button data-cat="FLAME" class="cat-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">🔥 PLAZMA İZİ (500)</button>
+                    <button data-cat="SKIN" class="cat-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">🎨 KOSTÜM (500)</button>
+                    <button data-cat="CHIP" class="cat-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer">🧲 VERİ ÇİPİ (500)</button>
+                </div>
+
+                <!-- Search & Owned Filter -->
+                <div class="flex items-center gap-2 w-full md:w-auto">
+                    <input id="marketSearchInput" type="text" placeholder="3.000 eşya içinde ara (#1 - #3000)..." class="w-full md:w-56 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-cyan-400">
+                    <button id="toggleOwnedBtn" class="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs text-slate-300 hover:border-cyan-400 whitespace-nowrap cursor-pointer">
+                        Sadece Alınanlar
+                    </button>
+                </div>
+            </div>
+
+            <!-- Virtualized Grid Container -->
+            <div id="marketGrid" class="flex-1 overflow-y-auto p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 content-start">
+                <!-- Items rendered dynamically via JS -->
+            </div>
+
+            <!-- Pagination Footer -->
+            <div class="p-3 border-t border-slate-800 bg-slate-900/90 flex justify-between items-center text-xs">
+                <div id="marketCountInfo" class="text-slate-400">Gösterilen: 1 - 36 / 3.000 Eşya</div>
+                <div class="flex items-center gap-2">
+                    <button id="prevPageBtn" class="px-3 py-1.5 rounded-lg bg-slate-800 text-cyan-400 border border-cyan-500/30 hover:bg-cyan-500/20 disabled:opacity-40 cursor-pointer">◀ ÖNCEKİ</button>
+                    <span id="pageIndicator" class="font-bold text-white px-2">Sayfa 1 / 84</span>
+                    <button id="nextPageBtn" class="px-3 py-1.5 rounded-lg bg-slate-800 text-cyan-400 border border-cyan-500/30 hover:bg-cyan-500/20 disabled:opacity-40 cursor-pointer">SONRAKİ ▶</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Game Over Screen Overlay -->
+    <div id="gameOverScreen" class="fixed inset-0 z-30 flex flex-col items-center justify-center bg-[#05030d]/90 backdrop-blur-md p-6 text-center hidden">
+        <div class="max-w-md w-full p-8 rounded-2xl bg-slate-950/95 border-2 border-pink-500 shadow-[0_0_30px_rgba(255,0,127,0.4)] flex flex-col items-center">
+            <h2 class="text-3xl sm:text-5xl font-black text-pink-500 neon-text-pink mb-2">JETPACK ARIZASI</h2>
+            <p class="text-slate-400 text-xs sm:text-sm mb-6">Lazer ağına veya güdümlü füzeye yakalandın.</p>
+
+            <div class="w-full bg-slate-900/80 rounded-xl p-4 mb-6 border border-slate-800 flex flex-col gap-3">
+                <div class="flex justify-between items-center">
+                    <span class="text-slate-400 text-xs">UÇULAN MESAFE</span>
+                    <span id="finalScore" class="text-2xl font-black text-cyan-400 neon-text-cyan">0 m</span>
+                </div>
+                <div class="flex justify-between items-center border-t border-slate-800 pt-2">
+                    <span class="text-slate-400 text-xs">KAZANILAN KREDİ</span>
+                    <span id="earnedCreditsEl" class="text-lg font-bold text-emerald-400">+0 💎</span>
+                </div>
+                <div class="flex justify-between items-center border-t border-slate-800 pt-2">
+                    <span class="text-slate-400 text-xs">EN İYİ REKOR</span>
+                    <span id="highScore" class="text-lg font-bold text-yellow-400">0 m</span>
+                </div>
+                <div class="flex justify-between items-center border-t border-slate-800 pt-2">
+                    <span class="text-slate-400 text-xs">ULAŞILAN SEKTÖR</span>
+                    <span id="finalZone" class="text-lg font-bold text-pink-400">1</span>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3 w-full">
+                <button id="restartBtn" class="neon-btn px-6 py-3.5 rounded-xl font-black text-sm sm:text-base tracking-widest uppercase cursor-pointer flex-1">
+                    TEKRAR UÇ
+                </button>
+                <button id="gameOverMarketBtn" class="px-5 py-3.5 rounded-xl font-black text-sm sm:text-base tracking-wider uppercase cursor-pointer bg-yellow-500/10 border-2 border-yellow-400 text-yellow-300 hover:bg-yellow-400 hover:text-slate-950 transition">
+                    🛒 MARKET
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * NEON JETPACK - CYBER JOYRIDE ENGINE
+         * Pure HTML5 Canvas + Procedural WebAudio (Tone.js)
+         */
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // UI Elements
+        const hud = document.getElementById('hud');
+        const thrustHint = document.getElementById('thrustHint');
+        const missionBanner = document.getElementById('missionBanner');
+        const missionIdEl = document.getElementById('missionIdEl');
+        const missionTextEl = document.getElementById('missionTextEl');
+        const missionProgEl = document.getElementById('missionProgEl');
+        const vehicleBadge = document.getElementById('vehicleBadge');
+        const mobileControls = document.getElementById('mobileControls');
+        const mobileThrustBtn = document.getElementById('mobileThrustBtn');
+        const mobileDashBtn = document.getElementById('mobileDashBtn');
+        const mobilePulseBtn = document.getElementById('mobilePulseBtn');
+        const dashCdText = document.getElementById('dashCdText');
+        const pulseCdText = document.getElementById('pulseCdText');
+
+        const startScreen = document.getElementById('startScreen');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const startBtn = document.getElementById('startBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const soundToggleBtn = document.getElementById('soundToggleBtn');
+
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const speedDisplay = document.getElementById('speedDisplay');
+        const zoneDisplay = document.getElementById('zoneDisplay');
+        const healthBar = document.getElementById('healthBar');
+        const powerupIndicator = document.getElementById('powerupIndicator');
+
+        const finalScoreEl = document.getElementById('finalScore');
+        const earnedCreditsEl = document.getElementById('earnedCreditsEl');
+        const highScoreEl = document.getElementById('highScore');
+        const finalZoneEl = document.getElementById('finalZone');
+
+        // Market UI Elements
+        const marketModal = document.getElementById('marketModal');
+        const menuMarketBtn = document.getElementById('menuMarketBtn');
+        const hudMarketBtn = document.getElementById('hudMarketBtn');
+        const gameOverMarketBtn = document.getElementById('gameOverMarketBtn');
+        const closeMarketBtn = document.getElementById('closeMarketBtn');
+        const marketGrid = document.getElementById('marketGrid');
+        const marketCreditsDisplay = document.getElementById('marketCreditsDisplay');
+        const hudCreditsDisplay = document.getElementById('hudCreditsDisplay');
+        const marketSearchInput = document.getElementById('marketSearchInput');
+        const toggleOwnedBtn = document.getElementById('toggleOwnedBtn');
+        const prevPageBtn = document.getElementById('prevPageBtn');
+        const nextPageBtn = document.getElementById('nextPageBtn');
+        const pageIndicator = document.getElementById('pageIndicator');
+        const marketCountInfo = document.getElementById('marketCountInfo');
+
+        // Game State
+        let gameState = 'MENU'; // MENU, PLAYING, PAUSED_MARKET, GAMEOVER
+        let previousStateBeforeMarket = 'MENU';
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+        let ceilingY = 78;
+        let floorY = height - 68;
+
+        let distance = 0;
+        let credits = parseInt(localStorage.getItem('neonJetpackCredits') || '500', 10);
+        let highScore = parseInt(localStorage.getItem('neonJetpackHighScore') || '0', 10);
+        let baseSpeed = 7.2;
+        let currentSpeed = 7.2;
+        let zone = 1;
+        let comboCount = 0;
+        let comboTimer = 0;
+        let feverTimer = 0;
+        let screenShake = 0;
+        let soundEnabled = true;
+        let audioInitialized = false;
+        let isThrusting = false;
+
+        // ==========================================
+        // 2,000 IN-GAME CONTENT ITEMS (NON-MARKET)
+        // 1,000 Missions + 400 Sector Biomes + 300 PowerUp/Vehicle Variants + 300 Hazard Patterns
+        // ==========================================
+        const GAME_MISSIONS = [];      // 1,000 Missions
+        const SECTOR_BIOMES = [];      // 400 Sectors
+        const POWERUP_VARIANTS = [];   // 300 PowerUps / Vehicles
+        const HAZARD_PATTERNS = [];    // 300 Hazard Configurations
+
+        function init2000GameSystems() {
+            const biomeThemes = [
+                { name: 'Plazma Reaktörü', wall: 'rgba(0, 243, 255, 0.07)', rail: '#00f3ff', pillar: 'rgba(255, 0, 127, 0.28)' },
+                { name: 'Kızıl Çekirdek', wall: 'rgba(255, 0, 85, 0.08)', rail: '#ff0055', pillar: 'rgba(255, 230, 0, 0.25)' },
+                { name: 'Zümrüt Matris', wall: 'rgba(0, 255, 136, 0.07)', rail: '#00ff88', pillar: 'rgba(0, 243, 255, 0.25)' },
+                { name: 'Kuantum Boşluğu', wall: 'rgba(184, 41, 255, 0.08)', rail: '#b829ff', pillar: 'rgba(255, 0, 127, 0.28)' },
+                { name: 'Solar Fırın', wall: 'rgba(255, 230, 0, 0.07)', rail: '#ffe600', pillar: 'rgba(255, 85, 0, 0.28)' }
+            ];
+            for (let i = 0; i < 400; i++) {
+                const t = biomeThemes[i % biomeThemes.length];
+                SECTOR_BIOMES.push({
+                    id: i + 1,
+                    title: `${t.name} Faz-${i + 1}`,
+                    wallColor: t.wall,
+                    railColor: t.rail,
+                    pillarColor: t.pillar
+                });
+            }
+
+            const missionTypes = [
+                { type: 'DIST', label: 'Metre Uçuş Yap', base: 60, step: 35 },
+                { type: 'CRYSTAL', label: 'Enerji Kristali Topla', base: 8, step: 4 },
+                { type: 'DASH', label: 'Hiper Dash Kullan', base: 2, step: 1 },
+                { type: 'PULSE', label: 'EMP Şoku ile Engel Yok Et', base: 2, step: 1 }
+            ];
+            for (let i = 0; i < 1000; i++) {
+                const m = missionTypes[i % missionTypes.length];
+                const target = m.base + Math.floor(i / 4) * m.step;
+                GAME_MISSIONS.push({
+                    id: i + 1,
+                    type: m.type,
+                    text: `${target} ${m.label}`,
+                    target: target,
+                    reward: 40 + (i % 20) * 15
+                });
+            }
+
+            const vehicleKinds = [
+                { kind: 'MECH', label: 'SİBER MECH ZIRHI', color: '#ffe600', icon: '🤖' },
+                { kind: 'TELEPORT', label: 'IŞINLANMA MOTORU', color: '#b829ff', icon: '🌀' },
+                { kind: 'MAGNET', label: 'SÜPER MIKNATIS', color: '#00f3ff', icon: '🧲' },
+                { kind: 'SHIELD', label: 'PLAZMA KALKAN DOLUMU', color: '#00ff88', icon: '🛡️' },
+                { kind: 'SLOWMO', label: 'ZAMAN BÜKÜCÜ', color: '#ff007f', icon: '⏳' }
+            ];
+            for (let i = 0; i < 300; i++) {
+                const v = vehicleKinds[i % vehicleKinds.length];
+                POWERUP_VARIANTS.push({
+                    id: i + 1,
+                    kind: v.kind,
+                    name: `${v.label} V${(i % 60) + 1}`,
+                    color: v.color,
+                    icon: v.icon,
+                    duration: 6000 + (i % 10) * 450
+                });
+            }
+
+            for (let i = 0; i < 300; i++) {
+                HAZARD_PATTERNS.push({
+                    id: i + 1,
+                    length: 95 + (i % 110),
+                    rotSpeed: (i % 5 === 0) ? ((i % 2 === 0 ? 1 : -1) * (0.02 + (i % 15) * 0.002)) : 0,
+                    angleMode: i % 4,
+                    doubleBeam: i % 7 === 0
+                });
+            }
+        }
+        init2000GameSystems();
+
+        let currentMissionIdx = parseInt(localStorage.getItem('neonJetpackMissionIdx') || '0', 10) % 1000;
+        let missionProgress = 0;
+        let dashCooldown = 0;
+        let dashActiveTimer = 0;
+        let pulseCooldown = 0;
+        let slowMoTimer = 0;
+
+        function updateMissionUI() {
+            const m = GAME_MISSIONS[currentMissionIdx];
+            missionIdEl.textContent = m.id;
+            missionTextEl.textContent = m.text;
+            missionProgEl.textContent = `${Math.min(m.target, Math.floor(missionProgress))}/${m.target}`;
+        }
+
+        function advanceMission(type, amount = 1) {
+            const m = GAME_MISSIONS[currentMissionIdx];
+            if (!m || m.type !== type) return;
+            missionProgress += amount;
+            if (missionProgress >= m.target) {
+                credits += m.reward;
+                saveMarketProgress();
+                floatingTexts.push({
+                    x: pilot ? pilot.x + 40 : width / 2,
+                    y: pilot ? pilot.y - 20 : height / 2,
+                    text: `GÖREV #${m.id} TAMAM! +${m.reward}💎`,
+                    color: '#00ff88',
+                    alpha: 1
+                });
+                playSound('crystal');
+                currentMissionIdx = (currentMissionIdx + 1) % GAME_MISSIONS.length;
+                localStorage.setItem('neonJetpackMissionIdx', currentMissionIdx.toString());
+                missionProgress = 0;
+            }
+            updateMissionUI();
+        }
+
+        // ==========================================
+        // 3,000-ITEM PROCEDURAL JETPACK MARKET SYSTEM
+        // ==========================================
+        const MARKET_ITEMS = [];
+        let ownedItems = new Set(JSON.parse(localStorage.getItem('neonJetpackOwned') || '[1, 501, 1001, 1501, 2001, 2501]'));
+        let equippedItems = JSON.parse(localStorage.getItem('neonJetpackEquipped') || '{"JETPACK":1,"ARMOR":501,"HELMET":1001,"FLAME":1501,"SKIN":2001,"CHIP":2501}');
+
+        function generate3000MarketItems() {
+            const categories = [
+                { key: 'JETPACK', label: 'Jetpack Motoru', icon: '🚀', prefixes: ['Plazma', 'Füzyon', 'Kuantum', 'Hiper', 'Turbo', 'Vektör', 'İyon', 'Siber', 'Omega', 'Nova'], nouns: ['Jetpack', 'İticisi', 'Türbini', 'Reaktörü', 'Kapsülü', 'Motoru', 'Kanadı', 'Sürücüsü', 'Modülü', 'Çekirdeği'] },
+                { key: 'ARMOR', label: 'Enerji Kalkanı', icon: '🛡️', prefixes: ['Titanyum', 'Kevlar', 'Karbon', 'Kristal', 'Aegis', 'Sıfır-Nokta', 'Kuvars', 'Kalkan', 'Bariyer', 'İyon'], nouns: ['Zırhı', 'Kalkanı', 'Koruması', 'Katmanı', 'Örgüsü', 'Gövdesi', 'Sistemi', 'Kapsülü', 'Matrisi', 'Yeleği'] },
+                { key: 'HELMET', label: 'Pilot Kaskı', icon: '🪖', prefixes: ['Samuray', 'Hayalet', 'Gölge', 'Valkür', 'Ninja', 'Engerek', 'Kobra', 'Anka', 'Süpernova', 'Titan'], nouns: ['Kaskı', 'Vizörü', 'Maskesi', 'Başlığı', 'Tacı', 'Zırhı', 'Kabuğu', 'Kapsülü', 'Sensörü', 'Formu'] },
+                { key: 'FLAME', label: 'Plazma İzi', icon: '🔥', prefixes: ['Mavi Alev', 'Süpernova', 'Buzul', 'Yıldız', 'Vorteks', 'Prizma', 'Asit', 'Kozmik', 'Foton', 'Kaos'], nouns: ['İzi', 'Alevi', 'Kuyruğu', 'Akımı', 'Parıltısı', 'Seli', 'Yansıması', 'Aurası', 'Işıması', 'Fırtınası'] },
+                { key: 'SKIN', label: 'Pilot Kostümü', icon: '🎨', prefixes: ['Siber', 'Elektrik', 'Asit', 'Radyoaktif', 'Kızıl', 'Buzul', 'Altın', 'Mor', 'Zümrüt', 'Kozmik'], nouns: ['Zırh', 'Kostüm', 'Işıma', 'Spektrum', 'Prizma', 'Aura', 'Boya', 'Yansıma', 'Dalga', 'Frekans'] },
+                { key: 'CHIP', label: 'Veri Çipi', icon: '🧲', prefixes: ['Mıknatıs', 'Kripto', 'Elmas', 'Kuark', 'Füzyon', 'Antimadde', 'Güneş', 'Atom', 'Plazma', 'Sonsuz'], nouns: ['Çipi', 'İşlemcisi', 'Çekirdeği', 'Modülü', 'Kartı', 'Devresi', 'Katalizörü', 'Bobini', 'Hücresi', 'Kristali'] }
+            ];
+
+            const rarities = [
+                { name: 'Sıradan', color: '#94a3b8', border: 'border-slate-600', mult: 1 },
+                { name: 'Nadir', color: '#00f3ff', border: 'border-cyan-400', mult: 1.6 },
+                { name: 'Epik', color: '#b829ff', border: 'border-purple-500', mult: 2.5 },
+                { name: 'Efsanevi', color: '#ffe600', border: 'border-yellow-400', mult: 4.0 },
+                { name: 'Mitik', color: '#ff007f', border: 'border-pink-500', mult: 6.5 }
+            ];
+
+            const neonColors = ['#00f3ff', '#ff007f', '#ffe600', '#00ff88', '#b829ff', '#ff5500', '#38bdf8', '#f43f5e', '#a3e635', '#ffffff'];
+
+            let idCounter = 1;
+            for (let c = 0; c < categories.length; c++) {
+                const cat = categories[c];
+                for (let i = 0; i < 500; i++) {
+                    const tier = Math.floor(i / 100);
+                    const rarity = rarities[tier];
+                    const pName = cat.prefixes[i % cat.prefixes.length];
+                    const nName = cat.nouns[Math.floor(i / 10) % cat.nouns.length];
+                    const mkNum = (i % 50) + 1;
+                    const price = i === 0 ? 0 : Math.floor((50 + i * 28) * rarity.mult);
+                    const colorHex = neonColors[(i + c) % neonColors.length];
+
+                    let statDesc = '';
+                    let statValue = 0;
+                    if (cat.key === 'JETPACK') {
+                        statValue = +(1 + (i * 0.0012)).toFixed(3);
+                        statDesc = `İtiş Gücü & Çeviklik x${statValue}`;
+                    } else if (cat.key === 'ARMOR') {
+                        statValue = 100 + i * 2;
+                        statDesc = `Maksimum Kalkan: ${statValue}`;
+                    } else if (cat.key === 'HELMET') {
+                        statValue = (i % 4) + 1;
+                        statDesc = `Siber Kask Modeli V${statValue}`;
+                    } else if (cat.key === 'FLAME') {
+                        statValue = colorHex;
+                        statDesc = `Egzoz Alevi: ${colorHex.toUpperCase()}`;
+                    } else if (cat.key === 'SKIN') {
+                        statValue = colorHex;
+                        statDesc = `Kostüm Rengi: ${colorHex.toUpperCase()}`;
+                    } else if (cat.key === 'CHIP') {
+                        statValue = 90 + Math.floor(i * 0.65);
+                        statDesc = `Kristal Çekim Alanı: ${statValue}px`;
+                    }
+
+                    MARKET_ITEMS.push({
+                        id: idCounter++,
+                        category: cat.key,
+                        categoryLabel: cat.label,
+                        icon: cat.icon,
+                        name: `${pName} ${nName} Mk-${mkNum}`,
+                        rarity: rarity,
+                        price: price,
+                        statDesc: statDesc,
+                        statValue: statValue,
+                        colorHex: colorHex
+                    });
+                }
+            }
+        }
+        generate3000MarketItems();
+
+        function getEquippedStats() {
+            const j = MARKET_ITEMS[equippedItems.JETPACK - 1];
+            const a = MARKET_ITEMS[equippedItems.ARMOR - 1];
+            const h = MARKET_ITEMS[equippedItems.HELMET - 1];
+            const f = MARKET_ITEMS[equippedItems.FLAME - 1];
+            const s = MARKET_ITEMS[equippedItems.SKIN - 1];
+            const c = MARKET_ITEMS[equippedItems.CHIP - 1];
+            return {
+                thrustMult: j ? j.statValue : 1,
+                maxHealth: a ? a.statValue : 100,
+                helmetStyle: h ? h.statValue : 1,
+                flameColor: f ? f.statValue : '#ffe600',
+                suitColor: s ? s.statValue : '#00f3ff',
+                magnetRadius: c ? c.statValue : 90
+            };
+        }
+
+        function saveMarketProgress() {
+            localStorage.setItem('neonJetpackCredits', credits.toString());
+            localStorage.setItem('neonJetpackOwned', JSON.stringify(Array.from(ownedItems)));
+            localStorage.setItem('neonJetpackEquipped', JSON.stringify(equippedItems));
+            marketCreditsDisplay.textContent = credits.toLocaleString('tr-TR');
+            hudCreditsDisplay.textContent = credits.toLocaleString('tr-TR');
+        }
+
+        // Market Filtering & Pagination
+        let currentMarketCategory = 'ALL';
+        let currentMarketPage = 1;
+        const ITEMS_PER_PAGE = 36;
+        let showOnlyOwned = false;
+        let marketSearchQuery = '';
+
+        function renderMarket() {
+            marketCreditsDisplay.textContent = credits.toLocaleString('tr-TR');
+            const filtered = MARKET_ITEMS.filter(item => {
+                if (currentMarketCategory !== 'ALL' && item.category !== currentMarketCategory) return false;
+                if (showOnlyOwned && !ownedItems.has(item.id)) return false;
+                if (marketSearchQuery) {
+                    const q = marketSearchQuery.toLowerCase();
+                    const idMatch = `#${item.id}` === q || `${item.id}` === q;
+                    const nameMatch = item.name.toLowerCase().includes(q) || item.rarity.name.toLowerCase().includes(q);
+                    if (!idMatch && !nameMatch) return false;
+                }
+                return true;
+            });
+
+            const totalPages = Math.max(1, Math.ceil(filtered.length / ITEMS_PER_PAGE));
+            if (currentMarketPage > totalPages) currentMarketPage = totalPages;
+
+            const startIdx = (currentMarketPage - 1) * ITEMS_PER_PAGE;
+            const pageItems = filtered.slice(startIdx, startIdx + ITEMS_PER_PAGE);
+
+            marketCountInfo.textContent = filtered.length === 0
+                ? 'Eşya bulunamadı'
+                : `Gösterilen: ${startIdx + 1} - ${Math.min(startIdx + ITEMS_PER_PAGE, filtered.length)} / ${filtered.length.toLocaleString('tr-TR')} Eşya`;
+            pageIndicator.textContent = `Sayfa ${currentMarketPage} / ${totalPages}`;
+            prevPageBtn.disabled = currentMarketPage <= 1;
+            nextPageBtn.disabled = currentMarketPage >= totalPages;
+
+            marketGrid.innerHTML = pageItems.map(item => {
+                const isOwned = ownedItems.has(item.id);
+                const isEquipped = equippedItems[item.category] === item.id;
+                const canAfford = credits >= item.price;
+
+                let btnHtml = '';
+                if (isEquipped) {
+                    btnHtml = `<button disabled class="w-full py-1.5 rounded-lg bg-cyan-500/20 border border-cyan-400 text-cyan-300 font-bold text-xs">✓ KUŞANILDI</button>`;
+                } else if (isOwned) {
+                    btnHtml = `<button onclick="equipMarketItem(${item.id})" class="w-full py-1.5 rounded-lg bg-slate-800 hover:bg-cyan-400 hover:text-slate-950 border border-cyan-500/50 text-cyan-400 font-bold text-xs transition cursor-pointer">KUŞAN</button>`;
+                } else {
+                    btnHtml = `<button onclick="buyMarketItem(${item.id})" class="w-full py-1.5 rounded-lg ${canAfford ? 'bg-emerald-500/20 hover:bg-emerald-400 hover:text-slate-950 border border-emerald-400 text-emerald-300 cursor-pointer' : 'bg-slate-900 border border-slate-700 text-slate-500 cursor-not-allowed'} font-bold text-xs transition">
+                        ${item.price === 0 ? 'ÜCRETSİZ AL' : `SATIN AL (${item.price.toLocaleString('tr-TR')} 💎)`}
+                    </button>`;
+                }
+
+                return `
+                    <div class="p-3 rounded-xl bg-slate-900/90 border ${isEquipped ? 'border-cyan-400 shadow-[0_0_15px_rgba(0,243,255,0.25)]' : item.rarity.border} flex flex-col justify-between gap-2">
+                        <div>
+                            <div class="flex justify-between items-center text-[10px] mb-1">
+                                <span class="font-bold" style="color:${item.rarity.color}">${item.rarity.name.toUpperCase()}</span>
+                                <span class="text-slate-500">#${item.id}</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-lg">${item.icon}</span>
+                                <div class="font-bold text-xs sm:text-sm text-white truncate" title="${item.name}">${item.name}</div>
+                            </div>
+                            <div class="text-[11px] text-slate-300 mt-1.5 bg-slate-950/80 px-2 py-1 rounded border border-slate-800 flex items-center justify-between">
+                                <span>${item.statDesc}</span>
+                                ${(item.category === 'SKIN' || item.category === 'FLAME') ? `<span class="w-3 h-3 rounded-full inline-block" style="background:${item.colorHex}; box-shadow:0 0 8px ${item.colorHex}"></span>` : ''}
+                            </div>
+                        </div>
+                        <div class="mt-1">${btnHtml}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        window.buyMarketItem = function(id) {
+            const item = MARKET_ITEMS[id - 1];
+            if (!item || ownedItems.has(id)) return;
+            if (credits >= item.price) {
+                credits -= item.price;
+                ownedItems.add(id);
+                equippedItems[item.category] = id;
+                playSound('crystal');
+                saveMarketProgress();
+                applyPilotUpgrades();
+                renderMarket();
+            }
+        };
+
+        window.equipMarketItem = function(id) {
+            const item = MARKET_ITEMS[id - 1];
+            if (!item || !ownedItems.has(id)) return;
+            equippedItems[item.category] = id;
+            playSound('crystal');
+            saveMarketProgress();
+            applyPilotUpgrades();
+            renderMarket();
+        };
+
+        function applyPilotUpgrades() {
+            if (!pilot) return;
+            const stats = getEquippedStats();
+            const ratio = pilot.health / pilot.maxHealth;
+            pilot.maxHealth = stats.maxHealth;
+            pilot.health = Math.max(10, Math.round(pilot.maxHealth * ratio));
+            pilot.thrustMult = stats.thrustMult;
+            pilot.helmetStyle = stats.helmetStyle;
+            pilot.flameColor = stats.flameColor;
+            pilot.suitColor = stats.suitColor;
+            pilot.magnetRadius = stats.magnetRadius;
+            updateHUD();
+        }
+
+        function openMarket() {
+            previousStateBeforeMarket = gameState;
+            isThrusting = false;
+            if (gameState === 'PLAYING') gameState = 'PAUSED_MARKET';
+            currentMarketPage = 1;
+            renderMarket();
+            marketModal.classList.remove('hidden');
+        }
+
+        function closeMarket() {
+            marketModal.classList.add('hidden');
+            if (previousStateBeforeMarket === 'PLAYING') {
+                gameState = 'PLAYING';
+                lastTime = performance.now();
+            } else {
+                gameState = previousStateBeforeMarket;
+            }
+        }
+
+        menuMarketBtn.addEventListener('click', openMarket);
+        hudMarketBtn.addEventListener('click', openMarket);
+        gameOverMarketBtn.addEventListener('click', openMarket);
+        closeMarketBtn.addEventListener('click', closeMarket);
+
+        document.querySelectorAll('.cat-tab').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.cat-tab').forEach(b => {
+                    b.classList.remove('bg-cyan-400', 'text-slate-950');
+                    b.classList.add('bg-slate-800', 'text-slate-300');
+                });
+                btn.classList.remove('bg-slate-800', 'text-slate-300');
+                btn.classList.add('bg-cyan-400', 'text-slate-950');
+                currentMarketCategory = btn.dataset.cat;
+                currentMarketPage = 1;
+                renderMarket();
+            });
+        });
+
+        marketSearchInput.addEventListener('input', e => {
+            marketSearchQuery = e.target.value.trim();
+            currentMarketPage = 1;
+            renderMarket();
+        });
+
+        toggleOwnedBtn.addEventListener('click', () => {
+            showOnlyOwned = !showOnlyOwned;
+            toggleOwnedBtn.classList.toggle('bg-cyan-400', showOnlyOwned);
+            toggleOwnedBtn.classList.toggle('text-slate-950', showOnlyOwned);
+            currentMarketPage = 1;
+            renderMarket();
+        });
+
+        prevPageBtn.addEventListener('click', () => {
+            if (currentMarketPage > 1) {
+                currentMarketPage--;
+                marketGrid.scrollTop = 0;
+                renderMarket();
+            }
+        });
+
+        nextPageBtn.addEventListener('click', () => {
+            currentMarketPage++;
+            marketGrid.scrollTop = 0;
+            renderMarket();
+        });
+
+        // Procedural Sound Effects (Tone.js)
+        let crystalSynth, hitSynth, missileWarnSynth, thrustNoise;
+        let lastThrustSoundTime = 0;
+
+        function initAudio() {
+            if (audioInitialized) return;
+            try {
+                Tone.start();
+                crystalSynth = new Tone.PolySynth(Tone.Synth).toDestination();
+                crystalSynth.volume.value = -12;
+
+                hitSynth = new Tone.MembraneSynth({
+                    pitchDecay: 0.08,
+                    octaves: 5,
+                    envelope: { attack: 0.001, decay: 0.35, sustain: 0.01, release: 0.2 }
+                }).toDestination();
+                hitSynth.volume.value = -6;
+
+                missileWarnSynth = new Tone.Synth({
+                    oscillator: { type: 'square' },
+                    envelope: { attack: 0.01, decay: 0.1, sustain: 0, release: 0.05 }
+                }).toDestination();
+                missileWarnSynth.volume.value = -14;
+
+                thrustNoise = new Tone.NoiseSynth({
+                    noise: { type: 'pink' },
+                    envelope: { attack: 0.01, decay: 0.08, sustain: 0 }
+                }).toDestination();
+                thrustNoise.volume.value = -22;
+
+                audioInitialized = true;
+            } catch (e) {}
+        }
+
+        function playSound(type) {
+            if (!soundEnabled || !audioInitialized) return;
+            try {
+                const now = Tone.now();
+                if (type === 'crystal') crystalSynth.triggerAttackRelease(['E5', 'B5'], '32n', now);
+                else if (type === 'hit') hitSynth.triggerAttackRelease('C2', '8n', now);
+                else if (type === 'warn') missileWarnSynth.triggerAttackRelease('A5', '32n', now);
+                else if (type === 'thrust') {
+                    if (performance.now() - lastThrustSoundTime > 75) {
+                        thrustNoise.triggerAttackRelease('32n', now);
+                        lastThrustSoundTime = performance.now();
+                    }
+                }
+            } catch (e) {}
+        }
+
+        soundToggleBtn.addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            soundToggleBtn.textContent = soundEnabled ? '🔊' : '🔇';
+        });
+
+        function resizeCanvas() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+            ceilingY = Math.max(72, height * 0.12);
+            floorY = height - Math.max(60, height * 0.10);
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // ==========================================
+        // JETPACK PILOT, ZAPPERS, MISSILES & LAB BG
+        // ==========================================
+        let pilot;
+        let zappers = [];
+        let missiles = [];
+        let bossGuardian = null;
+        let nextBossDist = 280;
+        let droneShots = [];
+        let crystals = [];
+        let powerBoxes = [];
+        let particles = [];
+        let shellCasings = [];
+        let floatingTexts = [];
+        let bgPillars = [];
+        let nextSpawnDist = 0;
+        let nextMissileDist = 140;
+        let nextBoxDist = 95;
+
+        function initLabBackground() {
+            bgPillars = [];
+            const spacing = 220;
+            for (let x = 0; x < width + spacing * 2; x += spacing) {
+                bgPillars.push({ x });
+            }
+        }
+        initLabBackground();
+
+        class JetpackPilot {
+            constructor() {
+                const stats = getEquippedStats();
+                this.x = Math.min(180, width * 0.22);
+                this.w = 32;
+                this.h = 48;
+                this.y = floorY - this.h;
+                this.vy = 0;
+                this.gravity = 0.52;
+                this.thrustPower = 0.98;
+                this.maxFallSpeed = 10.5;
+                this.maxRiseSpeed = -9.5;
+                this.thrustMult = stats.thrustMult;
+                this.health = stats.maxHealth;
+                this.maxHealth = stats.maxHealth;
+                this.suitColor = stats.suitColor;
+                this.flameColor = stats.flameColor;
+                this.helmetStyle = stats.helmetStyle;
+                this.magnetRadius = stats.magnetRadius;
+                this.magnetTimer = 0;
+                this.mechTimer = 0;
+                this.invulnTimer = 0;
+                this.runCycle = 0;
+                this.scarfPoints = Array.from({ length: 7 }, (_, i) => ({ x: this.x - i * 7, y: this.y + 12 }));
+                this.droneAngle = 0;
+                this.droneFireTimer = 0;
+            }
+
+            update(dt) {
+                if (this.invulnTimer > 0) this.invulnTimer -= dt;
+                if (this.mechTimer > 0) {
+                    this.mechTimer -= dt;
+                    vehicleBadge.classList.remove('hidden');
+                    vehicleBadge.textContent = `🤖 SİBER MECH ZIRHI: ${(this.mechTimer / 1000).toFixed(1)}s`;
+                } else {
+                    vehicleBadge.classList.add('hidden');
+                }
+                if (this.magnetTimer > 0) {
+                    this.magnetTimer -= dt;
+                    powerupIndicator.style.opacity = '1';
+                    powerupIndicator.textContent = `SÜPER MIKNATIS: ${(this.magnetTimer / 1000).toFixed(1)}s`;
+                } else {
+                    powerupIndicator.style.opacity = '0';
+                }
+
+                // Jetpack Thrust vs Gravity
+                if (isThrusting) {
+                    this.vy -= this.thrustPower * this.thrustMult;
+                    if (this.vy < this.maxRiseSpeed * this.thrustMult) {
+                        this.vy = this.maxRiseSpeed * this.thrustMult;
+                    }
+                    playSound('thrust');
+
+                    // Jetpack Plasma Exhaust Flame & Sparks
+                    for (let i = 0; i < 2; i++) {
+                        particles.push({
+                            x: this.x - 4 + (Math.random() - 0.5) * 6,
+                            y: this.y + 34,
+                            vx: -2 - Math.random() * 3,
+                            vy: 5 + Math.random() * 5,
+                            size: Math.random() * 5 + 3,
+                            alpha: 1,
+                            color: Math.random() > 0.35 ? this.flameColor : '#ffffff'
+                        });
+                    }
+                    // Eject glowing energy shell casings occasionally
+                    if (Math.random() < 0.25) {
+                        shellCasings.push({
+                            x: this.x - 4,
+                            y: this.y + 30,
+                            vx: -3 - Math.random() * 2,
+                            vy: 2 + Math.random() * 3,
+                            rot: Math.random() * Math.PI,
+                            vrot: (Math.random() - 0.5) * 0.3,
+                            alpha: 1
+                        });
+                    }
+                } else {
+                    this.vy += this.gravity;
+                    if (this.vy > this.maxFallSpeed) this.vy = this.maxFallSpeed;
+                }
+
+                this.y += this.vy;
+
+                // Ceiling & Floor Clamping
+                if (this.y <= ceilingY) {
+                    this.y = ceilingY;
+                    if (this.vy < 0) this.vy = 0;
+                }
+                const onGround = this.y + this.h >= floorY;
+                if (onGround) {
+                    this.y = floorY - this.h;
+                    if (this.vy > 0) this.vy = 0;
+                    this.runCycle += currentSpeed * 0.045;
+                }
+
+                // Update Flowing Cyber Scarf Physics
+                this.scarfPoints[0].x = this.x + 12;
+                this.scarfPoints[0].y = this.y + 13;
+                for (let i = 1; i < this.scarfPoints.length; i++) {
+                    const prev = this.scarfPoints[i - 1];
+                    const curr = this.scarfPoints[i];
+                    curr.x -= currentSpeed * 0.65;
+                    curr.y += Math.sin(performance.now() * 0.014 + i * 0.8) * 1.4 - this.vy * 0.12;
+                    const dx = curr.x - prev.x;
+                    const dy = curr.y - prev.y;
+                    const d = Math.hypot(dx, dy) || 1;
+                    if (d > 8) {
+                        curr.x = prev.x + (dx / d) * 8;
+                        curr.y = prev.y + (dy / d) * 8;
+                    }
+                }
+
+                // Orbiting Companion Cyber-Drone auto-shoots nearby hazards
+                this.droneAngle += 0.06;
+                this.droneFireTimer -= dt;
+                if (this.droneFireTimer <= 0 && (zappers.length > 0 || missiles.length > 0 || bossGuardian)) {
+                    this.droneFireTimer = 950;
+                    const dx = this.x + 16 + Math.cos(this.droneAngle) * 34;
+                    const dy = this.y - 10 + Math.sin(this.droneAngle) * 16;
+                    droneShots.push({ x: dx, y: dy, vx: 16 });
+                }
+            }
+
+            draw() {
+                // Draw Flowing Neon Cyber Scarf behind pilot
+                ctx.save();
+                ctx.shadowBlur = 14;
+                ctx.shadowColor = '#ff007f';
+                ctx.strokeStyle = feverTimer > 0 ? '#ffe600' : '#ff007f';
+                ctx.lineWidth = 5;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                this.scarfPoints.forEach((pt, idx) => {
+                    if (idx === 0) ctx.moveTo(pt.x, pt.y);
+                    else ctx.lineTo(pt.x, pt.y);
+                });
+                ctx.stroke();
+                ctx.restore();
+
+                // Draw Orbiting Companion Drone
+                const droneX = this.x + 16 + Math.cos(this.droneAngle) * 34;
+                const droneY = this.y - 12 + Math.sin(this.droneAngle) * 14;
+                ctx.save();
+                ctx.translate(droneX, droneY);
+                ctx.shadowBlur = 12;
+                ctx.shadowColor = '#00f3ff';
+                ctx.fillStyle = '#09051c';
+                ctx.strokeStyle = '#00f3ff';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(0, -7);
+                ctx.lineTo(9, 0);
+                ctx.lineTo(0, 7);
+                ctx.lineTo(-9, 0);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                ctx.fillStyle = '#ff007f';
+                ctx.beginPath();
+                ctx.arc(2, 0, 2.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+
+                if (this.invulnTimer > 0 && Math.floor(this.invulnTimer / 70) % 2 === 0) return;
+
+                const onGround = this.y + this.h >= floorY - 2;
+                const tilt = onGround ? 0 : Math.max(-0.28, Math.min(0.28, this.vy * 0.03));
+                const activeColor = feverTimer > 0 ? '#ffe600' : (this.mechTimer > 0 ? '#ffe600' : this.suitColor);
+
+                ctx.save();
+                ctx.translate(this.x + this.w / 2, this.y + this.h / 2);
+                ctx.rotate(tilt);
+
+                // Fever / Mech Energy Aura Ring
+                if (feverTimer > 0 || this.mechTimer > 0) {
+                    ctx.save();
+                    ctx.strokeStyle = '#ffe600';
+                    ctx.lineWidth = 2;
+                    ctx.globalAlpha = 0.55 + Math.sin(performance.now() * 0.02) * 0.25;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 34, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                ctx.shadowBlur = 18;
+                ctx.shadowColor = activeColor;
+                ctx.strokeStyle = activeColor;
+                ctx.fillStyle = '#070414';
+                ctx.lineWidth = this.mechTimer > 0 ? 3.8 : 2.6;
+
+                if (this.mechTimer > 0) {
+                    ctx.scale(1.32, 1.32);
+                }
+
+                // Twin-Turbine Cyber Jetpack Backpack
+                ctx.fillStyle = '#120a29';
+                ctx.beginPath();
+                ctx.roundRect(-this.w / 2 - 12, -13, 13, 29, 4);
+                ctx.fill();
+                ctx.stroke();
+
+                // Jetpack Fin Wing
+                ctx.fillStyle = '#ff007f';
+                ctx.beginPath();
+                ctx.moveTo(-this.w / 2 - 11, -10);
+                ctx.lineTo(-this.w / 2 - 20, -18);
+                ctx.lineTo(-this.w / 2 - 6, -4);
+                ctx.closePath();
+                ctx.fill();
+
+                // Twin Plasma Nozzles when thrusting
+                if (isThrusting) {
+                    ctx.fillStyle = this.flameColor;
+                    ctx.beginPath();
+                    ctx.moveTo(-this.w / 2 - 11, 16);
+                    ctx.lineTo(-this.w / 2 - 6, 33 + Math.random() * 12);
+                    ctx.lineTo(-this.w / 2 - 1, 16);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+
+                // Armored Cyber Torso + Shoulder Pauldron
+                ctx.fillStyle = '#08051a';
+                ctx.beginPath();
+                ctx.moveTo(-8, -11);
+                ctx.lineTo(10, -11);
+                ctx.lineTo(8, 15);
+                ctx.lineTo(-7, 15);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Glowing Arc Chest Core
+                ctx.fillStyle = '#00f3ff';
+                ctx.beginPath();
+                ctx.arc(3, -1, 3.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Shoulder Armor Plate
+                ctx.fillStyle = '#180c36';
+                ctx.beginPath();
+                ctx.roundRect(-6, -12, 12, 7, 3);
+                ctx.fill();
+                ctx.stroke();
+
+                // Forward Cyber Gauntlet Arm
+                ctx.beginPath();
+                ctx.moveTo(2, -4);
+                ctx.lineTo(14, 2);
+                ctx.lineTo(18, -2);
+                ctx.stroke();
+
+                // Detailed Cyber Helmet (4 Styles based on equipped helmet)
+                ctx.fillStyle = '#070414';
+                ctx.beginPath();
+                ctx.arc(2, -18, 9.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // Helmet Crest / Samurai Horns / Ninja Ears
+                ctx.strokeStyle = '#ff007f';
+                ctx.lineWidth = 2.2;
+                ctx.beginPath();
+                if (this.helmetStyle === 1) {
+                    // Cyber Fin Crest
+                    ctx.moveTo(-4, -26);
+                    ctx.lineTo(2, -32);
+                    ctx.lineTo(6, -26);
+                } else if (this.helmetStyle === 2) {
+                    // Samurai V-Horn
+                    ctx.moveTo(3, -24);
+                    ctx.lineTo(-4, -34);
+                    ctx.moveTo(5, -24);
+                    ctx.lineTo(12, -33);
+                } else if (this.helmetStyle === 3) {
+                    // Valkyrie Swept Wings
+                    ctx.moveTo(-2, -22);
+                    ctx.lineTo(-14, -29);
+                    ctx.lineTo(-6, -18);
+                } else {
+                    // Cyber Halo Crown
+                    ctx.ellipse(2, -30, 8, 2.5, 0, 0, Math.PI * 2);
+                }
+                ctx.stroke();
+
+                // Sleek Angled Neon Visor
+                ctx.fillStyle = '#ff007f';
+                ctx.beginPath();
+                ctx.moveTo(1, -21);
+                ctx.lineTo(12, -19);
+                ctx.lineTo(10, -15);
+                ctx.lineTo(1, -16);
+                ctx.closePath();
+                ctx.fill();
+
+                // Articulated Cyber Legs & Boots
+                ctx.strokeStyle = activeColor;
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                if (onGround) {
+                    const swing = Math.sin(this.runCycle) * 9;
+                    ctx.moveTo(-2, 15);
+                    ctx.lineTo(-2 + swing * 0.5, 20);
+                    ctx.lineTo(-3 + swing, 25);
+                    ctx.moveTo(4, 15);
+                    ctx.lineTo(4 - swing * 0.5, 20);
+                    ctx.lineTo(5 - swing, 25);
+                } else {
+                    const lag = isThrusting ? -4 : 3;
+                    ctx.moveTo(-2, 15);
+                    ctx.lineTo(-5 + lag, 20);
+                    ctx.lineTo(-7 + lag, 25);
+                    ctx.moveTo(4, 15);
+                    ctx.lineTo(2 + lag, 20);
+                    ctx.lineTo(0 + lag, 25);
+                }
+                ctx.stroke();
+
+                ctx.restore();
+            }
+        }
+
+        // Electric Laser Zapper Obstacle (300 Procedural Patterns)
+        class Zapper {
+            constructor() {
+                const playableH = floorY - ceilingY;
+                const pat = HAZARD_PATTERNS[Math.floor(Math.random() * HAZARD_PATTERNS.length)];
+                this.length = Math.min(playableH * 0.65, pat.length);
+                this.x = width + 140;
+                this.y = ceilingY + 75 + Math.random() * Math.max(40, playableH - 150);
+                this.rotSpeed = pat.rotSpeed;
+                this.doubleBeam = pat.doubleBeam;
+
+                if (pat.angleMode === 0) {
+                    this.angle = Math.PI / 2;
+                } else if (pat.angleMode === 1) {
+                    this.angle = 0;
+                } else if (pat.angleMode === 2) {
+                    this.angle = Math.random() > 0.5 ? Math.PI / 4 : -Math.PI / 4;
+                } else {
+                    this.angle = Math.random() * Math.PI;
+                }
+            }
+
+            update() {
+                this.x -= currentSpeed;
+                this.angle += this.rotSpeed;
+            }
+
+            getEndpoints() {
+                const half = this.length / 2;
+                const dx = Math.cos(this.angle) * half;
+                const dy = Math.sin(this.angle) * half;
+                return {
+                    x1: this.x - dx,
+                    y1: this.y - dy,
+                    x2: this.x + dx,
+                    y2: this.y + dy
+                };
+            }
+
+            draw() {
+                const { x1, y1, x2, y2 } = this.getEndpoints();
+                ctx.save();
+                // Outer Laser Beam Glow
+                ctx.shadowBlur = 20;
+                ctx.shadowColor = '#ffe600';
+                ctx.strokeStyle = '#ff9900';
+                ctx.lineWidth = 10;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.stroke();
+
+                if (this.doubleBeam) {
+                    ctx.strokeStyle = '#ff007f';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.moveTo(x1 - 14, y1);
+                    ctx.lineTo(x2 - 14, y2);
+                    ctx.stroke();
+                }
+
+                // End Emitter Orbs
+                for (const [px, py] of [[x1, y1], [x2, y2]]) {
+                    ctx.fillStyle = '#ff0055';
+                    ctx.strokeStyle = '#ffe600';
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.arc(px, py, 9, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+        }
+
+        // Homing Warning Missile (Just like Jetpack Joyride!)
+        class WarningMissile {
+            constructor() {
+                this.state = 'WARNING'; // WARNING -> LAUNCHED
+                this.warnTimer = 1400; // 1.4s warning lock-on
+                this.y = pilot ? pilot.y + pilot.h / 2 : (ceilingY + floorY) / 2;
+                this.x = width + 60;
+                this.speed = currentSpeed * 2.15;
+                this.w = 42;
+                this.h = 16;
+            }
+
+            update(dt) {
+                if (this.state === 'WARNING') {
+                    this.warnTimer -= dt;
+                    // Track pilot Y slowly during warning
+                    if (pilot && this.warnTimer > 350) {
+                        const targetY = pilot.y + pilot.h / 2;
+                        this.y += (targetY - this.y) * 0.08;
+                    }
+                    if (this.warnTimer <= 0) {
+                        this.state = 'LAUNCHED';
+                        playSound('warn');
+                    }
+                } else {
+                    this.x -= this.speed;
+                    // Smoke trail
+                    particles.push({
+                        x: this.x + this.w,
+                        y: this.y,
+                        vx: 2,
+                        vy: (Math.random() - 0.5) * 2,
+                        size: 4,
+                        alpha: 0.85,
+                        color: '#ff0055'
+                    });
+                }
+            }
+
+            draw() {
+                ctx.save();
+                if (this.state === 'WARNING') {
+                    const blink = Math.floor(this.warnTimer / 110) % 2 === 0;
+                    const warnX = width - 36;
+                    ctx.shadowBlur = 18;
+                    ctx.shadowColor = '#ff0055';
+                    ctx.strokeStyle = '#ff0055';
+                    ctx.fillStyle = blink ? '#ff0055' : '#180512';
+                    ctx.lineWidth = 2.5;
+
+                    // Warning Triangle on right edge
+                    ctx.beginPath();
+                    ctx.moveTo(warnX, this.y - 16);
+                    ctx.lineTo(warnX + 16, this.y + 14);
+                    ctx.lineTo(warnX - 16, this.y + 14);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.fillStyle = blink ? '#ffffff' : '#ff0055';
+                    ctx.font = 'black 16px Orbitron';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('!', warnX, this.y + 9);
+                } else {
+                    // Incoming Missile
+                    ctx.shadowBlur = 18;
+                    ctx.shadowColor = '#ff0055';
+                    ctx.fillStyle = '#150614';
+                    ctx.strokeStyle = '#ff0055';
+                    ctx.lineWidth = 2.5;
+
+                    ctx.beginPath();
+                    ctx.moveTo(this.x, this.y);
+                    ctx.lineTo(this.x + 14, this.y - this.h / 2);
+                    ctx.lineTo(this.x + this.w, this.y - this.h / 2);
+                    ctx.lineTo(this.x + this.w, this.y + this.h / 2);
+                    ctx.lineTo(this.x + 14, this.y + this.h / 2);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Glowing Warhead Tip
+                    ctx.fillStyle = '#ffe600';
+                    ctx.beginPath();
+                    ctx.arc(this.x + 8, this.y, 4, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+        }
+
+        class Crystal {
+            constructor(x, y, isMagnet = false) {
+                this.x = x;
+                this.y = y;
+                this.radius = isMagnet ? 12 : 8.5;
+                this.isMagnet = isMagnet;
+                this.color = isMagnet ? '#ffe600' : '#00f3ff';
+                this.bob = Math.random() * Math.PI * 2;
+            }
+
+            update() {
+                this.x -= currentSpeed;
+                this.bob += 0.1;
+
+                const effectiveRadius = pilot.magnetTimer > 0 ? 350 : pilot.magnetRadius;
+                const dx = (pilot.x + pilot.w / 2) - this.x;
+                const dy = (pilot.y + pilot.h / 2) - this.y;
+                const dist = Math.hypot(dx, dy);
+                if (dist < effectiveRadius && dist > 1) {
+                    this.x += (dx / dist) * 10;
+                    this.y += (dy / dist) * 10;
+                }
+            }
+
+            draw() {
+                const oy = Math.sin(this.bob) * 4;
+                ctx.save();
+                ctx.translate(this.x, this.y + oy);
+                ctx.shadowBlur = 14;
+                ctx.shadowColor = this.color;
+                ctx.strokeStyle = this.color;
+                ctx.fillStyle = this.isMagnet ? 'rgba(255, 230, 0, 0.35)' : 'rgba(0, 243, 255, 0.3)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(0, -this.radius);
+                ctx.lineTo(this.radius, 0);
+                ctx.lineTo(0, this.radius);
+                ctx.lineTo(-this.radius, 0);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        class PowerBox {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.variant = POWERUP_VARIANTS[Math.floor(Math.random() * POWERUP_VARIANTS.length)];
+                this.bob = Math.random() * Math.PI * 2;
+            }
+
+            update() {
+                this.x -= currentSpeed;
+                this.bob += 0.08;
+            }
+
+            draw() {
+                const oy = Math.sin(this.bob) * 5;
+                ctx.save();
+                ctx.translate(this.x, this.y + oy);
+                ctx.shadowBlur = 18;
+                ctx.shadowColor = this.variant.color;
+                ctx.strokeStyle = this.variant.color;
+                ctx.fillStyle = '#09051c';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.roundRect(-16, -16, 32, 32, 7);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.font = '16px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(this.variant.icon, 0, 1);
+                ctx.restore();
+            }
+        }
+
+        // Line-Segment to Circle Distance for accurate Zapper laser collision
+        function distToSegment(px, py, x1, y1, x2, y2) {
+            const l2 = (x2 - x1) ** 2 + (y2 - y1) ** 2;
+            if (l2 === 0) return Math.hypot(px - x1, py - y1);
+            let t = ((px - x1) * (x2 - x1) + (py - y1) * (y2 - y1)) / l2;
+            t = Math.max(0, Math.min(1, t));
+            return Math.hypot(px - (x1 + t * (x2 - x1)), py - (y1 + t * (y2 - y1)));
+        }
+
+        function createParticles(x, y, color, count = 14) {
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x, y,
+                    vx: (Math.random() - 0.5) * 9,
+                    vy: (Math.random() - 0.5) * 9,
+                    size: Math.random() * 4 + 2,
+                    alpha: 1,
+                    color
+                });
+            }
+        }
+
+        function spawnWavePattern() {
+            const z = new Zapper();
+            zappers.push(z);
+
+            // Spawn crystal waves in safe fly-zones
+            const playableH = floorY - ceilingY;
+            const waveY = z.y > ceilingY + playableH / 2
+                ? ceilingY + 55 + Math.random() * 50
+                : floorY - 55 - Math.random() * 50;
+
+            const isMagnet = Math.random() < 0.08;
+            for (let i = 0; i < 5; i++) {
+                const arcY = waveY + Math.sin((i / 4) * Math.PI) * -28;
+                crystals.push(new Crystal(z.x - 40 + i * 28, arcY, i === 2 && isMagnet));
+            }
+        }
+
+        function drawCyberLabBackground() {
+            const biome = SECTOR_BIOMES[(zone - 1) % SECTOR_BIOMES.length];
+            // Lab Wall Grid
+            ctx.strokeStyle = biome.wallColor;
+            ctx.lineWidth = 1;
+            const gridSize = 60;
+            const offset = (distance * 8) % gridSize;
+            ctx.beginPath();
+            for (let x = -offset; x < width; x += gridSize) {
+                ctx.moveTo(x, ceilingY);
+                ctx.lineTo(x, floorY);
+            }
+            for (let y = ceilingY; y < floorY; y += gridSize) {
+                ctx.moveTo(0, y);
+                ctx.lineTo(width, y);
+            }
+            ctx.stroke();
+
+            // Scrolling Cyber Lab Pillars & Neon Windows
+            for (let i = 0; i < bgPillars.length; i++) {
+                const p = bgPillars[i];
+                if (gameState === 'PLAYING') {
+                    p.x -= currentSpeed * 0.45;
+                    if (p.x < -120) p.x = width + 100;
+                }
+                ctx.fillStyle = '#09061a';
+                ctx.fillRect(p.x, ceilingY, 44, floorY - ceilingY);
+                ctx.strokeStyle = biome.pillarColor;
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(p.x, ceilingY, 44, floorY - ceilingY);
+
+                // Neon Indicator Strip on Pillar
+                ctx.fillStyle = biome.railColor;
+                ctx.globalAlpha = 0.35;
+                ctx.fillRect(p.x + 19, ceilingY + 30, 6, floorY - ceilingY - 60);
+                ctx.globalAlpha = 1;
+            }
+
+            // Ceiling & Floor Metallic Slabs
+            ctx.fillStyle = '#080517';
+            ctx.fillRect(0, 0, width, ceilingY);
+            ctx.fillRect(0, floorY, width, height - floorY);
+
+            // Glowing Neon Ceiling & Floor Rails
+            ctx.save();
+            ctx.shadowBlur = 16;
+            ctx.shadowColor = biome.railColor;
+            ctx.strokeStyle = biome.railColor;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(0, ceilingY);
+            ctx.lineTo(width, ceilingY);
+            ctx.moveTo(0, floorY);
+            ctx.lineTo(width, floorY);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function updateHUD() {
+            const meters = Math.floor(distance);
+            const biome = SECTOR_BIOMES[(zone - 1) % SECTOR_BIOMES.length];
+            scoreDisplay.textContent = `${meters.toLocaleString('tr-TR')} m`;
+            hudCreditsDisplay.textContent = credits.toLocaleString('tr-TR');
+            speedDisplay.textContent = `HIZ: ${(currentSpeed / baseSpeed).toFixed(1)}x`;
+            zoneDisplay.textContent = `${zone} (${biome.title})`;
+            healthBar.style.width = `${Math.max(0, (pilot.health / pilot.maxHealth) * 100)}%`;
+        }
+
+        function resetGame() {
+            pilot = new JetpackPilot();
+            zappers = [];
+            missiles = [];
+            bossGuardian = null;
+            nextBossDist = 280;
+            droneShots = [];
+            crystals = [];
+            powerBoxes = [];
+            particles = [];
+            shellCasings = [];
+            floatingTexts = [];
+            distance = 0;
+            currentSpeed = baseSpeed;
+            zone = 1;
+            comboCount = 0;
+            comboTimer = 0;
+            feverTimer = 0;
+            nextSpawnDist = 35;
+            nextMissileDist = 130;
+            nextBoxDist = 85;
+            dashCooldown = 0;
+            dashActiveTimer = 0;
+            pulseCooldown = 0;
+            slowMoTimer = 0;
+            screenShake = 0;
+            isThrusting = false;
+            missionProgress = 0;
+            updateMissionUI();
+            updateHUD();
+        }
+
+        function startGame() {
+            initAudio();
+            resetGame();
+            gameState = 'PLAYING';
+            startScreen.classList.add('hidden');
+            gameOverScreen.classList.add('hidden');
+            hud.classList.remove('hidden');
+            thrustHint.classList.remove('hidden');
+            missionBanner.classList.remove('hidden');
+            mobileControls.classList.remove('hidden');
+        }
+
+        function triggerGameOver() {
+            gameState = 'GAMEOVER';
+            isThrusting = false;
+            hud.classList.add('hidden');
+            thrustHint.classList.add('hidden');
+            missionBanner.classList.add('hidden');
+            mobileControls.classList.add('hidden');
+            gameOverScreen.classList.remove('hidden');
+
+            const meters = Math.floor(distance);
+            const bonusCredits = Math.max(10, Math.floor(meters / 10));
+            credits += bonusCredits;
+            saveMarketProgress();
+
+            if (meters > highScore) {
+                highScore = meters;
+                localStorage.setItem('neonJetpackHighScore', highScore);
+            }
+
+            finalScoreEl.textContent = `${meters.toLocaleString('tr-TR')} m`;
+            earnedCreditsEl.textContent = `+${bonusCredits.toLocaleString('tr-TR')} 💎`;
+            highScoreEl.textContent = `${highScore.toLocaleString('tr-TR')} m`;
+            finalZoneEl.textContent = zone;
+        }
+
+        // Mobile & PC Special Abilities (Hyper Dash & EMP Shockwave)
+        function triggerHyperDash() {
+            if (gameState !== 'PLAYING' || dashCooldown > 0) return;
+            dashCooldown = 4500;
+            dashActiveTimer = 550;
+            pilot.invulnTimer = Math.max(pilot.invulnTimer, 700);
+            screenShake = 10;
+            playSound('crystal');
+            createParticles(pilot.x, pilot.y + pilot.h / 2, '#ffe600', 24);
+            floatingTexts.push({ x: pilot.x + 30, y: pilot.y - 10, text: 'HİPER DASH!', color: '#ffe600', alpha: 1 });
+            advanceMission('DASH', 1);
+        }
+
+        function triggerEmpShockwave() {
+            if (gameState !== 'PLAYING' || pulseCooldown > 0) return;
+            pulseCooldown = 7000;
+            screenShake = 16;
+            playSound('warn');
+            const cx = pilot.x + pilot.w / 2;
+            const cy = pilot.y + pilot.h / 2;
+            createParticles(cx, cy, '#ff007f', 36);
+
+            let destroyed = 0;
+            for (let i = zappers.length - 1; i >= 0; i--) {
+                if (Math.abs(zappers[i].x - cx) < 360) {
+                    createParticles(zappers[i].x, zappers[i].y, '#ffe600', 16);
+                    zappers.splice(i, 1);
+                    destroyed++;
+                }
+            }
+            for (let i = missiles.length - 1; i >= 0; i--) {
+                if (Math.abs(missiles[i].x - cx) < 420) {
+                    createParticles(missiles[i].x, missiles[i].y, '#ff0055', 16);
+                    missiles.splice(i, 1);
+                    destroyed++;
+                }
+            }
+            floatingTexts.push({ x: cx + 20, y: pilot.y - 15, text: `EMP ŞOKU! (${destroyed} YOK EDİLDİ)`, color: '#ff007f', alpha: 1 });
+            if (destroyed > 0) advanceMission('PULSE', destroyed);
+        }
+
+        // Dedicated Mobile Button Listeners
+        mobileThrustBtn.addEventListener('touchstart', e => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (gameState === 'PLAYING') isThrusting = true;
+        }, { passive: false });
+        mobileThrustBtn.addEventListener('touchend', e => {
+            e.preventDefault();
+            isThrusting = false;
+        }, { passive: false });
+        mobileThrustBtn.addEventListener('mousedown', e => {
+            e.stopPropagation();
+            if (gameState === 'PLAYING') isThrusting = true;
+        });
+
+        mobileDashBtn.addEventListener('touchstart', e => {
+            e.preventDefault();
+            e.stopPropagation();
+            triggerHyperDash();
+        }, { passive: false });
+        mobileDashBtn.addEventListener('click', e => {
+            e.stopPropagation();
+            triggerHyperDash();
+        });
+
+        mobilePulseBtn.addEventListener('touchstart', e => {
+            e.preventDefault();
+            e.stopPropagation();
+            triggerEmpShockwave();
+        }, { passive: false });
+        mobilePulseBtn.addEventListener('click', e => {
+            e.stopPropagation();
+            triggerEmpShockwave();
+        });
+
+        // Hold-to-Fly Controls (Keyboard, Mouse, Touch)
+        window.addEventListener('keydown', e => {
+            if (gameState !== 'PLAYING') return;
+            if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+                e.preventDefault();
+                isThrusting = true;
+            } else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyD') {
+                triggerHyperDash();
+            } else if (e.code === 'KeyE') {
+                triggerEmpShockwave();
+            }
+        });
+
+        window.addEventListener('keyup', e => {
+            if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+                isThrusting = false;
+            }
+        });
+
+        canvas.addEventListener('mousedown', e => {
+            if (gameState === 'PLAYING' && e.button === 0) isThrusting = true;
+        });
+        window.addEventListener('mouseup', () => { isThrusting = false; });
+
+        canvas.addEventListener('touchstart', e => {
+            if (gameState === 'PLAYING') {
+                e.preventDefault();
+                isThrusting = true;
+            }
+        }, { passive: false });
+        window.addEventListener('touchend', () => { isThrusting = false; });
+
+        startBtn.addEventListener('click', startGame);
+        restartBtn.addEventListener('click', startGame);
+
+        // Main Game Loop
+        let lastTime = performance.now();
+
+        function gameLoop(now) {
+            const dt = now - lastTime;
+            lastTime = now;
+
+            ctx.fillStyle = '#05030d';
+            ctx.fillRect(0, 0, width, height);
+
+            ctx.save();
+            if (screenShake > 0) {
+                ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+                screenShake *= 0.88;
+                if (screenShake < 0.5) screenShake = 0;
+            }
+
+            drawCyberLabBackground();
+
+            if (gameState === 'PLAYING') {
+                if (dashCooldown > 0) {
+                    dashCooldown = Math.max(0, dashCooldown - dt);
+                    dashCdText.textContent = `${(dashCooldown / 1000).toFixed(1)}s`;
+                } else {
+                    dashCdText.textContent = 'HAZIR';
+                }
+
+                if (pulseCooldown > 0) {
+                    pulseCooldown = Math.max(0, pulseCooldown - dt);
+                    pulseCdText.textContent = `${(pulseCooldown / 1000).toFixed(1)}s`;
+                } else {
+                    pulseCdText.textContent = 'HAZIR';
+                }
+
+                if (dashActiveTimer > 0) dashActiveTimer -= dt;
+                if (slowMoTimer > 0) slowMoTimer -= dt;
+
+                // Combo & Fever Mode Timer
+                if (comboTimer > 0) {
+                    comboTimer -= dt;
+                    if (comboTimer <= 0) comboCount = 0;
+                }
+                if (feverTimer > 0) {
+                    feverTimer -= dt;
+                    document.getElementById('feverBadge').classList.remove('hidden');
+                } else {
+                    document.getElementById('feverBadge').classList.add('hidden');
+                }
+                const mult = Math.min(10, 1 + Math.floor(comboCount / 5));
+                document.getElementById('comboBadge').textContent = `KOMBO x${mult}`;
+
+                const speedBoost = feverTimer > 0 ? 1.55 : (dashActiveTimer > 0 ? 1.85 : (slowMoTimer > 0 ? 0.65 : 1));
+                const prevDist = Math.floor(distance);
+                distance += currentSpeed * speedBoost * 0.042;
+                const newDist = Math.floor(distance);
+                if (newDist > prevDist) advanceMission('DIST', newDist - prevDist);
+
+                currentSpeed = Math.min(17.5, baseSpeed + distance * 0.003) * speedBoost;
+                zone = Math.floor(distance / 250) + 1;
+
+                // Cyber Guardian Boss Encounter every ~280m
+                if (!bossGuardian && distance >= nextBossDist) {
+                    bossGuardian = {
+                        x: width - 95,
+                        y: (ceilingY + floorY) / 2,
+                        hp: 6 + zone * 2,
+                        maxHp: 6 + zone * 2,
+                        timer: 9000,
+                        fireCd: 1600,
+                        phase: 0
+                    };
+                    nextBossDist = distance + 320;
+                    floatingTexts.push({ x: width / 2, y: ceilingY + 55, text: '⚠️ SİBER MUHAFIZ BOSS GELDİ!', color: '#ff007f', alpha: 1 });
+                }
+
+                if (distance >= nextSpawnDist) {
+                    spawnWavePattern();
+                    nextSpawnDist = distance + Math.max(42, 72 - zone * 2.5) + Math.random() * 22;
+                }
+
+                if (distance >= nextBoxDist) {
+                    const boxY = ceilingY + 80 + Math.random() * Math.max(60, floorY - ceilingY - 160);
+                    powerBoxes.push(new PowerBox(width + 80, boxY));
+                    nextBoxDist = distance + 95 + Math.random() * 55;
+                }
+
+                if (distance >= nextMissileDist) {
+                    missiles.push(new WarningMissile());
+                    nextMissileDist = distance + Math.max(70, 140 - zone * 6) + Math.random() * 45;
+                }
+
+                pilot.update(dt);
+                pilot.draw();
+
+                const pilotCx = pilot.x + pilot.w / 2;
+                const pilotCy = pilot.y + pilot.h / 2;
+
+                // Update & Draw Cyber Guardian Boss
+                if (bossGuardian) {
+                    bossGuardian.timer -= dt;
+                    bossGuardian.phase += 0.04;
+                    bossGuardian.y = (ceilingY + floorY) / 2 + Math.sin(bossGuardian.phase) * ((floorY - ceilingY) * 0.32);
+                    bossGuardian.fireCd -= dt;
+                    if (bossGuardian.fireCd <= 0) {
+                        bossGuardian.fireCd = Math.max(850, 1550 - zone * 60);
+                        const m = new WarningMissile();
+                        m.y = bossGuardian.y;
+                        m.warnTimer = 850;
+                        missiles.push(m);
+                    }
+
+                    // Draw Boss
+                    ctx.save();
+                    ctx.translate(bossGuardian.x, bossGuardian.y);
+                    ctx.shadowBlur = 24;
+                    ctx.shadowColor = '#ff007f';
+                    ctx.fillStyle = '#12041c';
+                    ctx.strokeStyle = '#ff007f';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.moveTo(-36, 0);
+                    ctx.lineTo(-12, -34);
+                    ctx.lineTo(28, -24);
+                    ctx.lineTo(28, 24);
+                    ctx.lineTo(-12, 34);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Boss Eye Core
+                    ctx.fillStyle = '#ffe600';
+                    ctx.beginPath();
+                    ctx.arc(-10, 0, 9, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Boss HP Bar
+                    ctx.fillStyle = '#1e293b';
+                    ctx.fillRect(-30, -48, 60, 6);
+                    ctx.fillStyle = '#00f3ff';
+                    ctx.fillRect(-30, -48, 60 * (bossGuardian.hp / bossGuardian.maxHp), 6);
+                    ctx.restore();
+
+                    if (bossGuardian.timer <= 0) bossGuardian = null;
+                }
+
+                // Update & Draw Companion Drone Laser Shots
+                for (let i = droneShots.length - 1; i >= 0; i--) {
+                    const ds = droneShots[i];
+                    ds.x += ds.vx;
+                    ctx.save();
+                    ctx.shadowBlur = 12;
+                    ctx.shadowColor = '#00f3ff';
+                    ctx.fillStyle = '#00f3ff';
+                    ctx.fillRect(ds.x - 10, ds.y - 2, 20, 4);
+                    ctx.restore();
+
+                    let hitSomething = false;
+                    if (bossGuardian && Math.hypot(ds.x - bossGuardian.x, ds.y - bossGuardian.y) < 42) {
+                        bossGuardian.hp--;
+                        createParticles(ds.x, ds.y, '#ff007f', 10);
+                        hitSomething = true;
+                        if (bossGuardian.hp <= 0) {
+                            createParticles(bossGuardian.x, bossGuardian.y, '#ffe600', 40);
+                            credits += 150;
+                            floatingTexts.push({ x: bossGuardian.x - 40, y: bossGuardian.y, text: 'BOSS YOK EDİLDİ! +150💎', color: '#ffe600', alpha: 1 });
+                            playSound('crystal');
+                            bossGuardian = null;
+                        }
+                    }
+                    for (let j = missiles.length - 1; j >= 0 && !hitSomething; j--) {
+                        if (missiles[j].state === 'LAUNCHED' && Math.hypot(ds.x - missiles[j].x, ds.y - missiles[j].y) < 26) {
+                            createParticles(missiles[j].x, missiles[j].y, '#ff0055', 14);
+                            missiles.splice(j, 1);
+                            hitSomething = true;
+                        }
+                    }
+                    if (hitSomething || ds.x > width + 40) droneShots.splice(i, 1);
+                }
+
+                // Update & Draw PowerBoxes (300 Variants)
+                for (let i = powerBoxes.length - 1; i >= 0; i--) {
+                    const pb = powerBoxes[i];
+                    pb.update();
+                    pb.draw();
+
+                    if (Math.hypot(pilotCx - pb.x, pilotCy - pb.y) < 34) {
+                        playSound('crystal');
+                        createParticles(pb.x, pb.y, pb.variant.color, 20);
+                        if (pb.variant.kind === 'MECH') pilot.mechTimer = pb.variant.duration;
+                        else if (pb.variant.kind === 'MAGNET') pilot.magnetTimer = pb.variant.duration;
+                        else if (pb.variant.kind === 'SHIELD') pilot.health = Math.min(pilot.maxHealth, pilot.health + 45);
+                        else if (pb.variant.kind === 'SLOWMO') slowMoTimer = pb.variant.duration;
+                        else if (pb.variant.kind === 'TELEPORT') {
+                            distance += 65;
+                            pilot.invulnTimer = 1500;
+                        }
+                        floatingTexts.push({ x: pb.x, y: pb.y - 10, text: pb.variant.name, color: pb.variant.color, alpha: 1 });
+                        powerBoxes.splice(i, 1);
+                        continue;
+                    }
+                    if (pb.x < -50) powerBoxes.splice(i, 1);
+                }
+
+                // Update & Draw Zappers
+                for (let i = zappers.length - 1; i >= 0; i--) {
+                    const z = zappers[i];
+                    z.update();
+                    z.draw();
+
+                    const { x1, y1, x2, y2 } = z.getEndpoints();
+                    if (distToSegment(pilotCx, pilotCy, x1, y1, x2, y2) < 18) {
+                        if (pilot.mechTimer > 0 || feverTimer > 0) {
+                            createParticles(z.x, z.y, '#ffe600', 24);
+                            floatingTexts.push({ x: z.x, y: z.y, text: 'PARÇALANDI! +25💎', color: '#ffe600', alpha: 1 });
+                            credits += 25;
+                            zappers.splice(i, 1);
+                            continue;
+                        }
+                        if (pilot.invulnTimer <= 0) {
+                            playSound('hit');
+                            screenShake = 18;
+                            pilot.health -= 35;
+                            pilot.invulnTimer = 1100;
+                            createParticles(pilotCx, pilotCy, '#ffe600', 22);
+                            floatingTexts.push({ x: pilotCx, y: pilot.y, text: '-35 KALKAN', color: '#ffe600', alpha: 1 });
+                            if (pilot.health <= 0) triggerGameOver();
+                        }
+                    }
+
+                    if (z.x < -180) zappers.splice(i, 1);
+                }
+
+                // Update & Draw Missiles
+                for (let i = missiles.length - 1; i >= 0; i--) {
+                    const m = missiles[i];
+                    m.update(dt);
+                    m.draw();
+
+                    if (m.state === 'LAUNCHED') {
+                        if (Math.hypot(pilotCx - (m.x + 15), pilotCy - m.y) < 22) {
+                            if (pilot.mechTimer > 0 || feverTimer > 0) {
+                                createParticles(m.x, m.y, '#ffe600', 24);
+                                floatingTexts.push({ x: m.x, y: m.y, text: 'FÜZE ENGELLENDİ!', color: '#ffe600', alpha: 1 });
+                                missiles.splice(i, 1);
+                                continue;
+                            }
+                            if (pilot.invulnTimer <= 0) {
+                                playSound('hit');
+                                screenShake = 22;
+                                pilot.health -= 45;
+                                pilot.invulnTimer = 1100;
+                                createParticles(m.x, m.y, '#ff0055', 28);
+                                floatingTexts.push({ x: pilotCx, y: pilot.y, text: '-45 FÜZE!', color: '#ff0055', alpha: 1 });
+                                missiles.splice(i, 1);
+                                if (pilot.health <= 0) triggerGameOver();
+                                continue;
+                            }
+                        }
+                    }
+
+                    if (m.x < -80) missiles.splice(i, 1);
+                }
+
+                // Update & Draw Crystals
+                for (let i = crystals.length - 1; i >= 0; i--) {
+                    const c = crystals[i];
+                    c.update();
+                    c.draw();
+
+                    if (Math.hypot(pilotCx - c.x, pilotCy - c.y) < pilot.w * 0.85 + c.radius) {
+                        playSound('crystal');
+                        advanceMission('CRYSTAL', 1);
+                        comboCount++;
+                        comboTimer = 3200;
+                        if (comboCount > 0 && comboCount % 25 === 0) {
+                            feverTimer = 6000;
+                            floatingTexts.push({ x: pilotCx, y: pilot.y - 25, text: '🔥 FEVER MODU AKTİF!', color: '#ffe600', alpha: 1 });
+                        }
+                        const mult = Math.min(10, 1 + Math.floor(comboCount / 5));
+                        if (c.isMagnet) {
+                            pilot.magnetTimer = 8500;
+                            floatingTexts.push({ x: c.x, y: c.y, text: 'MIKNATIS!', color: '#ffe600', alpha: 1 });
+                        } else {
+                            const gain = 5 * mult;
+                            credits += gain;
+                            floatingTexts.push({ x: c.x, y: c.y, text: `+${gain} 💎`, color: '#00f3ff', alpha: 1 });
+                        }
+                        createParticles(c.x, c.y, c.color, 10);
+                        crystals.splice(i, 1);
+                        continue;
+                    }
+
+                    if (c.x < -40) crystals.splice(i, 1);
+                }
+
+                updateHUD();
+            }
+
+            // Shell Casings bouncing on lab floor
+            for (let i = shellCasings.length - 1; i >= 0; i--) {
+                const s = shellCasings[i];
+                s.x += s.vx;
+                s.y += s.vy;
+                s.vy += 0.35;
+                s.rot += s.vrot;
+                if (s.y >= floorY - 3) {
+                    s.y = floorY - 3;
+                    s.vy *= -0.45;
+                    s.vx *= 0.8;
+                }
+                s.alpha -= 0.018;
+                ctx.save();
+                ctx.translate(s.x, s.y);
+                ctx.rotate(s.rot);
+                ctx.globalAlpha = Math.max(0, s.alpha);
+                ctx.fillStyle = '#ffe600';
+                ctx.fillRect(-3, -1.5, 6, 3);
+                ctx.restore();
+                if (s.alpha <= 0) shellCasings.splice(i, 1);
+            }
+
+            // Particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.alpha -= 0.032;
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, p.alpha);
+                ctx.fillStyle = p.color;
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = p.color;
+                ctx.fillRect(p.x, p.y, p.size, p.size);
+                ctx.restore();
+                if (p.alpha <= 0) particles.splice(i, 1);
+            }
+
+            // Floating Texts
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const ft = floatingTexts[i];
+                ft.y -= 1.4;
+                ft.alpha -= 0.025;
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, ft.alpha);
+                ctx.font = 'bold 14px Orbitron';
+                ctx.fillStyle = ft.color;
+                ctx.textAlign = 'center';
+                ctx.fillText(ft.text, ft.x, ft.y);
+                ctx.restore();
+                if (ft.alpha <= 0) floatingTexts.splice(i, 1);
+            }
+
+            ctx.restore();
+            requestAnimationFrame(gameLoop);
+        }
+
+        window.onload = function() {
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
