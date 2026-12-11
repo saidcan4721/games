@@ -1,0 +1,1845 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Zirve Tırmanışı - Ultimate Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            overflow: hidden; background-color: #090d16;
+            font-family: 'Inter', sans-serif;
+            user-select: none; -webkit-user-select: none; touch-action: none;
+        }
+        .font-game { font-family: 'Russo One', sans-serif; }
+        #game-container { position: relative; width: 100vw; height: 100vh; }
+        canvas { display: block; width: 100%; height: 100%; }
+        .pedal-btn { transition: transform 0.08s ease; }
+        .pedal-btn:active, .pedal-active { transform: scale(0.92) translateY(3px); filter: brightness(1.25); }
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-45px) scale(1.15); }
+        }
+        .floating-msg { animation: floatUp 1.1s ease-out forwards; }
+        /* Özel ince kaydırma çubuğu */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- ÜST HUD PANELİ -->
+    <div id="hud" class="hidden absolute top-0 left-0 w-full p-2.5 sm:p-4 flex justify-between items-start pointer-events-none z-10">
+        <!-- Sol: Yakıt, Nitro, Kalkan & Araç -->
+        <div class="flex flex-col gap-1.5">
+            <div class="bg-slate-900/95 p-2 rounded-xl border border-slate-700 w-40 sm:w-52">
+                <div class="flex justify-between text-[11px] font-bold mb-0.5">
+                    <span class="text-emerald-400">⛽ YAKIT</span>
+                    <span id="fuel-text" class="text-white">100%</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden mb-1.5">
+                    <div id="fuel-bar" class="h-full bg-gradient-to-r from-red-500 via-yellow-400 to-emerald-500" style="width: 100%;"></div>
+                </div>
+                <div class="flex justify-between text-[11px] font-bold mb-0.5">
+                    <span class="text-sky-400">🔥 NİTRO [N]</span>
+                    <span id="nitro-text" class="text-white">100%</span>
+                </div>
+                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                    <div id="nitro-bar" class="h-full bg-gradient-to-r from-blue-500 to-cyan-300" style="width: 100%;"></div>
+                </div>
+            </div>
+
+            <div class="bg-slate-900/95 px-2.5 py-1.5 rounded-xl border border-indigo-500/40 text-[11px] flex items-center gap-2">
+                <span id="hud-driver-icon" class="text-base">🧑‍🚀</span>
+                <div>
+                    <div id="hud-car-name" class="font-bold text-white leading-tight">#1 Şimşek GT</div>
+                    <div id="hud-car-ability" class="text-[10px] text-amber-300">🧲 Süper Mıknatıs</div>
+                </div>
+            </div>
+
+            <!-- Aktif Durum Rozetleri (Kalkan / Fever / Ters Yerçekimi / Mod Süresi) -->
+            <div id="status-badges" class="flex flex-wrap gap-1"></div>
+        </div>
+
+        <!-- Orta: Uçuş / Takla / Boss / Fever Mesajları -->
+        <div id="message-area" class="flex flex-col items-center justify-center pt-1 text-center"></div>
+
+        <!-- Sağ: Altın, Mesafe, FPS ve Radyo -->
+        <div class="flex flex-col items-end gap-1.5">
+            <div class="flex gap-1.5">
+                <div class="bg-slate-900/95 px-2.5 sm:px-3.5 py-1.5 rounded-xl border border-yellow-500/40 text-right">
+                    <div class="text-[9px] sm:text-[10px] text-yellow-400 font-bold">ALTIN</div>
+                    <div id="coin-display" class="text-sm sm:text-xl font-game text-white">0 💰</div>
+                </div>
+                <div class="bg-slate-900/95 px-2.5 sm:px-3.5 py-1.5 rounded-xl border border-amber-500/40 text-right">
+                    <div class="text-[9px] sm:text-[10px] text-amber-400 font-bold">MESAFE</div>
+                    <div class="text-sm sm:text-xl font-game text-white"><span id="distance-display">0</span>m</div>
+                </div>
+            </div>
+            <div class="flex items-center gap-1.5 pointer-events-auto">
+                <button id="hud-radio-btn" type="button" class="bg-slate-900/95 hover:bg-slate-800 px-2.5 py-1 rounded-lg border border-purple-500/40 text-[11px] font-bold text-purple-300 cursor-pointer">
+                    📻 <span id="radio-label">Kapalı</span>
+                </button>
+                <div class="bg-slate-900/95 px-2 py-1 rounded-lg border border-emerald-500/40 text-[11px] font-mono font-bold text-emerald-400">
+                    <span id="fps-display">60</span> FPS
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ALT KONTROLLER: Fren, Özel Aksiyonlar (Nitro, Paraşüt, Kanca) ve Gaz -->
+    <div id="controls" class="hidden absolute bottom-4 left-0 w-full px-3 sm:px-8 flex justify-between items-end z-10 pointer-events-none">
+        <!-- Sol Pedal: Fren -->
+        <button id="btn-brake" type="button" class="pedal-btn pointer-events-auto w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-b from-rose-500 to-rose-700 border-2 border-rose-300/60 flex flex-col items-center justify-center text-white cursor-pointer shadow-xl">
+            <span class="text-lg sm:text-2xl font-black">FREN</span>
+            <span class="text-[9px] opacity-80">Sol [A/⬅️]</span>
+        </button>
+
+        <!-- Orta: Manuel Nitro, Paraşüt / Planör ve Kanca (Grappling Hook) -->
+        <div class="pointer-events-auto flex gap-2 sm:gap-3 mb-1">
+            <button id="btn-grapple" type="button" class="pedal-btn px-3 py-2.5 sm:px-4 sm:py-3 rounded-2xl bg-gradient-to-b from-amber-500 to-amber-700 border-2 border-amber-300/60 flex flex-col items-center text-white cursor-pointer shadow-lg">
+                <span class="text-base sm:text-xl">🪝</span>
+                <span class="text-[10px] font-bold">KANCA [G]</span>
+            </button>
+            <button id="btn-nitro" type="button" class="pedal-btn px-3 py-2.5 sm:px-4 sm:py-3 rounded-2xl bg-gradient-to-b from-sky-500 to-blue-700 border-2 border-sky-300/60 flex flex-col items-center text-white cursor-pointer shadow-lg">
+                <span class="text-base sm:text-xl">🔥</span>
+                <span class="text-[10px] font-bold">NİTRO [N]</span>
+            </button>
+            <button id="btn-parachute" type="button" class="pedal-btn px-3 py-2.5 sm:px-4 sm:py-3 rounded-2xl bg-gradient-to-b from-purple-500 to-purple-700 border-2 border-purple-300/60 flex flex-col items-center text-white cursor-pointer shadow-lg">
+                <span class="text-base sm:text-xl">🪂</span>
+                <span class="text-[10px] font-bold">PLANÖR [P]</span>
+            </button>
+        </div>
+
+        <!-- Sağ Pedal: Gaz -->
+        <button id="btn-gas" type="button" class="pedal-btn pointer-events-auto w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-b from-emerald-500 to-emerald-700 border-2 border-emerald-300/60 flex flex-col items-center justify-center text-white cursor-pointer shadow-xl">
+            <span class="text-lg sm:text-2xl font-black">GAZ</span>
+            <span class="text-[9px] opacity-80">Sağ [D/➡️]</span>
+        </button>
+    </div>
+
+    <!-- ANA MENÜ EKRANI -->
+    <div id="start-screen" class="absolute inset-0 bg-slate-950 flex flex-col items-center justify-center p-4 sm:p-6 z-20 overflow-y-auto">
+        <div class="w-full max-w-4xl flex flex-col items-center text-center my-auto">
+            <div class="inline-block bg-amber-500/20 text-amber-400 border border-amber-500/40 px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold mb-2">
+                6 HARİTA • 6 OYUN MODU • 300 ÖZEL ARAÇ • TAM SÜRÜM
+            </div>
+            <h1 class="text-3xl sm:text-6xl font-game text-white mb-2 tracking-wide">
+                ZİRVE <span class="text-amber-400">TIRMANIŞI</span> <span class="text-sky-400 text-xl sm:text-3xl">ULTIMATE</span>
+            </h1>
+
+            <!-- Kasa ve Hızlı Erişim Butonları (Görevler, Şans Çarkı, Kupalar, Radyo) -->
+            <div class="flex flex-wrap items-center justify-center gap-2 mb-4">
+                <div class="bg-slate-900 px-4 py-2 rounded-xl border border-yellow-500/40 flex items-center gap-2">
+                    <span class="text-slate-400 text-xs font-bold">KASA:</span>
+                    <span id="menu-coins" class="text-lg sm:text-xl font-game text-yellow-400">500</span>
+                    <span>💰</span>
+                </div>
+                <button id="open-quests-btn" type="button" class="bg-slate-900 hover:bg-slate-800 text-emerald-400 border border-emerald-500/40 px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer">
+                    📋 GÖREVLER
+                </button>
+                <button id="open-wheel-btn" type="button" class="bg-slate-900 hover:bg-slate-800 text-amber-400 border border-amber-500/40 px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer">
+                    🎡 ŞANS ÇARKI
+                </button>
+                <button id="open-trophies-btn" type="button" class="bg-slate-900 hover:bg-slate-800 text-purple-400 border border-purple-500/40 px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer">
+                    🏆 KUPALAR (<span id="trophy-count">0</span>/8)
+                </button>
+                <button id="menu-radio-btn" type="button" class="bg-slate-900 hover:bg-slate-800 text-sky-400 border border-sky-500/40 px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer">
+                    📻 RADYO: <span id="menu-radio-label">Kapalı</span>
+                </button>
+            </div>
+
+            <!-- Harita, Oyun Modu ve Hava Durumu Seçiciler -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 w-full max-w-3xl mb-5 text-left">
+                <!-- Harita Seçimi -->
+                <div class="bg-slate-900 p-3 rounded-2xl border border-slate-800">
+                    <label class="text-[10px] font-bold text-amber-400 uppercase block mb-1">🌍 HARİTA / GEZEGEN</label>
+                    <select id="select-map" class="w-full bg-slate-950 border border-slate-700 text-white text-xs font-bold p-2 rounded-xl focus:outline-none">
+                        <option value="valley">🌲 Yeşil Vadi (Klasik)</option>
+                        <option value="moon">🌕 Ay Haritası (Düşük Yerçekimi)</option>
+                        <option value="mars">🔴 Mars Kızıl Çölü (Toz & Krater)</option>
+                        <option value="ice">❄️ Buzul & Kutup (Kaygan Buz)</option>
+                        <option value="volcano">🌋 Volkanik Yanardağ (Sıcak Hava)</option>
+                        <option value="neon">🌃 Gece & Neon Şehir (Far Işığı)</option>
+                    </select>
+                </div>
+
+                <!-- Oyun Modu Seçimi -->
+                <div class="bg-slate-900 p-3 rounded-2xl border border-slate-800">
+                    <label class="text-[10px] font-bold text-sky-400 uppercase block mb-1">🚀 OYUN MODU</label>
+                    <select id="select-mode" class="w-full bg-slate-950 border border-slate-700 text-white text-xs font-bold p-2 rounded-xl focus:outline-none">
+                        <option value="classic">🏁 Klasik Sonsuz Tırmanış</option>
+                        <option value="police">🚨 Polis Kovalamacası</option>
+                        <option value="time">⏱️ Zaman Karşı Yarış (Checkpoint)</option>
+                        <option value="ghost">👻 Hayalet Rakip (Rekor Gölgesi)</option>
+                        <option value="jump">🦅 Uçurum Atlama (En Uzak Uçuş)</option>
+                        <option value="boss">👹 Boss Yarışı (Her 1000m Kapışma)</option>
+                    </select>
+                </div>
+
+                <!-- Dinamik Hava Durumu -->
+                <div class="bg-slate-900 p-3 rounded-2xl border border-slate-800">
+                    <label class="text-[10px] font-bold text-emerald-400 uppercase block mb-1">🌦️ HAVA DURUMU</label>
+                    <select id="select-weather" class="w-full bg-slate-950 border border-slate-700 text-white text-xs font-bold p-2 rounded-xl focus:outline-none">
+                        <option value="clear">☀️ Açık & Güneşli</option>
+                        <option value="rain">🌧️ Yağmurlu (Kaygan Yol)</option>
+                        <option value="snow">🌨️ Kar Yağışlı</option>
+                        <option value="storm">⛈️ Şimşek Fırtınası</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Ana Aksiyon Butonları -->
+            <div class="flex flex-col sm:flex-row gap-3 w-full max-w-lg justify-center">
+                <button id="start-btn" type="button" class="bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-game text-lg sm:text-2xl px-8 py-4 rounded-full shadow-xl transform transition hover:scale-105 active:scale-95 cursor-pointer">
+                    SÜRÜŞE BAŞLA 🏁
+                </button>
+                <button id="open-shop-btn" type="button" class="bg-slate-800 hover:bg-slate-700 text-white border-2 border-amber-400/60 font-game text-base sm:text-xl px-6 py-4 rounded-full shadow-xl transform transition hover:scale-105 active:scale-95 cursor-pointer">
+                    GARAJ & ATÖLYE 🔧
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- GARAJ, ATÖLYE & 300 ARAÇ MARKETİ -->
+    <div id="shop-screen" class="hidden absolute inset-0 bg-slate-950 flex flex-col items-center p-3 sm:p-6 z-30 overflow-y-auto">
+        <div class="w-full max-w-5xl flex flex-col gap-4 pb-10">
+            <!-- Üst Bar -->
+            <div class="flex flex-wrap justify-between items-center gap-2 bg-slate-900 p-3.5 rounded-2xl border border-slate-800 sticky top-0 z-20">
+                <div>
+                    <h2 class="text-lg sm:text-2xl font-game text-white">GARAJ & <span class="text-amber-400">MODİFİYE ATÖLYESİ</span></h2>
+                    <p class="text-[11px] text-slate-400">300 Özel Araç, Birleştirme (Fusion), Süspansiyon Ayarı, Egzoz & Sürücüler</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="bg-slate-950 px-3.5 py-1.5 rounded-xl border border-yellow-500/40 font-game text-yellow-400 text-sm sm:text-lg">
+                        <span id="shop-coins">0</span> 💰
+                    </div>
+                    <button id="close-shop-btn" type="button" class="bg-rose-600 hover:bg-rose-500 text-white font-bold px-4 py-2 rounded-xl text-xs sm:text-sm cursor-pointer">
+                        KAPAT ✕
+                    </button>
+                </div>
+            </div>
+
+            <!-- Garaj Sekmeleri -->
+            <div class="flex flex-wrap gap-2">
+                <button type="button" data-tab="cars" class="shop-tab-btn bg-amber-500 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs cursor-pointer">🏎️ 300 ARAÇ</button>
+                <button type="button" data-tab="tuning" class="shop-tab-btn bg-slate-800 text-white font-bold px-4 py-2 rounded-xl text-xs cursor-pointer">⚙️ PARÇA & LASTİK AYARI</button>
+                <button type="button" data-tab="style" class="shop-tab-btn bg-slate-800 text-white font-bold px-4 py-2 rounded-xl text-xs cursor-pointer">🔥 EGZOZ & SÜRÜCÜ</button>
+                <button type="button" data-tab="fusion" class="shop-tab-btn bg-slate-800 text-white font-bold px-4 py-2 rounded-xl text-xs cursor-pointer">🧬 ARAÇ BİRLEŞTİRME (FUSION)</button>
+            </div>
+
+            <!-- SEKME 1: 300 ÖZEL ARAÇ -->
+            <div id="tab-cars" class="shop-tab-content flex flex-col gap-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900 p-3 rounded-xl border border-slate-800">
+                    <input id="car-search" type="text" placeholder="Araç adı veya yetenek ara..." class="bg-slate-950 border border-slate-700 text-white text-xs px-3 py-2 rounded-xl flex-1 min-w-[180px]">
+                    <select id="car-filter" class="bg-slate-950 border border-slate-700 text-white text-xs px-3 py-2 rounded-xl">
+                        <option value="all">Tüm Sınıflar (300+)</option>
+                        <option value="owned">Sahip Olduklarım</option>
+                        <option value="Ralli & Buggy">Ralli & Buggy</option>
+                        <option value="Canavar Kamyon">Canavar Kamyon</option>
+                        <option value="Süper Spor">Süper Spor</option>
+                        <option value="Siber & Uzay">Siber & Uzay</option>
+                        <option value="Altın Efsane">Altın Efsane</option>
+                        <option value="Hibrit Fusion">🧬 Hibrit Fusion</option>
+                    </select>
+                </div>
+                <div id="skins-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                <div class="flex items-center justify-between bg-slate-900 p-3 rounded-xl border border-slate-800">
+                    <button id="prev-page-btn" type="button" class="bg-slate-800 hover:bg-slate-700 text-white font-bold px-4 py-2 rounded-lg text-xs cursor-pointer">◀ ÖNCEKİ</button>
+                    <span id="page-info" class="text-xs font-bold text-slate-300">Sayfa 1</span>
+                    <button id="next-page-btn" type="button" class="bg-slate-800 hover:bg-slate-700 text-white font-bold px-4 py-2 rounded-lg text-xs cursor-pointer">SONRAKİ ▶</button>
+                </div>
+            </div>
+
+            <!-- SEKME 2: PERFORMANS YÜKSELTMELERİ + LASTİK/SÜSPANSİYON AYARI + RÖMORK MODU -->
+            <div id="tab-tuning" class="shop-tab-content hidden flex flex-col gap-4">
+                <div id="upgrades-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+                <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="text-xs font-bold text-sky-400 block mb-1">🛞 TEKERLEK BOYUTU: <span id="wheel-scale-val">1.0x</span></label>
+                        <input id="wheel-scale-slider" type="range" min="0.75" max="1.45" step="0.05" value="1.0" class="w-full accent-sky-400">
+                        <p class="text-[10px] text-slate-400 mt-1">Büyük tekerlek engebeleri aşar, küçük tekerlek hız kazandırır.</p>
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-amber-400 block mb-1">🔩 YAY SERTLİĞİ: <span id="spring-val">Orta</span></label>
+                        <input id="spring-slider" type="range" min="1" max="3" step="1" value="2" class="w-full accent-amber-400">
+                        <p class="text-[10px] text-slate-400 mt-1">Yumuşak süspansiyon sarsıntıyı emer, sert süspansiyon zıplatır.</p>
+                    </div>
+                    <div class="flex flex-col justify-between">
+                        <label class="text-xs font-bold text-emerald-400 block mb-1">📦 KARGO RÖMORKU</label>
+                        <button id="toggle-trailer-btn" type="button" class="w-full py-2.5 rounded-xl font-bold text-xs bg-slate-800 text-white border border-slate-700 cursor-pointer">
+                            Römork: KAPALI (Açılırsa +2x Altın!)
+                        </button>
+                        <p class="text-[10px] text-slate-400 mt-1">Arkadaki altın sandığını devirmeden taşırsan ekstra ödül alırsın!</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SEKME 3: EGZOZ ALEVİ MARKETİ & SÜRÜCÜ KARAKTER SEÇİMİ -->
+            <div id="tab-style" class="shop-tab-content hidden flex flex-col gap-4">
+                <div>
+                    <h3 class="text-amber-400 font-bold text-xs uppercase mb-2">🧑‍🚀 SÜRÜCÜ KARAKTER & KASK SEÇİMİ</h3>
+                    <div id="drivers-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+                </div>
+                <div>
+                    <h3 class="text-sky-400 font-bold text-xs uppercase mb-2">🔥 EGZOZ ALEVİ & JANT EFEKTİ MARKETİ</h3>
+                    <div id="exhausts-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+                </div>
+            </div>
+
+            <!-- SEKME 4: ARAÇ BİRLEŞTİRME (FUSION) -->
+            <div id="tab-fusion" class="shop-tab-content hidden bg-slate-900 border border-indigo-500/40 p-5 rounded-2xl flex flex-col gap-4">
+                <div>
+                    <h3 class="text-lg font-game text-indigo-400">🧬 HİBRİT ARAÇ BİRLEŞTİRME LABORATUVARI</h3>
+                    <p class="text-xs text-slate-300">Sahip olduğun 2 farklı aracı birleştirerek ikisinin güçlerini taşıyan süper hızlı yeni bir Hibrit Araç üret! (Maliyet: 1000 💰)</p>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="text-xs text-slate-400 font-bold block mb-1">1. Araç Seç:</label>
+                        <select id="fusion-car-1" class="w-full bg-slate-950 border border-slate-700 text-white text-xs p-2.5 rounded-xl"></select>
+                    </div>
+                    <div>
+                        <label class="text-xs text-slate-400 font-bold block mb-1">2. Araç Seç:</label>
+                        <select id="fusion-car-2" class="w-full bg-slate-950 border border-slate-700 text-white text-xs p-2.5 rounded-xl"></select>
+                    </div>
+                </div>
+                <button id="do-fusion-btn" type="button" class="bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-400 hover:to-purple-500 text-white font-game py-3 rounded-xl text-sm cursor-pointer">
+                    🧬 ARAÇLARI BİRLEŞTİR (1000 💰)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: GÜNLÜK GÖREVLER, ŞANS ÇARKI VE BAŞARIM KUPALARI -->
+    <div id="modal-overlay" class="hidden absolute inset-0 bg-slate-950/90 flex items-center justify-center p-4 z-40">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl p-5 max-w-md w-full flex flex-col gap-4">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+                <h3 id="modal-title" class="text-lg font-game text-amber-400">BAŞLIK</h3>
+                <button id="close-modal-btn" type="button" class="bg-slate-800 text-white px-3 py-1 rounded-lg text-xs font-bold cursor-pointer">✕</button>
+            </div>
+            <div id="modal-body" class="flex flex-col gap-2.5 max-h-[65vh] overflow-y-auto"></div>
+        </div>
+    </div>
+
+    <!-- OYUN BİTTİ EKRANI -->
+    <div id="gameover-screen" class="hidden absolute inset-0 bg-slate-950/95 flex flex-col items-center justify-center p-6 z-20 text-center">
+        <h2 id="gameover-reason" class="text-3xl sm:text-5xl font-game text-rose-500 mb-2">YAKIT BİTTİ!</h2>
+        <p class="text-slate-400 text-xs sm:text-sm mb-5">Kazandığın altınlarla garajdan yeni arabalar, sürücüler ve efektler açabilirsin!</p>
+
+        <div class="bg-slate-900 p-5 rounded-3xl border border-slate-800 mb-6 w-full max-w-xs space-y-2.5">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+                <span class="text-slate-400 text-xs">Kazanılan Altın</span>
+                <span id="run-coins" class="text-lg font-game text-yellow-400">+0 💰</span>
+            </div>
+            <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+                <span class="text-slate-400 text-xs">Gidilen Mesafe</span>
+                <span id="final-distance" class="text-lg font-game text-white">0 m</span>
+            </div>
+            <div class="flex justify-between items-center">
+                <span class="text-slate-400 text-xs">En İyi Mesafe</span>
+                <span id="best-distance" class="text-base font-game text-emerald-400">0 m</span>
+            </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-3">
+            <button id="restart-btn" type="button" class="bg-gradient-to-r from-amber-500 to-orange-600 text-slate-950 font-game text-lg px-7 py-3.5 rounded-full shadow-xl cursor-pointer">
+                TEKRAR DENE 🔄
+            </button>
+            <button id="gameover-shop-btn" type="button" class="bg-slate-800 text-white border-2 border-amber-400/60 font-game text-base px-6 py-3.5 rounded-full cursor-pointer">
+                GARAJA GİT 🔧
+            </button>
+            <button id="gameover-menu-btn" type="button" class="bg-slate-900 text-slate-300 border border-slate-700 font-bold text-sm px-5 py-3.5 rounded-full cursor-pointer">
+                ANA MENÜ
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function resizeCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // --- SES VE RADYO MÜZİK SİSTEMİ (Tone.js) ---
+    let audioReady = false;
+    let coinSynth, fuelSynth, crashSynth, radioLoop;
+    const radioStations = ['Kapalı', 'Synthwave', 'Rock Bass', 'Lo-Fi Chill'];
+    let currentRadioIdx = 0;
+
+    async function initAudio() {
+        if (audioReady) return;
+        try {
+            if (typeof Tone !== 'undefined') {
+                await Tone.start();
+                coinSynth = new Tone.Synth({ oscillator: { type: 'triangle' }, envelope: { attack: 0.01, decay: 0.1, sustain: 0 } }).toDestination();
+                coinSynth.volume.value = -7;
+
+                fuelSynth = new Tone.Synth({ oscillator: { type: 'sine' }, envelope: { attack: 0.01, decay: 0.18, sustain: 0 } }).toDestination();
+                fuelSynth.volume.value = -6;
+
+                crashSynth = new Tone.NoiseSynth({ noise: { type: 'brown' }, envelope: { attack: 0.01, decay: 0.35, sustain: 0 } }).toDestination();
+                crashSynth.volume.value = -5;
+
+                const musicSynth = new Tone.PolySynth(Tone.Synth).toDestination();
+                musicSynth.volume.value = -16;
+
+                let step = 0;
+                const notesMap = {
+                    'Synthwave': ['C3', 'G3', 'A#3', 'D#4', 'C3', 'G3', 'F3', 'D#3'],
+                    'Rock Bass': ['E2', 'E2', 'G2', 'A2', 'B2', 'A2', 'G2', 'D2'],
+                    'Lo-Fi Chill': ['F3', 'A3', 'C4', 'E4', 'D4', 'C4', 'A3', 'G3']
+                };
+
+                radioLoop = setInterval(() => {
+                    const station = radioStations[currentRadioIdx];
+                    if (station !== 'Kapalı' && audioReady) {
+                        const seq = notesMap[station];
+                        const note = seq[step % seq.length];
+                        musicSynth.triggerAttackRelease(note, '8n');
+                        step++;
+                    }
+                }, 320);
+
+                audioReady = true;
+            }
+        } catch (e) {}
+    }
+
+    function playSound(type) {
+        if (!audioReady) return;
+        try {
+            const now = Tone.now();
+            if (type === 'coin' && coinSynth) coinSynth.triggerAttackRelease("B5", "16n", now);
+            else if (type === 'flip' && coinSynth) {
+                coinSynth.triggerAttackRelease("E5", "16n", now);
+                coinSynth.triggerAttackRelease("B5", "16n", now + 0.07);
+            } else if (type === 'fuel' && fuelSynth) {
+                fuelSynth.triggerAttackRelease("C5", "16n", now);
+                fuelSynth.triggerAttackRelease("G5", "16n", now + 0.08);
+            } else if (type === 'crash' && crashSynth) crashSynth.triggerAttackRelease("8n", now);
+        } catch (e) {}
+    }
+
+    function cycleRadio() {
+        initAudio();
+        currentRadioIdx = (currentRadioIdx + 1) % radioStations.length;
+        const label = radioStations[currentRadioIdx];
+        document.getElementById('radio-label').innerText = label;
+        document.getElementById('menu-radio-label').innerText = label;
+    }
+
+    // --- KAYITLI VERİLER, 300 ARAÇ, SÜRÜCÜLER, EGZOZLAR VE BAŞARIMLAR ---
+    let totalCoins = parseInt(localStorage.getItem('zt_coins')) || 1500;
+    let bestDistance = parseInt(localStorage.getItem('zt_bestDist')) || 0;
+    let ghostBestDist = parseInt(localStorage.getItem('zt_ghostDist')) || 350;
+
+    let upgrades = JSON.parse(localStorage.getItem('zt_upgrades')) || { engine: 1, suspension: 1, tires: 1, fuelTank: 1 };
+    let tuning = JSON.parse(localStorage.getItem('zt_tuning')) || { wheelScale: 1.0, springStiffness: 2, hasTrailer: false };
+
+    const drivers = [
+        { id: 'astronaut', name: 'Astronot', icon: '🧑‍🚀', helmet: '#38bdf8', price: 0 },
+        { id: 'ninja', name: 'Gölge Ninja', icon: '🥷', helmet: '#ef4444', price: 600 },
+        { id: 'robot', name: 'Siber Robot', icon: '🤖', helmet: '#a855f7', price: 1200 },
+        { id: 'cowboy', name: 'Çöl Kovboyu', icon: '🤠', helmet: '#f59e0b', price: 1800 }
+    ];
+    let ownedDrivers = JSON.parse(localStorage.getItem('zt_ownedDrivers')) || ['astronaut'];
+    let selectedDriver = localStorage.getItem('zt_selectedDriver') || 'astronaut';
+
+    const exhausts = [
+        { id: 'classic', name: 'Standart Ateş', color: '#f97316', price: 0 },
+        { id: 'plasma', name: 'Mavi Plazma', color: '#38bdf8', price: 500 },
+        { id: 'purple', name: 'Mor Ejder', color: '#c084fc', price: 1000 },
+        { id: 'rainbow', name: 'Gökkuşağı', color: 'rainbow', price: 2000 }
+    ];
+    let ownedExhausts = JSON.parse(localStorage.getItem('zt_ownedExhausts')) || ['classic'];
+    let selectedExhaust = localStorage.getItem('zt_selectedExhaust') || 'classic';
+
+    // 300 Özel Araç Üretimi
+    const carClasses = [
+        { name: 'Ralli & Buggy', w: 90, h: 36, wheelR: 18, baseSpeed: 1.0, baseGrip: 1.05, baseAir: 1.05 },
+        { name: 'Canavar Kamyon', w: 102, h: 42, wheelR: 24, baseSpeed: 0.96, baseGrip: 1.25, baseAir: 0.9 },
+        { name: 'Süper Spor', w: 96, h: 30, wheelR: 16, baseSpeed: 1.22, baseGrip: 0.95, baseAir: 1.15 },
+        { name: 'Siber & Uzay', w: 92, h: 34, wheelR: 19, baseSpeed: 1.15, baseGrip: 1.12, baseAir: 1.3 },
+        { name: 'Altın Efsane', w: 98, h: 38, wheelR: 21, baseSpeed: 1.25, baseGrip: 1.22, baseAir: 1.25 }
+    ];
+    const prefixes = ['Şimşek', 'Kobra', 'Kartal', 'Fırtına', 'Titan', 'Viper', 'Gölge', 'Anka', 'Ejder', 'Bozkurt', 'Kasırga', 'Kıvılcım', 'Buzul', 'Volkan', 'Siber', 'Kuantum', 'Nova', 'Kral', 'Aslan', 'Panter', 'Roket', 'Meteor', 'Yıldırım', 'Ateş', 'Zümrüt', 'Safir', 'Yakut', 'Kızıl', 'Karanlık', 'Kozmik'];
+    const suffixes = ['GT', 'X-1', 'Turbo', 'Pro', 'Max', 'Ultra', 'Raptor', 'Drift', 'V8', 'V12'];
+    const specialAbilities = [
+        { id: 'magnet', label: '🧲 Süper Mıknatıs', desc: 'Yakındaki ödülleri kendine çeker.' },
+        { id: 'double_coin', label: '💰 2x Altın Avcısı', desc: 'Altınlardan 2 kat para kazandırır.' },
+        { id: 'eco_fuel', label: '🔋 Hibrit Tasarruf', desc: '%35 daha az yakıt tüketir.' },
+        { id: 'flip_master', label: '🔄 Akrobasi Ustası', desc: 'Takla bonuslarından 2 kat ödül verir.' },
+        { id: 'turbo_start', label: '⚡ Turbo Çekirdek', desc: 'Nitro ve turbo süresi %60 uzar.' },
+        { id: 'feather_gravity', label: '🪶 Hafif Şasi', desc: 'Havada daha uzun süre süzülür.' },
+        { id: 'tank_grip', label: '⛓️ Çelik Pençe', desc: 'Dik yokuşlarda geri kaymaz.' },
+        { id: 'overdrive', label: '🔥 Aşırı Hız', desc: 'Maksimum hızı +%20 artırır.' },
+        { id: 'fuel_regen', label: '⛽ Güneş Paneli', desc: 'Giderken yavaşça yakıt yeniler.' },
+        { id: 'diamond_luck', label: '💎 Elmas Radarı', desc: 'Elmas ve sandıklardan ekstra altın verir.' }
+    ];
+
+    let carSkins = JSON.parse(localStorage.getItem('zt_customCars')) || [];
+    if (carSkins.length < 300) {
+        carSkins = [];
+        for (let i = 0; i < 300; i++) {
+            const cls = carClasses[i % carClasses.length];
+            const pref = prefixes[i % prefixes.length];
+            const suff = suffixes[Math.floor(i / prefixes.length) % suffixes.length];
+            const ability = specialAbilities[(i * 7 + Math.floor(i / 10)) % specialAbilities.length];
+            const hue = (i * 47) % 360;
+            carSkins.push({
+                id: `car_${i}`,
+                name: `#${i + 1} ${pref} ${suff}`,
+                className: cls.name,
+                body: i === 0 ? '#f59e0b' : `hsl(${hue}, 82%, 52%)`,
+                stripe: i === 0 ? '#1e293b' : `hsl(${(hue + 145) % 360}, 90%, 60%)`,
+                width: cls.w, height: cls.h, wheelRadius: cls.wheelR,
+                speedMult: +(cls.baseSpeed + ((i % 7) * 0.03)).toFixed(2),
+                gripMult: +(cls.baseGrip + (((i * 3) % 7) * 0.03)).toFixed(2),
+                airMult: +(cls.baseAir + (((i * 5) % 7) * 0.03)).toFixed(2),
+                ability: ability,
+                price: i === 0 ? 0 : 250 + (i * 100)
+            });
+        }
+    }
+
+    let ownedSkins = JSON.parse(localStorage.getItem('zt_ownedSkins')) || ['car_0'];
+    let selectedSkin = localStorage.getItem('zt_selectedSkin') || 'car_0';
+
+    // Günlük Görevler & Başarımlar
+    let dailyQuests = JSON.parse(localStorage.getItem('zt_quests')) || [
+        { id: 'q1', text: 'Tek seferde 3 takla at', target: 3, progress: 0, reward: 600, claimed: false },
+        { id: 'q2', text: '500m mesafeye ulaş', target: 500, progress: 0, reward: 500, claimed: false },
+        { id: 'q3', text: '20 öge (altın/elmas) topla', target: 20, progress: 0, reward: 450, claimed: false }
+    ];
+
+    let unlockedTrophies = JSON.parse(localStorage.getItem('zt_trophies')) || [];
+    const allTrophies = [
+        { id: 't1', name: 'İlk Adım', desc: '250m mesafeye ulaş' },
+        { id: 't2', name: 'Dağ Keçisi', desc: '1000m mesafeye ulaş' },
+        { id: 't3', name: 'Akrobat', desc: 'Tek uçuşta 3 takla at' },
+        { id: 't4', name: 'Ay Yolcusu', desc: 'Ay haritasında sürüş yap' },
+        { id: 't5', name: 'Polis Atlatıcı', desc: 'Polis modunda 400m kaç' },
+        { id: 't6', name: 'Boss Avcısı', desc: '1000m Boss noktasını geç' },
+        { id: 't7', name: 'Koleksiyoncu', desc: 'En az 3 arabaya sahip ol' },
+        { id: 't8', name: 'Bilim İnsanı', desc: 'Araç Birleştirme (Fusion) yap' }
+    ];
+
+    function unlockTrophy(id) {
+        if (!unlockedTrophies.includes(id)) {
+            unlockedTrophies.push(id);
+            const t = allTrophies.find(x => x.id === id);
+            if (t) showFloatingMessage(`🏆 KUPA: ${t.name}!`, "text-amber-300");
+            saveProgress();
+        }
+    }
+
+    function saveProgress() {
+        localStorage.setItem('zt_coins', totalCoins);
+        localStorage.setItem('zt_upgrades', JSON.stringify(upgrades));
+        localStorage.setItem('zt_tuning', JSON.stringify(tuning));
+        localStorage.setItem('zt_ownedSkins', JSON.stringify(ownedSkins));
+        localStorage.setItem('zt_selectedSkin', selectedSkin);
+        localStorage.setItem('zt_customCars', JSON.stringify(carSkins));
+        localStorage.setItem('zt_ownedDrivers', JSON.stringify(ownedDrivers));
+        localStorage.setItem('zt_selectedDriver', selectedDriver);
+        localStorage.setItem('zt_ownedExhausts', JSON.stringify(ownedExhausts));
+        localStorage.setItem('zt_selectedExhaust', selectedExhaust);
+        localStorage.setItem('zt_quests', JSON.stringify(dailyQuests));
+        localStorage.setItem('zt_trophies', JSON.stringify(unlockedTrophies));
+
+        document.getElementById('menu-coins').innerText = totalCoins;
+        document.getElementById('shop-coins').innerText = totalCoins;
+        document.getElementById('trophy-count').innerText = unlockedTrophies.length;
+    }
+
+    function getActiveCar() {
+        return carSkins.find(s => s.id === selectedSkin) || carSkins[0];
+    }
+
+    // --- OYUN DURUMU VE HARİTA AYARLARI ---
+    let isPlaying = false;
+    let currentMap = 'valley';
+    let currentMode = 'classic';
+    let currentWeather = 'clear';
+
+    let score = 0;
+    let runCoins = 0;
+    let fuel = 100;
+    let nitro = 100;
+    let startX = 200;
+    let maxDistance = 0;
+    let runCollectedCount = 0;
+
+    // Özel Güçlendirmeler ve Mod Değişkenleri
+    let turboTimer = 0;
+    let shieldTimer = 0;
+    let gravityInvertTimer = 0;
+    let feverTimer = 0;
+    let comboCount = 0;
+    let slowMoTimer = 0;
+
+    // Mod-Özel Değişkenler
+    let policeX = -150;
+    let timeAttackLeft = 25;
+    let nextCheckpointDist = 250;
+    let bossActive = false;
+    let bossX = 0;
+    let nextBossDist = 1000;
+
+    const keys = { gas: false, brake: false, nitro: false, parachute: false, grapple: false };
+
+    const car = {
+        x: 200, y: 200, vx: 0, vy: 0,
+        angle: 0, angularVelocity: 0,
+        width: 90, height: 36, wheelRadius: 18, wheelBase: 58,
+        onGround: false, airRotation: 0, upsideDownTimer: 0,
+        grappleTarget: null
+    };
+
+    let items = [];
+    let interactables = []; // Trambolin, Hız Şeridi, Ters Yerçekimi, Hazine Sandığı
+    let particles = [];
+    let weatherDrops = [];
+    let lightningAlpha = 0;
+    let lastGenX = 400;
+    let genCount = 0;
+
+    // --- HARİTA TEMALARI ---
+    const mapThemes = {
+        valley: { sky: '#0f172a', mountain: '#162032', ground: '#1e293b', top: '#10b981', gravity: 0.56, grip: 1.0, amp: 1.0 },
+        moon:   { sky: '#05070f', mountain: '#111827', ground: '#374151', top: '#9ca3af', gravity: 0.28, grip: 0.88, amp: 1.15 },
+        mars:   { sky: '#2a0e09', mountain: '#451a12', ground: '#7c2d12', top: '#ea580c', gravity: 0.45, grip: 0.95, amp: 1.25 },
+        ice:    { sky: '#082f49', mountain: '#0c4a6e', ground: '#1e3a8a', top: '#7dd3fc', gravity: 0.55, grip: 0.58, amp: 0.95 },
+        volcano:{ sky: '#1f0808', mountain: '#3b0d0c', ground: '#292524', top: '#ef4444', gravity: 0.56, grip: 1.02, amp: 1.3 },
+        neon:   { sky: '#05010d', mountain: '#170533', ground: '#0f0724', top: '#d946ef', gravity: 0.56, grip: 1.05, amp: 1.1 }
+    };
+
+    function getTerrainHeight(x) {
+        const theme = mapThemes[currentMap] || mapThemes.valley;
+        const base = canvas.height * 0.68;
+        if (x < 350) return base;
+
+        if (currentMode === 'jump') {
+            // Dev Rampa ve Uçurum Atlama Modu
+            const cycle = (x - 350) % 2400;
+            if (cycle < 900) return base - (cycle * 0.32); // Dev rampa yukarı
+            return base + 320; // Derin uçurum inişi
+        }
+
+        const distFactor = Math.min(2.5, 1 + (x - 350) / 15000) * theme.amp;
+        const h1 = Math.sin(x * 0.0028) * 110 * distFactor;
+        const h2 = Math.sin(x * 0.0072 + 1.4) * 50 * distFactor;
+        const h3 = Math.cos(x * 0.015) * 18;
+        return base + h1 + h2 + h3;
+    }
+
+    // --- DÜNYA ÖGELERİ VE YOL ÜSTÜ ETKİLEŞİMLER ÜRETİMİ ---
+    function generateWorld(targetX) {
+        while (lastGenX < targetX && genCount < 350) {
+            const step = 130 + Math.random() * 75;
+            lastGenX += step;
+            genCount++;
+            const gy = getTerrainHeight(lastGenX);
+
+            // Toplanabilir Öğeler
+            if (genCount % 14 === 0) {
+                items.push({ x: lastGenX, y: gy - 26, type: 'fuel', collected: false });
+            } else if (genCount % 11 === 0) {
+                items.push({ x: lastGenX, y: gy - 55, type: 'diamond', collected: false });
+            } else if (genCount % 17 === 0) {
+                items.push({ x: lastGenX, y: gy - 32, type: 'shield', collected: false });
+            } else {
+                const arc = (genCount % 5 === 0) ? 95 : 28;
+                items.push({ x: lastGenX, y: gy - arc, type: 'coin', collected: false });
+            }
+
+            // Yol Üstü Özel Etkileşim Platformları
+            if (genCount % 15 === 0) {
+                interactables.push({ x: lastGenX + 40, y: gy - 8, type: 'trampoline', used: false });
+            } else if (genCount % 19 === 0) {
+                interactables.push({ x: lastGenX + 40, y: gy - 4, type: 'boostpad', used: false });
+            } else if (genCount % 26 === 0) {
+                interactables.push({ x: lastGenX + 40, y: gy - 35, type: 'grav_flip', used: false });
+            } else if (genCount % 32 === 0) {
+                interactables.push({ x: lastGenX + 40, y: gy - 22, type: 'chest', used: false });
+            }
+        }
+    }
+
+    function spawnParticle(x, y, vx, vy, color, size) {
+        if (particles.length > 55) particles.shift();
+        particles.push({ x, y, vx, vy, color, size, life: 1.0 });
+    }
+
+    function showFloatingMessage(text, colorClass) {
+        const area = document.getElementById('message-area');
+        if (!area) return;
+        const el = document.createElement('div');
+        el.className = `floating-msg font-game text-sm sm:text-lg drop-shadow-md ${colorClass}`;
+        el.innerText = text;
+        area.appendChild(el);
+        setTimeout(() => el.remove(), 1100);
+    }
+
+    // --- FİZİK GÜNCELLEMESİ ---
+    function updatePhysics() {
+        if (!isPlaying) return;
+
+        const theme = mapThemes[currentMap] || mapThemes.valley;
+        const activeCar = getActiveCar();
+        const abilityId = activeCar.ability.id;
+
+        // Zamanlayıcılar
+        if (turboTimer > 0) turboTimer--;
+        if (shieldTimer > 0) shieldTimer--;
+        if (gravityInvertTimer > 0) gravityInvertTimer--;
+        if (feverTimer > 0) {
+            feverTimer--;
+            // Altın Yağmuru (Fever Modu)
+            if (feverTimer % 12 === 0) {
+                const rainX = car.x + 120 + Math.random() * 250;
+                items.push({ x: rainX, y: getTerrainHeight(rainX) - 45, type: 'coin', collected: false });
+            }
+        }
+        if (slowMoTimer > 0) slowMoTimer--;
+
+        // Zaman Karşı Yarış Kontrolü
+        if (currentMode === 'time') {
+            timeAttackLeft -= 1 / 60;
+            if (maxDistance >= nextCheckpointDist) {
+                timeAttackLeft += 15;
+                nextCheckpointDist += 250;
+                playSound('fuel');
+                showFloatingMessage("⏱️ CHECKPOINT +15 SN!", "text-sky-400");
+            }
+            if (timeAttackLeft <= 0) {
+                endGame("SÜRE DOLDU!");
+                return;
+            }
+        }
+
+        // Polis Kovalamacası Kontrolü
+        if (currentMode === 'police') {
+            const policeSpeed = 9.5 + Math.min(4.5, maxDistance / 300);
+            policeX += policeSpeed;
+            if (maxDistance >= 400) unlockTrophy('t5');
+            if (policeX >= car.x - 45) {
+                playSound('crash');
+                endGame("POLİS YAKALADI!");
+                return;
+            }
+        }
+
+        // Boss Yarışı Kontrolü
+        if (currentMode === 'boss') {
+            if (!bossActive && maxDistance >= nextBossDist - 150) {
+                bossActive = true;
+                bossX = car.x + 250;
+                showFloatingMessage("👹 DEV BOSS GELDİ! ONDAN ÖNCE GEÇ!", "text-rose-500");
+            }
+            if (bossActive) {
+                bossX += 11.2;
+                if (maxDistance >= nextBossDist) {
+                    bossActive = false;
+                    nextBossDist += 1000;
+                    totalCoins += 500;
+                    runCoins += 500;
+                    unlockTrophy('t6');
+                    playSound('flip');
+                    showFloatingMessage("🏆 BOSS YENİLDİ! +500💰", "text-amber-300");
+                }
+            }
+        }
+
+        // Yakıt Tüketimi
+        const fuelEff = (1 - (upgrades.fuelTank - 1) * 0.13) * (abilityId === 'eco_fuel' ? 0.65 : 1.0);
+        fuel -= (keys.gas ? 0.14 : 0.04) * fuelEff;
+        if (abilityId === 'fuel_regen' && Math.abs(car.vx) > 2) fuel = Math.min(100, fuel + 0.035);
+
+        if (fuel <= 0) {
+            fuel = 0;
+            updateHUD();
+            endGame("YAKIT BİTTİ!");
+            return;
+        }
+
+        // Manuel Nitro Kullanımı
+        let usingManualNitro = false;
+        if (keys.nitro && nitro > 0) {
+            usingManualNitro = true;
+            const drain = abilityId === 'turbo_start' ? 0.45 : 0.75;
+            nitro = Math.max(0, nitro - drain);
+        } else {
+            nitro = Math.min(100, nitro + 0.12);
+        }
+
+        // Yerçekimi (Ay, Ters Yerçekimi, Volkan Sıcak Hava Akımı ve Planör Etkisi)
+        let grav = theme.gravity * (abilityId === 'feather_gravity' ? 0.82 : 1.0);
+        if (gravityInvertTimer > 0) grav = -Math.abs(grav) * 0.65; // Ters yerçekimi tavan sürüşü!
+
+        // Volkan haritasında yükselen sıcak hava akımları
+        if (currentMap === 'volcano' && Math.sin(car.x * 0.005) > 0.7 && !car.onGround) {
+            grav -= 0.25;
+        }
+
+        // Paraşüt / Planör Kanadı (Havadayken yavaş süzülme)
+        if (keys.parachute && !car.onGround && car.vy > 0) {
+            grav *= 0.25;
+            car.vy *= 0.92;
+        }
+
+        car.vy += grav;
+
+        // Kanca (Grappling Hook) Çekişi
+        if (keys.grapple) {
+            if (!car.grappleTarget) {
+                car.grappleTarget = { x: car.x + 220, y: getTerrainHeight(car.x + 220) - 140 };
+            }
+            const gdx = car.grappleTarget.x - car.x;
+            const gdy = car.grappleTarget.y - car.y;
+            const gdist = Math.hypot(gdx, gdy);
+            if (gdist > 30) {
+                car.vx += (gdx / gdist) * 0.75;
+                car.vy += (gdy / gdist) * 0.75;
+            }
+        } else {
+            car.grappleTarget = null;
+        }
+
+        // Tekerlek Konumları ve Zemin Teması
+        const wScale = tuning.wheelScale || 1.0;
+        const effectiveWheelR = (activeCar.wheelRadius || 18) * wScale;
+        const cosA = Math.cos(car.angle);
+        const sinA = Math.sin(car.angle);
+
+        const rearWheelX = car.x - cosA * (car.wheelBase / 2) - sinA * 14;
+        const rearWheelY = car.y - sinA * (car.wheelBase / 2) + cosA * 14;
+        const frontWheelX = car.x + cosA * (car.wheelBase / 2) - sinA * 14;
+        const frontWheelY = car.y + sinA * (car.wheelBase / 2) + cosA * 14;
+
+        const groundRearY = getTerrainHeight(rearWheelX);
+        const groundFrontY = getTerrainHeight(frontWheelX);
+
+        // Ters yerçekiminde tavan sınırı (camY üstü)
+        const ceilingY = groundRearY - 420;
+        let touchingSurface = false;
+
+        if (gravityInvertTimer > 0) {
+            if (car.y - effectiveWheelR <= ceilingY) {
+                car.y = ceilingY + effectiveWheelR;
+                car.vy = 0;
+                touchingSurface = true;
+                car.angle += (Math.PI - car.angle) * 0.15;
+            }
+        } else {
+            const rearTouching = rearWheelY + effectiveWheelR >= groundRearY - 4;
+            const frontTouching = frontWheelY + effectiveWheelR >= groundFrontY - 4;
+            touchingSurface = rearTouching || frontTouching;
+        }
+
+        const wasInAir = !car.onGround;
+        car.onGround = touchingSurface;
+
+        if (car.onGround) {
+            // Havada Takla Ödülü & Kombo
+            if (wasInAir && Math.abs(car.airRotation) > Math.PI * 1.65) {
+                const flips = Math.max(1, Math.round(Math.abs(car.airRotation) / (Math.PI * 2)));
+                const flipMult = abilityId === 'flip_master' ? 2 : 1;
+                const bonusCoins = flips * 50 * flipMult;
+                score += flips * 500 * flipMult;
+                runCoins += bonusCoins;
+                totalCoins += bonusCoins;
+                fuel = Math.min(100, fuel + 25 * flipMult);
+                nitro = Math.min(100, nitro + 35);
+                comboCount += flips;
+
+                // Günlük Görev & Başarım Güncelle
+                dailyQuests[0].progress = Math.max(dailyQuests[0].progress, flips);
+                if (flips >= 3) unlockTrophy('t3');
+
+                // Kombo 3'e ulaşınca Altın Yağmuru (Fever Modu) başlat!
+                if (comboCount >= 3) {
+                    feverTimer = 360;
+                    comboCount = 0;
+                    showFloatingMessage("🌟 ALTIN YAĞMURU (FEVER MODU)!", "text-yellow-300");
+                } else {
+                    showFloatingMessage(`🔄 ${flips}x TAKLA! +${bonusCoins}💰`, "text-purple-400");
+                }
+                playSound('flip');
+            }
+            car.airRotation = 0;
+
+            if (gravityInvertTimer <= 0) {
+                const targetSlope = Math.atan2(groundFrontY - groundRearY, car.wheelBase);
+                const normalizedAngle = Math.atan2(Math.sin(car.angle), Math.cos(car.angle));
+
+                // Kalkan aktifse takla atsan bile patlamazsın!
+                if (Math.abs(normalizedAngle) > Math.PI * 0.62) {
+                    if (shieldTimer > 0) {
+                        car.angle = targetSlope;
+                        car.vy = -8;
+                        showFloatingMessage("🛡️ KALKAN KURTARDI!", "text-cyan-400");
+                    } else {
+                        car.upsideDownTimer++;
+                        car.vx *= 0.85;
+                        if (car.upsideDownTimer > 35) {
+                            playSound('crash');
+                            endGame("ARABA TAKLA ATTI!");
+                            return;
+                        }
+                    }
+                } else {
+                    car.upsideDownTimer = 0;
+                    const springBonus = tuning.springStiffness === 1 ? 0.16 : tuning.springStiffness === 3 ? 0.32 : 0.23;
+                    car.angle += (targetSlope - car.angle) * (springBonus + (upgrades.suspension - 1) * 0.02);
+                    car.angularVelocity = 0;
+                }
+
+                const avgGroundY = (groundRearY + groundFrontY) / 2;
+                const targetCarY = avgGroundY - effectiveWheelR - 10;
+                if (car.y > targetCarY) {
+                    car.y = targetCarY;
+                    car.vy = 0;
+                }
+            }
+
+            // Hız ve Tutuş Hesaplaması (Yağmur/Buz kayganlığı + Tekerlek boyutu etkisi)
+            const weatherGrip = (currentWeather === 'rain' || currentWeather === 'storm') ? 0.78 : 1.0;
+            const wheelSpeedFactor = wScale > 1.1 ? 0.94 : wScale < 0.9 ? 1.08 : 1.0;
+            const boostMult = (turboTimer > 0 || usingManualNitro) ? 1.5 : 1.0;
+            const overdriveMult = abilityId === 'overdrive' ? 1.2 : 1.0;
+
+            const enginePower = (0.45 + (upgrades.engine - 1) * 0.065) * activeCar.speedMult * boostMult * wheelSpeedFactor;
+            const tireGrip = (1 + (upgrades.tires - 1) * 0.08) * activeCar.gripMult * theme.grip * weatherGrip;
+            const maxSpeed = (14.8 + (upgrades.engine - 1) * 1.4) * activeCar.speedMult * overdriveMult * boostMult;
+
+            if (keys.gas || usingManualNitro || turboTimer > 0) {
+                car.vx += Math.cos(car.angle) * enginePower * tireGrip;
+                if (Math.random() < 0.65) {
+                    const exObj = exhausts.find(e => e.id === selectedExhaust) || exhausts[0];
+                    const pCol = exObj.color === 'rainbow' ? `hsl(${(Date.now() / 5) % 360}, 90%, 60%)` : (usingManualNitro ? '#38bdf8' : exObj.color);
+                    spawnParticle(rearWheelX, groundRearY, -car.vx * 0.3 - 2, -Math.random() * 3, pCol, usingManualNitro ? 8 : 5);
+                }
+            }
+            if (keys.brake) {
+                car.vx -= Math.cos(car.angle) * (enginePower * 0.9);
+            }
+
+            const basePull = abilityId === 'tank_grip' ? 0.05 : 0.28;
+            car.vx += Math.sin(car.angle) * Math.max(0.05, basePull - (upgrades.tires - 1) * 0.025);
+            car.vx *= (currentMap === 'ice' ? 0.988 : 0.972);
+            car.vx = Math.max(-8, Math.min(maxSpeed, car.vx));
+
+        } else {
+            // Havada Yükseklik Sinematik Slow-Motion Kontrolü
+            const groundBelow = getTerrainHeight(car.x);
+            if (groundBelow - car.y > 260 && car.vy > 2) {
+                slowMoTimer = 10;
+            }
+
+            const airTorque = (0.0045 + (upgrades.suspension - 1) * 0.0007) * activeCar.airMult;
+            if (keys.gas) car.angularVelocity += airTorque;
+            if (keys.brake) car.angularVelocity -= airTorque;
+            car.angularVelocity *= 0.96;
+            car.angle += car.angularVelocity;
+            car.airRotation += car.angularVelocity;
+        }
+
+        // Sinematik Slow-Motion Hız Çarpanı
+        const timeScale = slowMoTimer > 0 ? 0.55 : 1.0;
+        car.x += car.vx * timeScale;
+        car.y += car.vy * timeScale;
+
+        if (car.x < 100) { car.x = 100; car.vx = 0; }
+
+        const currentDist = Math.max(0, Math.floor((car.x - startX) / 15));
+        if (currentDist > maxDistance) {
+            score += (currentDist - maxDistance) * 2;
+            maxDistance = currentDist;
+            dailyQuests[1].progress = Math.max(dailyQuests[1].progress, maxDistance);
+            if (maxDistance >= 250) unlockTrophy('t1');
+            if (maxDistance >= 1000) unlockTrophy('t2');
+        }
+
+        generateWorld(car.x + canvas.width);
+
+        // Yol Üstü Etkileşimler (Trambolin, Hız Şeridi, Ters Yerçekimi, Hazine Sandığı)
+        interactables.forEach(obj => {
+            if (obj.used) return;
+            if (Math.hypot(car.x - obj.x, car.y - obj.y) < 62) {
+                obj.used = true;
+                if (obj.type === 'trampoline') {
+                    car.vy = -17.5;
+                    car.onGround = false;
+                    playSound('flip');
+                    showFloatingMessage("⏫ DEV TRAMBOLİN!", "text-amber-400");
+                } else if (obj.type === 'boostpad') {
+                    car.vx += 13;
+                    turboTimer = 110;
+                    playSound('fuel');
+                    showFloatingMessage("⏩ HIZLANDIRMA ŞERİDİ!", "text-emerald-400");
+                } else if (obj.type === 'grav_flip') {
+                    gravityInvertTimer = 300; // 5 saniye tavan sürüşü
+                    car.vy = -10;
+                    playSound('flip');
+                    showFloatingMessage("🙃 YERÇEKİMİ TERSİNE DÖNDÜ!", "text-purple-400");
+                } else if (obj.type === 'chest') {
+                    const chestReward = abilityId === 'diamond_luck' ? 400 : 250;
+                    runCoins += chestReward;
+                    totalCoins += chestReward;
+                    playSound('flip');
+                    showFloatingMessage(`🎁 HAZİNE SANDIĞI! +${chestReward}💰`, "text-yellow-300");
+                }
+            }
+        });
+
+        // Toplanabilir Ödüller
+        const pickupRange = abilityId === 'magnet' ? 200 : 58;
+        const trailerMult = tuning.hasTrailer ? 2 : 1;
+
+        for (let i = items.length - 1; i >= 0; i--) {
+            const item = items[i];
+            if (item.collected) continue;
+            const dx = car.x - item.x;
+            const dy = car.y - item.y;
+            const dist = Math.hypot(dx, dy);
+
+            if (abilityId === 'magnet' && dist < pickupRange && dist > 30) {
+                item.x += dx * 0.14;
+                item.y += dy * 0.14;
+            }
+
+            if (dist < (abilityId === 'magnet' ? 68 : 58)) {
+                item.collected = true;
+                runCollectedCount++;
+                dailyQuests[2].progress = Math.max(dailyQuests[2].progress, runCollectedCount);
+
+                if (item.type === 'fuel') {
+                    fuel = 100;
+                    playSound('fuel');
+                    showFloatingMessage("⛽ YAKIT DOLDU!", "text-emerald-400");
+                } else if (item.type === 'shield') {
+                    shieldTimer = 480; // 8 saniye enerji kalkanı
+                    playSound('fuel');
+                    showFloatingMessage("🛡️ ENERJİ KALKANI AKTİF!", "text-cyan-400");
+                } else if (item.type === 'diamond') {
+                    const rew = (abilityId === 'diamond_luck' ? 250 : 100) * trailerMult;
+                    runCoins += rew;
+                    totalCoins += rew;
+                    playSound('flip');
+                    showFloatingMessage(`💎 ELMAS! +${rew}💰`, "text-cyan-300");
+                } else {
+                    const rew = (abilityId === 'double_coin' ? 50 : 25) * trailerMult;
+                    runCoins += rew;
+                    totalCoins += rew;
+                    playSound('coin');
+                }
+            }
+        }
+
+        // Parçacık Güncellemesi
+        for (let i = particles.length - 1; i >= 0; i--) {
+            const p = particles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.life -= 0.03;
+            if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        // Dinamik Hava Durumu Parçacıkları
+        if (currentWeather !== 'clear') {
+            if (weatherDrops.length < 60) {
+                weatherDrops.push({
+                    x: Math.random() * canvas.width,
+                    y: -10,
+                    speed: currentWeather === 'snow' ? 2 + Math.random() * 2 : 11 + Math.random() * 5
+                });
+            }
+            weatherDrops.forEach(d => {
+                d.y += d.speed;
+                d.x -= currentWeather === 'snow' ? Math.sin(d.y * 0.02) : 2.5;
+                if (d.y > canvas.height) { d.y = -10; d.x = Math.random() * canvas.width; }
+            });
+            if (currentWeather === 'storm' && Math.random() < 0.004) {
+                lightningAlpha = 0.65;
+            }
+        }
+        if (lightningAlpha > 0) lightningAlpha *= 0.85;
+
+        updateHUD();
+    }
+
+    function updateHUD() {
+        document.getElementById('distance-display').innerText = maxDistance;
+        document.getElementById('coin-display').innerText = `${runCoins} 💰`;
+
+        const fuelPct = Math.max(0, Math.round(fuel));
+        document.getElementById('fuel-text').innerText = fuelPct + '%';
+        document.getElementById('fuel-bar').style.width = fuelPct + '%';
+
+        const nitroPct = Math.max(0, Math.round(nitro));
+        document.getElementById('nitro-text').innerText = nitroPct + '%';
+        document.getElementById('nitro-bar').style.width = nitroPct + '%';
+
+        // Aktif Durum Rozetleri
+        const badges = [];
+        if (shieldTimer > 0) badges.push(`<span class="bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 px-2 py-0.5 rounded-md text-[10px] font-bold">🛡️ Kalkan ${Math.ceil(shieldTimer / 60)}s</span>`);
+        if (gravityInvertTimer > 0) badges.push(`<span class="bg-purple-500/20 text-purple-300 border border-purple-500/40 px-2 py-0.5 rounded-md text-[10px] font-bold">🙃 Ters Çekim ${Math.ceil(gravityInvertTimer / 60)}s</span>`);
+        if (feverTimer > 0) badges.push(`<span class="bg-yellow-500/20 text-yellow-300 border border-yellow-500/40 px-2 py-0.5 rounded-md text-[10px] font-bold">🌟 Fever Modu</span>`);
+        if (currentMode === 'time') badges.push(`<span class="bg-rose-500/20 text-rose-300 border border-rose-500/40 px-2 py-0.5 rounded-md text-[10px] font-bold">⏱️ Süre: ${Math.ceil(timeAttackLeft)}s</span>`);
+        if (currentMode === 'police') badges.push(`<span class="bg-red-600/30 text-red-300 border border-red-500/50 px-2 py-0.5 rounded-md text-[10px] font-bold">🚨 Polis: ${Math.max(0, Math.round((car.x - policeX) / 15))}m</span>`);
+        if (slowMoTimer > 0) badges.push(`<span class="bg-indigo-500/30 text-indigo-200 px-2 py-0.5 rounded-md text-[10px] font-bold">🎬 Ağır Çekim</span>`);
+
+        document.getElementById('status-badges').innerHTML = badges.join('');
+    }
+
+    // --- ÇİZİM FONKSİYONLARI ---
+    function draw() {
+        const theme = mapThemes[currentMap] || mapThemes.valley;
+        ctx.fillStyle = theme.sky;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        const camX = car.x - canvas.width * 0.28;
+        const camY = (car.y - canvas.height * 0.55) * 0.6;
+
+        // Parallax Dağlar
+        ctx.fillStyle = theme.mountain;
+        ctx.beginPath();
+        ctx.moveTo(0, canvas.height);
+        for (let sx = 0; sx <= canvas.width + 90; sx += 90) {
+            const wx = sx + camX * 0.25;
+            const mh = canvas.height * 0.45 + Math.sin(wx * 0.002) * 90 + Math.cos(wx * 0.005) * 45;
+            ctx.lineTo(sx, mh);
+        }
+        ctx.lineTo(canvas.width, canvas.height);
+        ctx.fill();
+
+        ctx.save();
+        ctx.translate(-camX, -camY);
+
+        // Araziyi Çiz
+        const startDrawX = Math.floor(camX / 24) * 24 - 48;
+        const endDrawX = camX + canvas.width + 72;
+
+        ctx.beginPath();
+        ctx.moveTo(startDrawX, canvas.height + camY + 500);
+        for (let x = startDrawX; x <= endDrawX; x += 24) ctx.lineTo(x, getTerrainHeight(x));
+        ctx.lineTo(endDrawX, canvas.height + camY + 500);
+        ctx.closePath();
+        ctx.fillStyle = theme.ground;
+        ctx.fill();
+
+        // Üst Yol Şeridi
+        ctx.beginPath();
+        for (let x = startDrawX; x <= endDrawX; x += 24) {
+            const y = getTerrainHeight(x);
+            if (x === startDrawX) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = theme.top;
+        ctx.lineWidth = 8;
+        ctx.stroke();
+
+        // Ters Yerçekimi Tavan Yolu (Aktifken çizilir)
+        if (gravityInvertTimer > 0) {
+            ctx.beginPath();
+            for (let x = startDrawX; x <= endDrawX; x += 24) {
+                const ty = getTerrainHeight(x) - 420;
+                if (x === startDrawX) ctx.moveTo(x, ty);
+                else ctx.lineTo(x, ty);
+            }
+            ctx.strokeStyle = '#c084fc';
+            ctx.lineWidth = 6;
+            ctx.stroke();
+        }
+
+        // Yol Üstü Etkileşim Platformları
+        interactables.forEach(obj => {
+            if (obj.used || obj.x < camX - 60 || obj.x > camX + canvas.width + 60) return;
+            ctx.save();
+            ctx.translate(obj.x, obj.y);
+            if (obj.type === 'trampoline') {
+                ctx.fillStyle = '#f59e0b';
+                ctx.fillRect(-22, -6, 44, 10);
+                ctx.fillStyle = '#fef08a';
+                ctx.fillText('⏫', -8, -10);
+            } else if (obj.type === 'boostpad') {
+                ctx.fillStyle = '#10b981';
+                ctx.fillRect(-26, -3, 52, 6);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillText('⏩', -8, -8);
+            } else if (obj.type === 'grav_flip') {
+                ctx.fillStyle = '#a855f7';
+                ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.fillText('🙃', 0, 5);
+            } else if (obj.type === 'chest') {
+                ctx.fillStyle = '#d97706';
+                ctx.fillRect(-16, -12, 32, 24);
+                ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2; ctx.strokeRect(-16, -12, 32, 24);
+            }
+            ctx.restore();
+        });
+
+        // Toplanabilir Ödüller
+        items.forEach(item => {
+            if (item.collected || item.x < camX - 60 || item.x > camX + canvas.width + 60) return;
+            ctx.save();
+            ctx.translate(item.x, item.y + Math.sin(Date.now() * 0.005 + item.x) * 4);
+            if (item.type === 'fuel') {
+                ctx.fillStyle = '#ef4444';
+                ctx.beginPath(); ctx.roundRect(-13, -16, 26, 32, 6); ctx.fill();
+                ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText('⛽', 0, 5);
+            } else if (item.type === 'shield') {
+                ctx.fillStyle = '#06b6d4';
+                ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText('🛡️', 0, 5);
+            } else if (item.type === 'diamond') {
+                ctx.fillStyle = '#22d3ee';
+                ctx.beginPath(); ctx.moveTo(0, -15); ctx.lineTo(13, 0); ctx.lineTo(0, 15); ctx.lineTo(-13, 0); ctx.closePath(); ctx.fill();
+            } else {
+                ctx.fillStyle = '#facc15';
+                ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#854d0e'; ctx.font = 'bold 13px Inter'; ctx.textAlign = 'center'; ctx.fillText('$', 0, 5);
+            }
+            ctx.restore();
+        });
+
+        // Hayalet Rakip (Ghost Mode) Çizimi
+        if (currentMode === 'ghost') {
+            const ghostWorldX = startX + Math.min(ghostBestDist, maxDistance + 120) * 15;
+            const ghostWorldY = getTerrainHeight(ghostWorldX) - 28;
+            ctx.save();
+            ctx.globalAlpha = 0.35;
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(ghostWorldX - 40, ghostWorldY - 15, 80, 26);
+            ctx.fillStyle = '#fff';
+            ctx.font = '10px Inter';
+            ctx.fillText('👻 REKOR', ghostWorldX - 22, ghostWorldY - 22);
+            ctx.restore();
+        }
+
+        // Polis Aracı (Polis Modu)
+        if (currentMode === 'police') {
+            const py = getTerrainHeight(policeX) - 28;
+            ctx.save();
+            ctx.translate(policeX, py);
+            ctx.fillStyle = '#1e293b'; ctx.fillRect(-42, -16, 84, 28);
+            ctx.fillStyle = '#ffffff'; ctx.fillRect(-15, -16, 30, 28);
+            ctx.fillStyle = Math.sin(Date.now() * 0.02) > 0 ? '#ef4444' : '#3b82f6';
+            ctx.fillRect(-8, -24, 16, 8);
+            ctx.restore();
+        }
+
+        // Boss Aracı (Boss Modu)
+        if (currentMode === 'boss' && bossActive) {
+            const by = getTerrainHeight(bossX) - 42;
+            ctx.save();
+            ctx.translate(bossX, by);
+            ctx.fillStyle = '#991b1b'; ctx.fillRect(-65, -28, 130, 48);
+            ctx.fillStyle = '#facc15'; ctx.font = 'bold 12px Inter'; ctx.fillText('👹 BOSS', -25, -34);
+            ctx.restore();
+        }
+
+        // Kanca İpi (Grappling Hook)
+        if (car.grappleTarget) {
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(car.x, car.y - 10);
+            ctx.lineTo(car.grappleTarget.x, car.grappleTarget.y);
+            ctx.stroke();
+        }
+
+        // Parçacıklar
+        particles.forEach(p => {
+            ctx.globalAlpha = Math.max(0, p.life);
+            ctx.fillStyle = p.color;
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+            ctx.globalAlpha = 1;
+        });
+
+        // Oyuncu Arabasını Çiz
+        drawCar();
+
+        ctx.restore();
+
+        // Gece Modu Far Işığı Efekti
+        if (currentMap === 'neon') {
+            ctx.save();
+            ctx.fillStyle = 'rgba(2, 6, 23, 0.62)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.globalCompositeOperation = 'destination-out';
+            const screenCarX = canvas.width * 0.28;
+            const screenCarY = canvas.height * 0.55;
+            const grad = ctx.createRadialGradient(screenCarX + 90, screenCarY, 20, screenCarX + 120, screenCarY, 280);
+            grad.addColorStop(0, 'rgba(0,0,0,1)');
+            grad.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = grad;
+            ctx.beginPath(); ctx.arc(screenCarX + 120, screenCarY, 280, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+        }
+
+        // Dinamik Hava Durumu Çizimi (Yağmur / Kar / Şimşek)
+        if (currentWeather !== 'clear') {
+            ctx.fillStyle = currentWeather === 'snow' ? '#ffffff' : '#7dd3fc';
+            weatherDrops.forEach(d => {
+                if (currentWeather === 'snow') {
+                    ctx.beginPath(); ctx.arc(d.x, d.y, 2.5, 0, Math.PI * 2); ctx.fill();
+                } else {
+                    ctx.fillRect(d.x, d.y, 1.5, 10);
+                }
+            });
+            if (lightningAlpha > 0.02) {
+                ctx.fillStyle = `rgba(255, 255, 255, ${lightningAlpha})`;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+        }
+    }
+
+    function drawWheel(x, y, radius, rotation) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rotation);
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.arc(0, 0, radius, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#64748b'; ctx.lineWidth = 3; ctx.stroke();
+        ctx.fillStyle = '#cbd5e1';
+        ctx.beginPath(); ctx.arc(0, 0, radius * 0.45, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+    }
+
+    function drawCar() {
+        const activeSkin = getActiveCar();
+        const drv = drivers.find(d => d.id === selectedDriver) || drivers[0];
+        const w = activeSkin.width || 90;
+        const h = activeSkin.height || 36;
+        const wRad = (activeSkin.wheelRadius || 18) * (tuning.wheelScale || 1.0);
+
+        ctx.save();
+        ctx.translate(car.x, car.y);
+        ctx.rotate(car.angle);
+
+        // Paraşüt / Planör Kanadı (Havada basılıyken)
+        if (keys.parachute && !car.onGround) {
+            ctx.fillStyle = '#c084fc';
+            ctx.beginPath();
+            ctx.arc(0, -h / 2 - 42, 42, Math.PI, 0);
+            ctx.fill();
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(-38, -h / 2 - 42); ctx.lineTo(-10, -h / 2);
+            ctx.moveTo(38, -h / 2 - 42); ctx.lineTo(10, -h / 2);
+            ctx.stroke();
+        }
+
+        // Kargo Römorku
+        if (tuning.hasTrailer) {
+            ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(-w / 2, 4); ctx.lineTo(-w / 2 - 22, 4); ctx.stroke();
+            ctx.fillStyle = '#b45309';
+            ctx.fillRect(-w / 2 - 64, -14, 42, 22);
+            ctx.fillStyle = '#facc15';
+            ctx.fillRect(-w / 2 - 56, -20, 26, 8);
+            drawWheel(-w / 2 - 43, 14, wRad * 0.85, car.x * 0.05);
+        }
+
+        // Süspansiyon Kolları
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(-20, 5); ctx.lineTo(-car.wheelBase / 2, 14);
+        ctx.moveTo(20, 5); ctx.lineTo(car.wheelBase / 2, 14);
+        ctx.stroke();
+
+        // Gövde
+        ctx.fillStyle = activeSkin.body;
+        ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h - 6, 8); ctx.fill(); ctx.stroke();
+
+        // Şerit
+        ctx.fillStyle = activeSkin.stripe;
+        ctx.fillRect(-w / 2 + 4, -4, w - 8, 6);
+
+        // Sürücü Kaskı
+        ctx.fillStyle = drv.helmet;
+        ctx.beginPath(); ctx.arc(0, -h / 2 - 7, 10, 0, Math.PI * 2); ctx.fill();
+
+        // Enerji Kalkanı Halesi
+        if (shieldTimer > 0) {
+            ctx.strokeStyle = 'rgba(34, 211, 238, 0.75)';
+            ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.arc(0, 0, w * 0.68, 0, Math.PI * 2); ctx.stroke();
+        }
+
+        const wheelSpin = car.x * 0.05;
+        drawWheel(-car.wheelBase / 2, 14, wRad, wheelSpin);
+        drawWheel(car.wheelBase / 2, 14, wRad, wheelSpin);
+
+        ctx.restore();
+    }
+
+    // --- ANA DÖNGÜ VE FPS SAYACI ---
+    let fpsFrames = 0;
+    let lastFpsTime = performance.now();
+    const fpsEl = document.getElementById('fps-display');
+
+    function loop(now) {
+        fpsFrames++;
+        if (now - lastFpsTime >= 500) {
+            const currentFps = Math.round((fpsFrames * 1000) / (now - lastFpsTime));
+            if (fpsEl) {
+                fpsEl.innerText = currentFps;
+                fpsEl.className = currentFps >= 45 ? 'text-emerald-400' : currentFps >= 25 ? 'text-amber-400' : 'text-rose-500';
+            }
+            fpsFrames = 0;
+            lastFpsTime = now;
+        }
+        updatePhysics();
+        draw();
+        requestAnimationFrame(loop);
+    }
+
+    // --- GARAJ & ATÖLYE RENDER SİSTEMİ ---
+    let shopPage = 1;
+    const CARS_PER_PAGE = 24;
+
+    function renderShop() {
+        document.getElementById('shop-coins').innerText = totalCoins;
+
+        // 1. 300+ Araç Grid
+        const skinsGrid = document.getElementById('skins-grid');
+        const searchVal = (document.getElementById('car-search')?.value || '').toLowerCase().trim();
+        const filterVal = document.getElementById('car-filter')?.value || 'all';
+
+        const filteredCars = carSkins.filter(skin => {
+            const owned = ownedSkins.includes(skin.id);
+            if (filterVal === 'owned' && !owned) return false;
+            if (filterVal !== 'all' && filterVal !== 'owned' && skin.className !== filterVal) return false;
+            if (searchVal) {
+                const hay = `${skin.name} ${skin.className} ${skin.ability.label}`.toLowerCase();
+                if (!hay.includes(searchVal)) return false;
+            }
+            return true;
+        });
+
+        const totalPages = Math.max(1, Math.ceil(filteredCars.length / CARS_PER_PAGE));
+        if (shopPage > totalPages) shopPage = totalPages;
+        const pageItems = filteredCars.slice((shopPage - 1) * CARS_PER_PAGE, shopPage * CARS_PER_PAGE);
+        document.getElementById('page-info').innerText = `Sayfa ${shopPage} / ${totalPages} (${filteredCars.length} Araç)`;
+
+        skinsGrid.innerHTML = pageItems.map(skin => {
+            const owned = ownedSkins.includes(skin.id);
+            const selected = selectedSkin === skin.id;
+            const canAfford = totalCoins >= skin.price;
+            return `
+                <div class="bg-slate-900 border-2 p-3 rounded-2xl flex flex-col justify-between gap-2 ${selected ? 'border-emerald-400' : 'border-slate-800'}">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-sky-300">${skin.className}</span>
+                            <div class="w-10 h-5 rounded border border-slate-600 flex items-center" style="background:${skin.body}">
+                                <div class="w-full h-1" style="background:${skin.stripe}"></div>
+                            </div>
+                        </div>
+                        <div class="font-bold text-white text-xs sm:text-sm">${skin.name}</div>
+                        <div class="mt-1 bg-indigo-950/80 border border-indigo-500/30 rounded-lg px-2 py-1">
+                            <div class="text-[10px] font-bold text-amber-300">${skin.ability.label}</div>
+                            <div class="text-[9px] text-slate-300">${skin.ability.desc}</div>
+                        </div>
+                    </div>
+                    <button type="button" data-skin="${skin.id}" class="skin-btn w-full py-2 rounded-lg font-bold text-xs cursor-pointer ${
+                        selected ? 'bg-emerald-500 text-slate-950' : owned ? 'bg-slate-700 text-white' : canAfford ? 'bg-yellow-400 text-slate-950' : 'bg-slate-800 text-slate-500 opacity-60'
+                    }">
+                        ${selected ? 'SEÇİLİ ✓' : owned ? 'SEÇ' : `${skin.price} 💰`}
+                    </button>
+                </div>
+            `;
+        }).join('');
+
+        // 2. Parça Yükseltmeleri
+        const upgConfigs = [
+            { key: 'engine', name: 'Motor Gücü', icon: '⚡', desc: 'Tırmanma torku ve maksimum hız' },
+            { key: 'suspension', name: 'Süspansiyon', icon: '🔩', desc: 'İniş dengesi ve havada dönüş hızı' },
+            { key: 'tires', name: 'Arazi Lastiği', icon: '🛞', desc: 'Buz ve yağmurda yüksek tutuş' },
+            { key: 'fuelTank', name: 'Yakıt Deposu', icon: '⛽', desc: 'Daha düşük yakıt tüketimi' }
+        ];
+        document.getElementById('upgrades-grid').innerHTML = upgConfigs.map(cfg => {
+            const lvl = upgrades[cfg.key];
+            const cost = lvl * 350;
+            return `
+                <div class="bg-slate-900 border border-slate-800 p-3.5 rounded-2xl flex items-center justify-between gap-2">
+                    <div>
+                        <div class="font-bold text-white text-sm">${cfg.icon} ${cfg.name} <span class="text-xs text-amber-400">(Sv.${lvl}/5)</span></div>
+                        <p class="text-[11px] text-slate-400">${cfg.desc}</p>
+                    </div>
+                    <button type="button" data-upg="${cfg.key}" class="upg-btn px-3.5 py-2 rounded-xl font-bold text-xs cursor-pointer ${lvl >= 5 ? 'bg-emerald-500/20 text-emerald-400' : totalCoins >= cost ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-500'}">
+                        ${lvl >= 5 ? 'MAX ✓' : `${cost} 💰`}
+                    </button>
+                </div>
+            `;
+        }).join('');
+
+        // 3. Sürücü Karakterler & Egzoz Efektleri
+        document.getElementById('drivers-grid').innerHTML = drivers.map(d => {
+            const owned = ownedDrivers.includes(d.id);
+            const sel = selectedDriver === d.id;
+            return `
+                <div class="bg-slate-900 border ${sel ? 'border-emerald-400' : 'border-slate-800'} p-3 rounded-xl text-center">
+                    <div class="text-3xl mb-1">${d.icon}</div>
+                    <div class="text-xs font-bold text-white mb-2">${d.name}</div>
+                    <button type="button" data-driver="${d.id}" class="driver-btn w-full py-1.5 rounded-lg text-xs font-bold cursor-pointer ${sel ? 'bg-emerald-500 text-slate-950' : owned ? 'bg-slate-700 text-white' : 'bg-yellow-400 text-slate-950'}">
+                        ${sel ? 'SEÇİLİ' : owned ? 'SEÇ' : `${d.price} 💰`}
+                    </button>
+                </div>
+            `;
+        }).join('');
+
+        document.getElementById('exhausts-grid').innerHTML = exhausts.map(ex => {
+            const owned = ownedExhausts.includes(ex.id);
+            const sel = selectedExhaust === ex.id;
+            return `
+                <div class="bg-slate-900 border ${sel ? 'border-emerald-400' : 'border-slate-800'} p-3 rounded-xl text-center">
+                    <div class="w-6 h-6 rounded-full mx-auto mb-1" style="background:${ex.color === 'rainbow' ? 'linear-gradient(45deg,red,yellow,lime,cyan,magenta)' : ex.color}"></div>
+                    <div class="text-xs font-bold text-white mb-2">${ex.name}</div>
+                    <button type="button" data-exhaust="${ex.id}" class="exhaust-btn w-full py-1.5 rounded-lg text-xs font-bold cursor-pointer ${sel ? 'bg-emerald-500 text-slate-950' : owned ? 'bg-slate-700 text-white' : 'bg-yellow-400 text-slate-950'}">
+                        ${sel ? 'SEÇİLİ' : owned ? 'SEÇ' : `${ex.price} 💰`}
+                    </button>
+                </div>
+            `;
+        }).join('');
+
+        // 4. Fusion Seçeneklerini Doldur
+        const ownedObjs = carSkins.filter(c => ownedSkins.includes(c.id));
+        const optsHtml = ownedObjs.map(c => `<option value="${c.id}">${c.name} (${c.ability.label})</option>`).join('');
+        document.getElementById('fusion-car-1').innerHTML = optsHtml;
+        document.getElementById('fusion-car-2').innerHTML = optsHtml;
+    }
+
+    // Garaj Tıklama Olayları (Event Delegation)
+    document.getElementById('skins-grid').addEventListener('click', (e) => {
+        const btn = e.target.closest('.skin-btn');
+        if (!btn) return;
+        const id = btn.getAttribute('data-skin');
+        const obj = carSkins.find(s => s.id === id);
+        if (!obj) return;
+        if (ownedSkins.includes(id)) {
+            selectedSkin = id; playSound('coin'); saveProgress(); renderShop();
+        } else if (totalCoins >= obj.price) {
+            totalCoins -= obj.price; ownedSkins.push(id); selectedSkin = id;
+            if (ownedSkins.length >= 3) unlockTrophy('t7');
+            playSound('fuel'); saveProgress(); renderShop();
+        }
+    });
+
+    document.getElementById('upgrades-grid').addEventListener('click', (e) => {
+        const btn = e.target.closest('.upg-btn');
+        if (!btn) return;
+        const key = btn.getAttribute('data-upg');
+        const cost = upgrades[key] * 350;
+        if (upgrades[key] < 5 && totalCoins >= cost) {
+            totalCoins -= cost; upgrades[key]++; playSound('fuel'); saveProgress(); renderShop();
+        }
+    });
+
+    document.getElementById('drivers-grid').addEventListener('click', (e) => {
+        const btn = e.target.closest('.driver-btn');
+        if (!btn) return;
+        const id = btn.getAttribute('data-driver');
+        const obj = drivers.find(d => d.id === id);
+        if (ownedDrivers.includes(id)) { selectedDriver = id; saveProgress(); renderShop(); }
+        else if (totalCoins >= obj.price) { totalCoins -= obj.price; ownedDrivers.push(id); selectedDriver = id; playSound('fuel'); saveProgress(); renderShop(); }
+    });
+
+    document.getElementById('exhausts-grid').addEventListener('click', (e) => {
+        const btn = e.target.closest('.exhaust-btn');
+        if (!btn) return;
+        const id = btn.getAttribute('data-exhaust');
+        const obj = exhausts.find(x => x.id === id);
+        if (ownedExhausts.includes(id)) { selectedExhaust = id; saveProgress(); renderShop(); }
+        else if (totalCoins >= obj.price) { totalCoins -= obj.price; ownedExhausts.push(id); selectedExhaust = id; playSound('fuel'); saveProgress(); renderShop(); }
+    });
+
+    // Araç Birleştirme (Fusion)
+    document.getElementById('do-fusion-btn').addEventListener('click', () => {
+        const id1 = document.getElementById('fusion-car-1').value;
+        const id2 = document.getElementById('fusion-car-2').value;
+        if (id1 === id2 || totalCoins < 1000) return;
+        const c1 = carSkins.find(c => c.id === id1);
+        const c2 = carSkins.find(c => c.id === id2);
+        if (!c1 || !c2) return;
+
+        totalCoins -= 1000;
+        const newId = `fusion_${Date.now()}`;
+        const hybrid = {
+            id: newId,
+            name: `🧬 ${c1.name.split(' ')[1]} + ${c2.name.split(' ')[1]}`,
+            className: 'Hibrit Fusion',
+            body: c1.body, stripe: c2.body,
+            width: 96, height: 36, wheelRadius: 21,
+            speedMult: +((c1.speedMult + c2.speedMult) * 0.6).toFixed(2),
+            gripMult: +((c1.gripMult + c2.gripMult) * 0.6).toFixed(2),
+            airMult: +((c1.airMult + c2.airMult) * 0.6).toFixed(2),
+            ability: c1.ability,
+            price: 0
+        };
+        carSkins.unshift(hybrid);
+        ownedSkins.push(newId);
+        selectedSkin = newId;
+        unlockTrophy('t8');
+        playSound('flip');
+        saveProgress();
+        renderShop();
+    });
+
+    // Garaj Sekme Geçişleri & Ayar Kaydırıcıları
+    document.querySelectorAll('.shop-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.shop-tab-btn').forEach(b => { b.classList.remove('bg-amber-500', 'text-slate-950'); b.classList.add('bg-slate-800', 'text-white'); });
+            btn.classList.remove('bg-slate-800', 'text-white'); btn.classList.add('bg-amber-500', 'text-slate-950');
+            document.querySelectorAll('.shop-tab-content').forEach(c => c.classList.add('hidden'));
+            document.getElementById(`tab-${btn.getAttribute('data-tab')}`).classList.remove('hidden');
+        });
+    });
+
+    document.getElementById('wheel-scale-slider').addEventListener('input', (e) => {
+        tuning.wheelScale = parseFloat(e.target.value);
+        document.getElementById('wheel-scale-val').innerText = tuning.wheelScale + 'x';
+        saveProgress();
+    });
+    document.getElementById('spring-slider').addEventListener('input', (e) => {
+        tuning.springStiffness = parseInt(e.target.value);
+        document.getElementById('spring-val').innerText = tuning.springStiffness === 1 ? 'Yumuşak' : tuning.springStiffness === 3 ? 'Sert' : 'Orta';
+        saveProgress();
+    });
+    document.getElementById('toggle-trailer-btn').addEventListener('click', (e) => {
+        tuning.hasTrailer = !tuning.hasTrailer;
+        e.target.innerText = tuning.hasTrailer ? 'Römork: AÇIK (+2x Altın Aktif!)' : 'Römork: KAPALI (Açılırsa +2x Altın!)';
+        saveProgress();
+    });
+
+    document.getElementById('prev-page-btn').addEventListener('click', () => { if (shopPage > 1) { shopPage--; renderShop(); } });
+    document.getElementById('next-page-btn').addEventListener('click', () => { shopPage++; renderShop(); });
+    document.getElementById('car-search').addEventListener('input', () => { shopPage = 1; renderShop(); });
+    document.getElementById('car-filter').addEventListener('change', () => { shopPage = 1; renderShop(); });
+
+    // --- MODALLAR: GÜNLÜK GÖREVLER, ŞANS ÇARKI VE KUPALAR ---
+    function openModal(title, html) {
+        document.getElementById('modal-title').innerText = title;
+        document.getElementById('modal-body').innerHTML = html;
+        document.getElementById('modal-overlay').classList.remove('hidden');
+    }
+    document.getElementById('close-modal-btn').addEventListener('click', () => document.getElementById('modal-overlay').classList.add('hidden'));
+
+    document.getElementById('open-quests-btn').addEventListener('click', () => {
+        const html = dailyQuests.map((q, idx) => {
+            const done = q.progress >= q.target;
+            return `
+                <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 flex justify-between items-center">
+                    <div>
+                        <div class="text-xs font-bold text-white">${q.text}</div>
+                        <div class="text-[11px] text-slate-400">İlerleme: ${Math.min(q.progress, q.target)} / ${q.target}</div>
+                    </div>
+                    <button type="button" data-qidx="${idx}" class="claim-q-btn px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${q.claimed ? 'bg-slate-800 text-slate-500' : done ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-amber-400'}">
+                        ${q.claimed ? 'ALINDI ✓' : done ? `ÖDÜLÜ AL (+${q.reward}💰)` : `${q.reward} 💰`}
+                    </button>
+                </div>
+            `;
+        }).join('');
+        openModal('📋 GÜNLÜK GÖREVLER', html);
+    });
+
+    document.getElementById('modal-body').addEventListener('click', (e) => {
+        const qBtn = e.target.closest('.claim-q-btn');
+        if (qBtn) {
+            const idx = parseInt(qBtn.getAttribute('data-qidx'));
+            const q = dailyQuests[idx];
+            if (q && q.progress >= q.target && !q.claimed) {
+                q.claimed = true;
+                totalCoins += q.reward;
+                playSound('flip');
+                saveProgress();
+                document.getElementById('open-quests-btn').click();
+            }
+        }
+        if (e.target.id === 'spin-wheel-action') {
+            const prizes = [
+                { label: '+300 Altın 💰', coins: 300 },
+                { label: '+750 Altın 💰', coins: 750 },
+                { label: '+1500 Süper Ödül 💎', coins: 1500 },
+                { label: 'Rastgele Yeni Araba 🏎️', car: true }
+            ];
+            const win = prizes[Math.floor(Math.random() * prizes.length)];
+            if (win.coins) totalCoins += win.coins;
+            if (win.car) {
+                const unowned = carSkins.filter(c => !ownedSkins.includes(c.id));
+                if (unowned.length > 0) {
+                    const rndCar = unowned[Math.floor(Math.random() * unowned.length)];
+                    ownedSkins.push(rndCar.id);
+                    win.label = `Yeni Araç: ${rndCar.name}!`;
+                }
+            }
+            playSound('flip');
+            saveProgress();
+            document.getElementById('wheel-result').innerText = `🎉 KAZANDIN: ${win.label}`;
+        }
+    });
+
+    document.getElementById('open-wheel-btn').addEventListener('click', () => {
+        openModal('🎡 GÜNLÜK ŞANS ÇARKI', `
+            <div class="text-center py-4 space-y-4">
+                <div class="text-6xl">🎡</div>
+                <p class="text-xs text-slate-300">Çarkı çevir ve altın, elmas veya kilitli bir araba kazan!</p>
+                <div id="wheel-result" class="text-sm font-game text-amber-400"></div>
+                <button id="spin-wheel-action" type="button" class="bg-gradient-to-r from-amber-500 to-orange-600 text-slate-950 font-game px-6 py-3 rounded-full text-sm cursor-pointer">
+                    ÇARKI ÇEVİR!
+                </button>
+            </div>
+        `);
+    });
+
+    document.getElementById('open-trophies-btn').addEventListener('click', () => {
+        const html = allTrophies.map(t => {
+            const has = unlockedTrophies.includes(t.id);
+            return `
+                <div class="bg-slate-950 p-3 rounded-xl border ${has ? 'border-amber-400/60' : 'border-slate-800 opacity-50'} flex items-center gap-3">
+                    <span class="text-2xl">${has ? '🏆' : '🔒'}</span>
+                    <div>
+                        <div class="text-xs font-bold text-white">${t.name}</div>
+                        <div class="text-[11px] text-slate-400">${t.desc}</div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+        openModal('🏆 BAŞARIM VE KUPA ODASI', html);
+    });
+
+    // --- KONTROLLER ---
+    function bindHoldBtn(id, keyName) {
+        const el = document.getElementById(id);
+        const setVal = (v) => {
+            keys[keyName] = v;
+            if (v) el.classList.add('pedal-active'); else el.classList.remove('pedal-active');
+        };
+        el.addEventListener('mousedown', (e) => { e.preventDefault(); setVal(true); });
+        el.addEventListener('mouseup', (e) => { e.preventDefault(); setVal(false); });
+        el.addEventListener('mouseleave', () => setVal(false));
+        el.addEventListener('touchstart', (e) => { e.preventDefault(); setVal(true); });
+        el.addEventListener('touchend', (e) => { e.preventDefault(); setVal(false); });
+    }
+    bindHoldBtn('btn-gas', 'gas');
+    bindHoldBtn('btn-brake', 'brake');
+    bindHoldBtn('btn-nitro', 'nitro');
+    bindHoldBtn('btn-parachute', 'parachute');
+    bindHoldBtn('btn-grapple', 'grapple');
+
+    window.addEventListener('keydown', (e) => {
+        const k = e.key.toLowerCase();
+        if (e.key === 'ArrowRight' || k === 'd') keys.gas = true;
+        if (e.key === 'ArrowLeft' || k === 'a') keys.brake = true;
+        if (k === 'n' || e.key === ' ') keys.nitro = true;
+        if (k === 'p') keys.parachute = true;
+        if (k === 'g') keys.grapple = true;
+    });
+    window.addEventListener('keyup', (e) => {
+        const k = e.key.toLowerCase();
+        if (e.key === 'ArrowRight' || k === 'd') keys.gas = false;
+        if (e.key === 'ArrowLeft' || k === 'a') keys.brake = false;
+        if (k === 'n' || e.key === ' ') keys.nitro = false;
+        if (k === 'p') keys.parachute = false;
+        if (k === 'g') keys.grapple = false;
+    });
+
+    // --- OYUN BAŞLATMA VE BİTİRME ---
+    function startGame() {
+        initAudio();
+        currentMap = document.getElementById('select-map').value;
+        currentMode = document.getElementById('select-mode').value;
+        currentWeather = document.getElementById('select-weather').value;
+
+        if (currentMap === 'moon') unlockTrophy('t4');
+
+        score = 0; runCoins = 0; fuel = 100; nitro = 100; maxDistance = 0; runCollectedCount = 0;
+        turboTimer = 0; shieldTimer = 0; gravityInvertTimer = 0; feverTimer = 0; comboCount = 0; slowMoTimer = 0;
+        policeX = -120; timeAttackLeft = 25; nextCheckpointDist = 250; bossActive = false; nextBossDist = 1000;
+
+        items = []; interactables = []; particles = []; lastGenX = 400; genCount = 0;
+
+        car.x = startX;
+        car.y = getTerrainHeight(startX) - 60;
+        car.vx = 0; car.vy = 0; car.angle = 0; car.angularVelocity = 0; car.airRotation = 0; car.upsideDownTimer = 0;
+
+        generateWorld(2500);
+
+        const activeCar = getActiveCar();
+        const drv = drivers.find(d => d.id === selectedDriver) || drivers[0];
+        document.getElementById('hud-driver-icon').innerText = drv.icon;
+        document.getElementById('hud-car-name').innerText = activeCar.name;
+        document.getElementById('hud-car-ability').innerText = activeCar.ability.label;
+
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('gameover-screen').classList.add('hidden');
+        document.getElementById('shop-screen').classList.add('hidden');
+        document.getElementById('hud').classList.remove('hidden');
+        document.getElementById('controls').classList.remove('hidden');
+
+        isPlaying = true;
+        updateHUD();
+    }
+
+    function endGame(reason) {
+        isPlaying = false;
+        Object.keys(keys).forEach(k => keys[k] = false);
+
+        if (maxDistance > bestDistance) {
+            bestDistance = maxDistance;
+            localStorage.setItem('zt_bestDist', bestDistance);
+        }
+        if (currentMode === 'ghost' && maxDistance > ghostBestDist) {
+            ghostBestDist = maxDistance;
+            localStorage.setItem('zt_ghostDist', ghostBestDist);
+        }
+        saveProgress();
+
+        document.getElementById('gameover-reason').innerText = reason;
+        document.getElementById('run-coins').innerText = `+${runCoins} 💰`;
+        document.getElementById('final-distance').innerText = maxDistance + " m";
+        document.getElementById('best-distance').innerText = bestDistance + " m";
+
+        document.getElementById('hud').classList.add('hidden');
+        document.getElementById('controls').classList.add('hidden');
+        document.getElementById('gameover-screen').classList.remove('hidden');
+    }
+
+    document.getElementById('start-btn').addEventListener('click', startGame);
+    document.getElementById('restart-btn').addEventListener('click', startGame);
+    document.getElementById('open-shop-btn').addEventListener('click', () => { renderShop(); document.getElementById('shop-screen').classList.remove('hidden'); });
+    document.getElementById('gameover-shop-btn').addEventListener('click', () => { renderShop(); document.getElementById('shop-screen').classList.remove('hidden'); });
+    document.getElementById('close-shop-btn').addEventListener('click', () => document.getElementById('shop-screen').classList.add('hidden'));
+    document.getElementById('gameover-menu-btn').addEventListener('click', () => {
+        document.getElementById('gameover-screen').classList.add('hidden');
+        document.getElementById('start-screen').classList.remove('hidden');
+    });
+    document.getElementById('hud-radio-btn').addEventListener('click', cycleRadio);
+    document.getElementById('menu-radio-btn').addEventListener('click', cycleRadio);
+
+    window.onload = function () {
+        saveProgress();
+        renderShop();
+        requestAnimationFrame(loop);
+    };
+</script>
+</body>
+</html>
