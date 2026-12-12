@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Etkileşimli Hücre Keşfi - Fen Bilimleri</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f9ff;
+            overflow-x: hidden;
+        }
+        /* Organel üzerine gelindiğinde veya seçildiğinde animasyon */
+        .organelle-part {
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-origin: center;
+        }
+        .organelle-part:hover {
+            filter: brightness(1.1) drop-shadow(0 0 8px rgba(59, 130, 246, 0.6));
+            transform: scale(1.03);
+        }
+        .organelle-active {
+            filter: brightness(1.15) drop-shadow(0 0 12px rgba(234, 179, 8, 0.9));
+            stroke: #eab308;
+            stroke-width: 3px;
+        }
+        /* Özel kaydırma çubuğu */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #e0f2fe;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #38bdf8;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Üst Bilgi Çubuğu (Navbar) -->
+    <header class="bg-gradient-to-r from-sky-600 to-indigo-600 text-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-white/20 p-2 rounded-xl backdrop-blur-sm">
+                    <svg class="w-8 h-8 text-yellow-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">Hücre Dünyası</h1>
+                    <p class="text-xs sm:text-sm text-sky-100">Yaşamın En Küçük Yapı Taşını Keşfet!</p>
+                </div>
+            </div>
+
+            <!-- Mod Değiştirme Sekmeleri -->
+            <nav class="flex bg-sky-900/40 p-1 rounded-xl backdrop-blur-sm">
+                <button onclick="switchTab('explore')" id="tab-explore" class="px-4 py-2 rounded-lg font-semibold text-sm transition-all bg-white text-sky-700 shadow">
+                    🔬 Hücreyi İncele
+                </button>
+                <button onclick="switchTab('compare')" id="tab-compare" class="px-4 py-2 rounded-lg font-semibold text-sm transition-all text-white hover:bg-white/10">
+                    ⚖️ Karşılaştır
+                </button>
+                <button onclick="switchTab('quiz')" id="tab-quiz" class="px-4 py-2 rounded-lg font-semibold text-sm transition-all text-white hover:bg-white/10">
+                    🎯 Bilgi Yarışması
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Ana İçerik Alanı -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 py-6">
+
+        <!-- BÖLÜM 1: HÜCREYİ İNCELE (ETKİLEŞİMLİ MODEL) -->
+        <section id="section-explore" class="space-y-6">
+            
+            <!-- Hücre Tipi Seçici ve Hızlı Bilgi -->
+            <div class="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-sky-100 flex flex-col md:flex-row items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-lg sm:text-xl font-bold text-slate-800">Hangi Hücreyi İncelemek İstersin?</h2>
+                    <p class="text-sm text-slate-500">Şeklin üzerindeki parçalara tıklayarak görevlerini ve günlük hayat benzetmelerini gör!</p>
+                </div>
+                <div class="flex gap-3 w-full md:w-auto">
+                    <button onclick="setCellType('animal')" id="btn-animal" class="flex-1 md:flex-none px-5 py-3 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 bg-rose-500 text-white shadow-md shadow-rose-200 ring-2 ring-rose-500 ring-offset-2">
+                        <span>🦁</span> Hayvan Hücresi
+                    </button>
+                    <button onclick="setCellType('plant')" id="btn-plant" class="flex-1 md:flex-none px-5 py-3 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200">
+                        <span>🌿</span> Bitki Hücresi
+                    </button>
+                </div>
+            </div>
+
+            <!-- İnteraktif Çizim ve Bilgi Kartı Grid'i -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                
+                <!-- Sol Taraf: SVG Etkileşimli Hücre Modeli (7 Kolon) -->
+                <div class="lg:col-span-7 bg-white rounded-3xl p-4 sm:p-6 shadow-md border border-sky-100 flex flex-col items-center justify-center relative overflow-hidden">
+                    <div class="w-full flex justify-between items-center mb-2">
+                        <span id="cell-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700">Yuvarlak / Oval Yapı</span>
+                        <span class="text-xs text-slate-400 font-medium">👆 Parçalara dokun</span>
+                    </div>
+
+                    <!-- HAYVAN HÜCRESİ SVG -->
+                    <div id="svg-animal-container" class="w-full max-w-lg aspect-square flex items-center justify-center">
+                        <svg viewBox="0 0 500 500" class="w-full h-full drop-shadow-xl select-none">
+                            <!-- Hücre Zarı (Dış Çeper) -->
+                            <path class="organelle-part" onclick="selectOrganelle('zar')" id="animal-zar"
+                                d="M250,40 C370,35 465,120 460,250 C455,380 375,465 250,460 C125,455 35,375 40,250 C45,125 130,45 250,40 Z" 
+                                fill="#ffe4e6" stroke="#f43f5e" stroke-width="10"/>
+                            
+                            <!-- Sitoplazma (İç Sıvı) -->
+                            <path class="organelle-part" onclick="selectOrganelle('sitoplazma')" id="animal-sitoplazma"
+                                d="M250,52 C362,48 452,128 448,250 C444,372 368,452 250,448 C132,444 48,368 52,250 C56,132 138,56 250,52 Z" 
+                                fill="#fff1f2"/>
+
+                            <!-- Endoplazmik Retikulum (Yollar) -->
+                            <g class="organelle-part" onclick="selectOrganelle('er')" id="animal-er">
+                                <path d="M170,180 Q140,210 170,240 Q140,270 175,300" fill="none" stroke="#a855f7" stroke-width="8" stroke-linecap="round"/>
+                                <path d="M155,190 Q125,220 155,250 Q125,280 160,310" fill="none" stroke="#c084fc" stroke-width="6" stroke-linecap="round"/>
+                            </g>
+
+                            <!-- Çekirdek (Yönetim Merkezi) -->
+                            <g class="organelle-part" onclick="selectOrganelle('cekirdek')" id="animal-cekirdek">
+                                <circle cx="250" cy="240" r="65" fill="#8b5cf6" stroke="#6d28d9" stroke-width="5"/>
+                                <circle cx="250" cy="240" r="25" fill="#4c1d95"/>
+                                <!-- DNA iplikçikleri -->
+                                <path d="M220,210 Q235,220 225,235 M275,250 Q260,265 275,275" stroke="#ddd6fe" stroke-width="3" fill="none" stroke-linecap="round"/>
+                            </g>
+
+                            <!-- Mitokondri 1 & 2 (Enerji Santrali) -->
+                            <g class="organelle-part" onclick="selectOrganelle('mitokondri')" id="animal-mitokondri">
+                                <g transform="translate(340, 150) rotate(35)">
+                                    <rect x="-35" y="-18" width="70" height="36" rx="18" fill="#f97316" stroke="#c2410c" stroke-width="3"/>
+                                    <path d="M-25,0 L-15,-8 L-5,8 L5,-8 L15,8 L25,0" fill="none" stroke="#ffedd5" stroke-width="3" stroke-linecap="round"/>
+                                </g>
+                                <g transform="translate(150, 350) rotate(-25)">
+                                    <rect x="-35" y="-18" width="70" height="36" rx="18" fill="#f97316" stroke="#c2410c" stroke-width="3"/>
+                                    <path d="M-25,0 L-15,-8 L-5,8 L5,-8 L15,8 L25,0" fill="none" stroke="#ffedd5" stroke-width="3" stroke-linecap="round"/>
+                                </g>
+                            </g>
+
+                            <!-- Golgi Cisimciği (Paketleme) -->
+                            <g class="organelle-part" onclick="selectOrganelle('golgi')" id="animal-golgi" transform="translate(340, 310) rotate(-30)">
+                                <path d="M-30,-15 Q0,-5 30,-15" fill="none" stroke="#eab308" stroke-width="7" stroke-linecap="round"/>
+                                <path d="M-35,0 Q0,10 35,0" fill="none" stroke="#ca8a04" stroke-width="7" stroke-linecap="round"/>
+                                <path d="M-25,15 Q0,25 25,15" fill="none" stroke="#eab308" stroke-width="7" stroke-linecap="round"/>
+                                <circle cx="40" cy="-10" r="5" fill="#eab308"/>
+                                <circle cx="-40" cy="10" r="5" fill="#eab308"/>
+                            </g>
+
+                            <!-- Koful (Hayvan hücresinde küçük ve çok sayıda) -->
+                            <g class="organelle-part" onclick="selectOrganelle('koful')" id="animal-koful">
+                                <circle cx="230" cy="120" r="18" fill="#38bdf8" stroke="#0284c7" stroke-width="3"/>
+                                <circle cx="270" cy="360" r="15" fill="#38bdf8" stroke="#0284c7" stroke-width="3"/>
+                            </g>
+
+                            <!-- Lizozom (Sindirim / Temizlik) -->
+                            <g class="organelle-part" onclick="selectOrganelle('lizozom')" id="animal-lizozom">
+                                <circle cx="140" cy="140" r="16" fill="#10b981" stroke="#047857" stroke-width="3"/>
+                                <circle cx="135" cy="136" r="3" fill="#a7f3d0"/>
+                                <circle cx="145" cy="144" r="3" fill="#a7f3d0"/>
+                            </g>
+
+                            <!-- Sentrozom (Hücre Bölünmesi - Sadece Hayvan) -->
+                            <g class="organelle-part" onclick="selectOrganelle('sentrozom')" id="animal-sentrozom" transform="translate(290, 110)">
+                                <rect x="-12" y="-4" width="24" height="8" rx="2" fill="#ec4899" stroke="#be185d" stroke-width="2"/>
+                                <rect x="4" y="-16" width="8" height="24" rx="2" fill="#ec4899" stroke="#be185d" stroke-width="2" transform="rotate(20)"/>
+                            </g>
+
+                            <!-- Ribozomlar (Protein Fabrikası - Küçük Noktalar) -->
+                            <g class="organelle-part" onclick="selectOrganelle('ribozom')" id="animal-ribozom">
+                                <circle cx="200" cy="160" r="5" fill="#334155"/>
+                                <circle cx="310" cy="210" r="5" fill="#334155"/>
+                                <circle cx="210" cy="330" r="5" fill="#334155"/>
+                                <circle cx="110" cy="250" r="5" fill="#334155"/>
+                                <circle cx="380" cy="240" r="5" fill="#334155"/>
+                                <circle cx="250" cy="390" r="5" fill="#334155"/>
+                            </g>
+                        </svg>
+                    </div>
+
+                    <!-- BİTKİ HÜCRESİ SVG (Başlangıçta Gizli) -->
+                    <div id="svg-plant-container" class="w-full max-w-lg aspect-square hidden items-center justify-center">
+                        <svg viewBox="0 0 500 500" class="w-full h-full drop-shadow-xl select-none">
+                            <!-- Hücre Duvarı / Çeperi (En Dış Köşeli Yapı) -->
+                            <polygon class="organelle-part" onclick="selectOrganelle('duvar')" id="plant-duvar"
+                                points="110,30 390,30 470,130 470,370 390,470 110,470 30,370 30,130" 
+                                fill="#15803d" stroke="#14532d" stroke-width="8" stroke-linejoin="round"/>
+
+                            <!-- Hücre Zarı (Duvarın İçindeki İnce Zar) -->
+                            <polygon class="organelle-part" onclick="selectOrganelle('zar')" id="plant-zar"
+                                points="120,45 380,45 455,138 455,362 380,455 120,455 45,362 45,138" 
+                                fill="#bbf7d0" stroke="#22c55e" stroke-width="5" stroke-linejoin="round"/>
+
+                            <!-- Sitoplazma -->
+                            <polygon class="organelle-part" onclick="selectOrganelle('sitoplazma')" id="plant-sitoplazma"
+                                points="124,50 376,50 450,141 450,359 376,450 124,450 50,359 50,141" 
+                                fill="#dcfce7"/>
+
+                            <!-- Büyük Merkezi Koful (Bitki hücresinde çok büyük) -->
+                            <path class="organelle-part" onclick="selectOrganelle('koful')" id="plant-koful"
+                                d="M270,150 C350,140 410,190 400,280 C390,370 320,390 260,360 C220,340 230,160 270,150 Z" 
+                                fill="#7dd3fc" stroke="#0284c7" stroke-width="4" opacity="0.85"/>
+
+                            <!-- Çekirdek (Koful büyük olduğu için kenara itilmiş) -->
+                            <g class="organelle-part" onclick="selectOrganelle('cekirdek')" id="plant-cekirdek">
+                                <circle cx="155" cy="210" r="52" fill="#8b5cf6" stroke="#6d28d9" stroke-width="4"/>
+                                <circle cx="155" cy="210" r="20" fill="#4c1d95"/>
+                            </g>
+
+                            <!-- Endoplazmik Retikulum -->
+                            <g class="organelle-part" onclick="selectOrganelle('er')" id="plant-er">
+                                <path d="M110,265 Q140,285 170,265 Q195,285 215,265" fill="none" stroke="#a855f7" stroke-width="7" stroke-linecap="round"/>
+                            </g>
+
+                            <!-- Kloroplastlar (Fotosentez - Sadece Bitki) -->
+                            <g class="organelle-part" onclick="selectOrganelle('kloroplast')" id="plant-kloroplast">
+                                <g transform="translate(220, 100) rotate(-10)">
+                                    <ellipse cx="0" cy="0" rx="34" ry="18" fill="#16a34a" stroke="#14532d" stroke-width="3"/>
+                                    <line x1="-18" y1="-5" x2="-18" y2="5" stroke="#86efac" stroke-width="4"/>
+                                    <line x1="0" y1="-7" x2="0" y2="7" stroke="#86efac" stroke-width="4"/>
+                                    <line x1="18" y1="-5" x2="18" y2="5" stroke="#86efac" stroke-width="4"/>
+                                </g>
+                                <g transform="translate(140, 350) rotate(25)">
+                                    <ellipse cx="0" cy="0" rx="34" ry="18" fill="#16a34a" stroke="#14532d" stroke-width="3"/>
+                                    <line x1="-18" y1="-5" x2="-18" y2="5" stroke="#86efac" stroke-width="4"/>
+                                    <line x1="0" y1="-7" x2="0" y2="7" stroke="#86efac" stroke-width="4"/>
+                                    <line x1="18" y1="-5" x2="18" y2="5" stroke="#86efac" stroke-width="4"/>
+                                </g>
+                            </g>
+
+                            <!-- Mitokondri -->
+                            <g class="organelle-part" onclick="selectOrganelle('mitokondri')" id="plant-mitokondri" transform="translate(340, 105) rotate(15)">
+                                <rect x="-30" y="-15" width="60" height="30" rx="15" fill="#f97316" stroke="#c2410c" stroke-width="3"/>
+                                <path d="M-20,0 L-10,-6 L0,6 L10,-6 L20,0" fill="none" stroke="#ffedd5" stroke-width="3" stroke-linecap="round"/>
+                            </g>
+
+                            <!-- Golgi Cisimciği -->
+                            <g class="organelle-part" onclick="selectOrganelle('golgi')" id="plant-golgi" transform="translate(220, 405)">
+                                <path d="M-25,-10 Q0,-2 25,-10" fill="none" stroke="#eab308" stroke-width="6" stroke-linecap="round"/>
+                                <path d="M-30,2 Q0,10 30,2" fill="none" stroke="#ca8a04" stroke-width="6" stroke-linecap="round"/>
+                                <path d="M-20,14 Q0,22 20,14" fill="none" stroke="#eab308" stroke-width="6" stroke-linecap="round"/>
+                            </g>
+
+                            <!-- Ribozomlar -->
+                            <g class="organelle-part" onclick="selectOrganelle('ribozom')" id="plant-ribozom">
+                                <circle cx="115" cy="120" r="5" fill="#334155"/>
+                                <circle cx="95" cy="280" r="5" fill="#334155"/>
+                                <circle cx="320" cy="410" r="5" fill="#334155"/>
+                                <circle cx="415" cy="160" r="5" fill="#334155"/>
+                            </g>
+                        </svg>
+                    </div>
+
+                    <!-- Hızlı Seçim Hapları (Mobilde kolay tıklama için) -->
+                    <div id="organelle-pills" class="mt-4 flex flex-wrap justify-center gap-2">
+                        <!-- JavaScript ile doldurulacak -->
+                    </div>
+                </div>
+
+                <!-- Sağ Taraf: Detaylı Bilgi Kartı (5 Kolon) -->
+                <div class="lg:col-span-5 bg-white rounded-3xl p-6 shadow-md border border-sky-100 sticky top-24">
+                    <div id="info-card" class="space-y-5">
+                        <!-- Başlık ve İkon -->
+                        <div class="flex items-center gap-4 border-b border-slate-100 pb-4">
+                            <div id="info-icon" class="w-16 h-16 rounded-2xl bg-purple-100 text-purple-600 flex items-center justify-center text-3xl shadow-inner">
+                                🧠
+                            </div>
+                            <div>
+                                <span id="info-tag" class="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-700">Ortak Yapı</span>
+                                <h3 id="info-title" class="text-2xl font-extrabold text-slate-800 mt-1">Çekirdek</h3>
+                            </div>
+                        </div>
+
+                        <!-- Günlük Hayat Benzetmesi (Herkesin Anlaması İçin) -->
+                        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4">
+                            <div class="flex items-center gap-2 text-amber-800 font-bold text-sm mb-1">
+                                <span>💡</span> Günlük Hayattan Benzetme:
+                            </div>
+                            <p id="info-analogy" class="text-amber-900 font-semibold text-base">
+                                Okul Müdürü veya Beyin
+                            </p>
+                        </div>
+
+                        <!-- Açıklama -->
+                        <div>
+                            <h4 class="text-sm font-bold text-slate-400 uppercase tracking-wider mb-2">Görevi Nedir?</h4>
+                            <p id="info-desc" class="text-slate-700 leading-relaxed text-base">
+                                Hücrenin yönetim ve kontrol merkezidir. Tıpkı beynimizin vücudumuzu yönetmesi gibi, hücredeki tüm yaşamsal olayları yönetir. İçinde kalıtsal özelliklerimizi (göz rengi, saç şekli vb.) taşıyan DNA bulunur.
+                            </p>
+                        </div>
+
+                        <!-- Önemli İpucu -->
+                        <div class="bg-sky-50 rounded-xl p-3.5 flex items-start gap-3 text-sm text-sky-800">
+                            <span class="text-lg">📌</span>
+                            <p id="info-tip">Gelişmiş tüm bitki ve hayvan hücrelerinde bulunur. Bakteri gibi çok basit canlılarda ise dağınık haldedir.</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- BÖLÜM 2: BİTKİ VE HAYVAN HÜCRESİ KARŞILAŞTIRMASI -->
+        <section id="section-compare" class="hidden space-y-6">
+            <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-md border border-sky-100">
+                <div class="text-center max-w-2xl mx-auto mb-8">
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-800">Bitki ve Hayvan Hücresi Farkları</h2>
+                    <p class="text-slate-500 mt-2">İki hücre tipi de temel olarak aynı parçalara sahip olsa da, yaşam şekillerinden dolayı önemli farkları vardır.</p>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b-2 border-slate-200">
+                                <th class="py-4 px-4 font-bold text-slate-500">Özellik / Organel</th>
+                                <th class="py-4 px-4 font-bold text-emerald-700 bg-emerald-50/70 rounded-tl-xl">🌿 Bitki Hücresi</th>
+                                <th class="py-4 px-4 font-bold text-rose-700 bg-rose-50/70 rounded-tr-xl">🦁 Hayvan Hücresi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 text-sm sm:text-base">
+                            <tr class="hover:bg-slate-50">
+                                <td class="py-4 px-4 font-bold text-slate-700">Dış Şekli</td>
+                                <td class="py-4 px-4 bg-emerald-50/30 font-medium">Köşelidir (Dikdörtgenimsi)</td>
+                                <td class="py-4 px-4 bg-rose-50/30 font-medium">Yuvarlak veya ovaldir</td>
+                            </tr>
+                            <tr class="hover:bg-slate-50">
+                                <td class="py-4 px-4 font-bold text-slate-700">Hücre Duvarı (Çeperi)</td>
+                                <td class="py-4 px-4 bg-emerald-50/30 text-emerald-700 font-bold">✅ Vardır (Sert ve dayanıklıdır)</td>
+                                <td class="py-4 px-4 bg-rose-50/30 text-rose-600 font-bold">❌ Yoktur</td>
+                            </tr>
+                            <tr class="hover:bg-slate-50">
+                                <td class="py-4 px-4 font-bold text-slate-700">Kloroplast (Fotosentez)</td>
+                                <td class="py-4 px-4 bg-emerald-50/30 text-emerald-700 font-bold">✅ Vardır (Kendi besinini üretir)</td>
+                                <td class="py-4 px-4 bg-rose-50/30 text-rose-600 font-bold">❌ Yoktur (Dışarıdan beslenir)</td>
+                            </tr>
+                            <tr class="hover:bg-slate-50">
+                                <td class="py-4 px-4 font-bold text-slate-700">Sentrozom (Bölünme)</td>
+                                <td class="py-4 px-4 bg-emerald-50/30 text-rose-600 font-bold">❌ Gelişmiş bitkilerde yoktur</td>
+                                <td class="py-4 px-4 bg-rose-50/30 text-emerald-700 font-bold">✅ Vardır</td>
+                            </tr>
+                            <tr class="hover:bg-slate-50">
+                                <td class="py-4 px-4 font-bold text-slate-700">Koful (Depo)</td>
+                                <td class="py-4 px-4 bg-emerald-50/30 font-medium">Büyük ve az sayıdadır</td>
+                                <td class="py-4 px-4 bg-rose-50/30 font-medium">Küçük ve çok sayıdadır</td>
+                            </tr>
+                            <tr class="hover:bg-slate-50">
+                                <td class="py-4 px-4 font-bold text-slate-700">Lizozom (Sindirim)</td>
+                                <td class="py-4 px-4 bg-emerald-50/30 font-medium">Gelişmiş bitkilerde yoktur</td>
+                                <td class="py-4 px-4 bg-rose-50/30 font-medium">Vardır</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- BÖLÜM 3: ETKİLEŞİMLİ BİLGİ YARIŞMASI (QUIZ) -->
+        <section id="section-quiz" class="hidden">
+            <div class="max-w-2xl mx-auto bg-white rounded-3xl p-6 sm:p-8 shadow-md border border-sky-100">
+                
+                <!-- Quiz Başlangıç / Soru Ekranı -->
+                <div id="quiz-container">
+                    <div class="flex justify-between items-center mb-6">
+                        <span id="quiz-progress" class="text-sm font-bold text-sky-600 bg-sky-50 px-3 py-1 rounded-full">Soru 1 / 6</span>
+                        <span id="quiz-score-badge" class="text-sm font-bold text-amber-600 bg-amber-50 px-3 py-1 rounded-full">Puan: 0</span>
+                    </div>
+
+                    <h3 id="quiz-question" class="text-xl sm:text-2xl font-extrabold text-slate-800 mb-6 leading-snug">
+                        Soru metni buraya gelecek...
+                    </h3>
+
+                    <div id="quiz-options" class="space-y-3">
+                        <!-- Seçenek butonları JS ile eklenecek -->
+                    </div>
+
+                    <!-- Geri Bildirim Kutusu -->
+                    <div id="quiz-feedback" class="hidden mt-6 p-4 rounded-2xl text-sm font-medium"></div>
+
+                    <button id="quiz-next-btn" onclick="nextQuestion()" class="hidden mt-6 w-full py-3.5 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-xl shadow-lg transition-all">
+                        Sonraki Soru ➡️
+                    </button>
+                </div>
+
+                <!-- Quiz Sonuç Ekranı -->
+                <div id="quiz-result" class="hidden text-center py-6 space-y-4">
+                    <div class="text-6xl mb-2">🏆</div>
+                    <h3 class="text-2xl sm:text-3xl font-extrabold text-slate-800">Tebrikler, Testi Tamamladın!</h3>
+                    <p id="final-score-text" class="text-lg text-slate-600 font-medium">6 sorudan X tanesini doğru bildin.</p>
+                    <div class="pt-4">
+                        <button onclick="restartQuiz()" class="px-8 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-lg transition-all">
+                            🔄 Tekrar Çöz
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Alt Bilgi -->
+    <footer class="text-center py-6 text-slate-400 text-sm">
+        Fen Bilimleri Etkileşimli Öğrenme Materyali • Hücre ve Organeller
+    </footer>
+
+    <script>
+        // --- VERİTABANI: ORGANELLER VE GÜNLÜK HAYAT BENZETMELERİ ---
+        const organellesData = {
+            cekirdek: {
+                title: "Çekirdek",
+                icon: "🧠",
+                tag: "Ortak Yapı",
+                tagColor: "bg-purple-100 text-purple-700",
+                iconBg: "bg-purple-100 text-purple-600",
+                analogy: "Okul Müdürü veya İnsan Beyni",
+                desc: "Hücrenin yönetim ve kontrol merkezidir. Tıpkı beynimizin vücudumuzu yönetmesi gibi, hücredeki tüm yaşamsal olayları yönetir. İçinde kalıtsal özelliklerimizi (göz rengi, boy uzunluğu vb.) taşıyan DNA bulunur.",
+                tip: "Gelişmiş tüm bitki ve hayvan hücrelerinde bulunur.",
+                inAnimal: true,
+                inPlant: true
+            },
+            zar: {
+                title: "Hücre Zarı",
+                icon: "🛡️",
+                tag: "Ortak Yapı",
+                tagColor: "bg-rose-100 text-rose-700",
+                iconBg: "bg-rose-100 text-rose-600",
+                analogy: "Okulun Güvenlik Görevlisi",
+                desc: "Hücreyi dış ortamdan ayıran, ona şekil veren esnek ve canlı örtüdür. En önemli özelliği 'Seçici Geçirgen' olmasıdır; yani yararlı maddeleri içeri alır, zararlı maddeleri dışarı atar.",
+                tip: "Canlıdır, esnektir ve hem bitki hem hayvan hücresinde bulunur.",
+                inAnimal: true,
+                inPlant: true
+            },
+            sitoplazma: {
+                title: "Sitoplazma",
+                icon: "🌊",
+                tag: "Ortak Yapı",
+                tagColor: "bg-sky-100 text-sky-700",
+                iconBg: "bg-sky-100 text-sky-600",
+                analogy: "İçinde Meyveler Olan Jöle",
+                desc: "Hücre zarı ile çekirdek arasını dolduran, yumurta akı kıvamında yarı akışkan canlı sıvıdır. Organeller bu sıvının içinde yüzer ve yaşamsal faaliyetler burada gerçekleşir.",
+                tip: "Büyük bir kısmı sudan oluşur.",
+                inAnimal: true,
+                inPlant: true
+            },
+            mitokondri: {
+                title: "Mitokondri",
+                icon: "⚡",
+                tag: "Organel (Ortak)",
+                tagColor: "bg-orange-100 text-orange-700",
+                iconBg: "bg-orange-100 text-orange-600",
+                analogy: "Şehrin Elektrik Santrali veya Batarya",
+                desc: "Hücrenin ihtiyaç duyduğu enerjiyi (ATP) üretir. Besinleri oksijenle yakarak enerji açığa çıkarır. Kaslarımız ve beynimiz çok enerji harcadığı için bu hücrelerde bolca bulunur.",
+                tip: "Hem bitki hem de hayvan hücrelerinde enerji üretmek için bulunur.",
+                inAnimal: true,
+                inPlant: true
+            },
+            ribozom: {
+                title: "Ribozom",
+                icon: "🏭",
+                tag: "Organel (Ortak)",
+                tagColor: "bg-slate-200 text-slate-700",
+                iconBg: "bg-slate-200 text-slate-700",
+                analogy: "Protein Fabrikası",
+                desc: "Hücredeki en küçük organeldir. Görevi hücre için hayati önem taşıyan proteinleri üretmektir. Tüm canlı hücrelerde istisnasız bulunur.",
+                tip: "Bakteriler dahil tüm canlılarda bulunan tek organeldir!",
+                inAnimal: true,
+                inPlant: true
+            },
+            golgi: {
+                title: "Golgi Cisimciği",
+                icon: "📦",
+                tag: "Organel (Ortak)",
+                tagColor: "bg-yellow-100 text-yellow-700",
+                iconBg: "bg-yellow-100 text-yellow-600",
+                analogy: "Kargo ve Paketleme Şirketi",
+                desc: "Hücrede üretilen maddeleri paketler ve salgılanmasını sağlar. Ter, süt, gözyaşı ve tükürük gibi salgıları üreten hücrelerde sayısı çok fazladır.",
+                tip: "Bitkilerde çiçeklerin güzel koku ve bal özü üretmesini sağlar.",
+                inAnimal: true,
+                inPlant: true
+            },
+            er: {
+                title: "Endoplazmik Retikulum",
+                icon: "🚚",
+                tag: "Organel (Ortak)",
+                tagColor: "bg-purple-100 text-purple-700",
+                iconBg: "bg-purple-100 text-purple-600",
+                analogy: "Şehir İçi Yollar ve Taşıma Kamyonları",
+                desc: "Hücre zarı ile çekirdek arasında uzanan kanalcıklar sistemidir. Hücre içinde maddelerin bir yerden başka bir yere taşınmasını sağlar.",
+                tip: "Hem bitki hem de hayvan hücrelerinde madde iletiminden sorumludur.",
+                inAnimal: true,
+                inPlant: true
+            },
+            koful: {
+                title: "Koful",
+                icon: "🗄️",
+                tag: "Organel (Farklı Boyutta)",
+                tagColor: "bg-cyan-100 text-cyan-700",
+                iconBg: "bg-cyan-100 text-cyan-600",
+                analogy: "Evdeki Kiler veya Çöp Kutusu",
+                desc: "Hücredeki fazla suyu, besinleri ve atık maddeleri depolayan keseciklerdir. Bitki hücrelerinde çok büyük ve az sayıda; hayvan hücrelerinde ise küçük ve çok sayıdadır.",
+                tip: "Bitki yaşlandıkça kofulu daha da büyür.",
+                inAnimal: true,
+                inPlant: true
+            },
+            lizozom: {
+                title: "Lizozom",
+                icon: "🧹",
+                tag: "Hayvan Hücresine Özel",
+                tagColor: "bg-emerald-100 text-emerald-700",
+                iconBg: "bg-emerald-100 text-emerald-600",
+                analogy: "Temizlik Görevlisi veya Geri Dönüşüm Merkezi",
+                desc: "Hücre içi sindirimden sorumludur. Büyük besinleri parçalar, yaşlanmış organelleri ve mikropları yok eder. Gelişmiş bitki hücrelerinde bulunmaz.",
+                tip: "Kurbağa yavrusunun kuyruğunun kopması lizozom sayesinde gerçekleşir.",
+                inAnimal: true,
+                inPlant: false
+            },
+            sentrozom: {
+                title: "Sentrozom",
+                icon: "✂️",
+                tag: "Hayvan Hücresine Özel",
+                tagColor: "bg-pink-100 text-pink-700",
+                iconBg: "bg-pink-100 text-pink-600",
+                analogy: "Hücre Bölünmesi Koordinatörü",
+                desc: "Hayvan hücrelerinde hücre bölünmesi sırasında görev alır. İğ ipliklerini oluşturarak genetik bilginin yeni hücrelere eşit paylaşılmasını sağlar.",
+                tip: "Gelişmiş bitki hücrelerinde bulunmaz.",
+                inAnimal: true,
+                inPlant: false
+            },
+            duvar: {
+                title: "Hücre Duvarı (Çeperi)",
+                icon: "🧱",
+                tag: "Bitki Hücresine Özel",
+                tagColor: "bg-green-100 text-green-800",
+                iconBg: "bg-green-100 text-green-700",
+                analogy: "Kalenin Dış Surları",
+                desc: "Bitki hücrelerinde hücre zarının en dışında bulunan sert, cansız ve dayanıklı yapıdır. Bitkiye köşeli şeklini verir ve onu dış etkilerden korur.",
+                tip: "Tam geçirgendir ve hayvan hücrelerinde kesinlikle bulunmaz.",
+                inAnimal: false,
+                inPlant: true
+            },
+            kloroplast: {
+                title: "Kloroplast",
+                icon: "☀️",
+                tag: "Bitki Hücresine Özel",
+                tagColor: "bg-green-100 text-green-800",
+                iconBg: "bg-green-100 text-green-700",
+                analogy: "Güneş Paneli ve Yemek Aşçısı",
+                desc: "Güneş ışığını kullanarak su ve karbondioksitten besin ve oksijen üretir (Fotosentez). İçindeki klorofil maddesi bitkiye yeşil rengini verir.",
+                tip: "Sadece bitkilerin yeşil kısımlarında bulunur, hayvanlarda yoktur.",
+                inAnimal: false,
+                inPlant: true
+            }
+        };
+
+        // --- QUIZ SORULARI ---
+        const quizQuestions = [
+            {
+                q: "Hücrenin enerji santrali olarak bilinen ve hem bitki hem hayvan hücresinde bulunan organel hangisidir?",
+                options: ["Kloroplast", "Mitokondri", "Ribozom", "Golgi Cisimciği"],
+                answer: 1,
+                explanation: "Doğru! Mitokondri besinleri yakarak hücre için enerji (ATP) üretir."
+            },
+            {
+                q: "Aşağıdakilerden hangisi SADECE bitki hücresinde bulunur, hayvan hücresinde bulunmaz?",
+                options: ["Çekirdek", "Hücre Zarı", "Kloroplast", "Mitokondri"],
+                answer: 2,
+                explanation: "Harika! Kloroplast fotosentez yaparak besin üretir ve sadece bitki hücrelerinde bulunur."
+            },
+            {
+                q: "Tükürük, ter ve gözyaşı gibi salgıların paketlenmesinden sorumlu 'Kargo Şirketi' görevindeki organel hangisidir?",
+                options: ["Golgi Cisimciği", "Lizozom", "Sentrozom", "Koful"],
+                answer: 0,
+                explanation: "Süper! Golgi cisimciği hücrede salgıları paketler ve salgılar."
+            },
+            {
+                q: "Hücrenin yönetim ve kontrol merkezi olan, içinde kalıtsal bilgilerimizi (DNA) taşıyan yapı hangisidir?",
+                options: ["Sitoplazma", "Hücre Duvarı", "Çekirdek", "Ribozom"],
+                answer: 2,
+                explanation: "Kesinlikle! Çekirdek hücrenin beynidir ve tüm faaliyetleri yönetir."
+            },
+            {
+                q: "Hayvan hücrelerinde hücre bölünmesinde görev alan organel hangisidir?",
+                options: ["Kloroplast", "Sentrozom", "Hücre Duvarı", "Büyük Merkezi Koful"],
+                answer: 1,
+                explanation: "Tebrikler! Sentrozom hayvan hücrelerinde bölünmeyi sağlar."
+            },
+            {
+                q: "Bitki hücresine köşeli ve dayanıklı bir yapı kazandıran, hücre zarının dışındaki cansız örtü nedir?",
+                options: ["Hücre Duvarı (Çeperi)", "Sitoplazma", "Endoplazmik Retikulum", "Lizozom"],
+                answer: 0,
+                explanation: "Çok iyi! Hücre duvarı sert ve cansızdır, bitkiyi dış etkilerden korur."
+            }
+        ];
+
+        let currentCell = 'animal';
+        let currentOrganelle = 'cekirdek';
+        let currentQuizIndex = 0;
+        let score = 0;
+        let answered = false;
+
+        // --- SAYFA YÜKLENDİĞİNDE BAŞLAT ---
+        window.onload = () => {
+            setCellType('animal');
+            loadQuizQuestion();
+        };
+
+        // --- SEKME GEÇİŞLERİ ---
+        function switchTab(tabName) {
+            // Tüm bölümleri gizle
+            ['explore', 'compare', 'quiz'].forEach(t => {
+                document.getElementById(`section-${t}`).classList.add('hidden');
+                const btn = document.getElementById(`tab-${t}`);
+                btn.classList.remove('bg-white', 'text-sky-700', 'shadow');
+                btn.classList.add('text-white', 'hover:bg-white/10');
+            });
+
+            // Seçileni göster
+            document.getElementById(`section-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            activeBtn.classList.add('bg-white', 'text-sky-700', 'shadow');
+            activeBtn.classList.remove('text-white', 'hover:bg-white/10');
+        }
+
+        // --- HÜCRE TİPİ DEĞİŞTİRME (HAYVAN / BİTKİ) ---
+        function setCellType(type) {
+            currentCell = type;
+            const btnAnimal = document.getElementById('btn-animal');
+            const btnPlant = document.getElementById('btn-plant');
+            const svgAnimal = document.getElementById('svg-animal-container');
+            const svgPlant = document.getElementById('svg-plant-container');
+            const badge = document.getElementById('cell-badge');
+
+            if (type === 'animal') {
+                btnAnimal.className = "flex-1 md:flex-none px-5 py-3 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 bg-rose-500 text-white shadow-md shadow-rose-200 ring-2 ring-rose-500 ring-offset-2";
+                btnPlant.className = "flex-1 md:flex-none px-5 py-3 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200";
+                
+                svgAnimal.classList.remove('hidden');
+                svgAnimal.classList.add('flex');
+                svgPlant.classList.add('hidden');
+                svgPlant.classList.remove('flex');
+
+                badge.textContent = "Yuvarlak / Oval Yapı";
+                badge.className = "px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700";
+
+                // Eğer seçili organel hayvan hücresinde yoksa çekirdeğe dön
+                if (!organellesData[currentOrganelle].inAnimal) {
+                    currentOrganelle = 'cekirdek';
+                }
+            } else {
+                btnPlant.className = "flex-1 md:flex-none px-5 py-3 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 bg-emerald-600 text-white shadow-md shadow-emerald-200 ring-2 ring-emerald-600 ring-offset-2";
+                btnAnimal.className = "flex-1 md:flex-none px-5 py-3 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200";
+
+                svgPlant.classList.remove('hidden');
+                svgPlant.classList.add('flex');
+                svgAnimal.classList.add('hidden');
+                svgAnimal.classList.remove('flex');
+
+                badge.textContent = "Köşeli Yapı (Hücre Duvarlı)";
+                badge.className = "px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700";
+
+                // Eğer seçili organel bitki hücresinde yoksa çekirdeğe dön
+                if (!organellesData[currentOrganelle].inPlant) {
+                    currentOrganelle = 'cekirdek';
+                }
+            }
+
+            renderPills();
+            selectOrganelle(currentOrganelle);
+        }
+
+        // --- HIZLI SEÇİM BUTONLARINI OLUŞTUR ---
+        function renderPills() {
+            const container = document.getElementById('organelle-pills');
+            container.innerHTML = '';
+
+            Object.keys(organellesData).forEach(key => {
+                const item = organellesData[key];
+                if ((currentCell === 'animal' && item.inAnimal) || (currentCell === 'plant' && item.inPlant)) {
+                    const btn = document.createElement('button');
+                    btn.id = `pill-${key}`;
+                    btn.onclick = () => selectOrganelle(key);
+                    btn.className = "px-3 py-1.5 rounded-full text-xs font-semibold border transition-all bg-slate-50 text-slate-600 border-slate-200 hover:bg-sky-50 hover:text-sky-700";
+                    btn.innerHTML = `${item.icon} ${item.title}`;
+                    container.appendChild(btn);
+                }
+            });
+        }
+
+        // --- ORGANEL SEÇİMİ VE BİLGİ GÜNCELLEME ---
+        function selectOrganelle(key) {
+            currentOrganelle = key;
+            const data = organellesData[key];
+            if (!data) return;
+
+            // SVG üzerindeki aktif vurguları temizle
+            document.querySelectorAll('.organelle-part').forEach(el => el.classList.remove('organelle-active'));
+            const activeSvgEl = document.getElementById(`${currentCell}-${key}`);
+            if (activeSvgEl) activeSvgEl.classList.add('organelle-active');
+
+            // Hap butonlardaki vurguları güncelle
+            document.querySelectorAll('#organelle-pills button').forEach(btn => {
+                btn.className = "px-3 py-1.5 rounded-full text-xs font-semibold border transition-all bg-slate-50 text-slate-600 border-slate-200 hover:bg-sky-50 hover:text-sky-700";
+            });
+            const activePill = document.getElementById(`pill-${key}`);
+            if (activePill) {
+                activePill.className = "px-3 py-1.5 rounded-full text-xs font-bold border transition-all bg-sky-600 text-white border-sky-600 shadow-sm";
+            }
+
+            // Sağ taraftaki bilgi kartını güncelle
+            document.getElementById('info-icon').textContent = data.icon;
+            document.getElementById('info-icon').className = `w-16 h-16 rounded-2xl flex items-center justify-center text-3xl shadow-inner ${data.iconBg}`;
+            
+            document.getElementById('info-tag').textContent = data.tag;
+            document.getElementById('info-tag').className = `text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${data.tagColor}`;
+            
+            document.getElementById('info-title').textContent = data.title;
+            document.getElementById('info-analogy').textContent = data.analogy;
+            document.getElementById('info-desc').textContent = data.desc;
+            document.getElementById('info-tip').textContent = data.tip;
+        }
+
+        // --- BİLGİ YARIŞMASI FONKSİYONLARI ---
+        function loadQuizQuestion() {
+            answered = false;
+            const qData = quizQuestions[currentQuizIndex];
+            
+            document.getElementById('quiz-progress').textContent = `Soru ${currentQuizIndex + 1} / ${quizQuestions.length}`;
+            document.getElementById('quiz-score-badge').textContent = `Puan: ${score * 10}`;
+            document.getElementById('quiz-question').textContent = qData.q;
+            
+            const optionsContainer = document.getElementById('quiz-options');
+            optionsContainer.innerHTML = '';
+
+            qData.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "w-full text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-sky-400 hover:bg-sky-50 font-semibold text-slate-700 transition-all flex items-center gap-3";
+                btn.innerHTML = `<span class="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center font-bold text-slate-500">${['A','B','C','D'][idx]}</span> <span>${opt}</span>`;
+                btn.onclick = () => checkAnswer(idx, btn);
+                optionsContainer.appendChild(btn);
+            });
+
+            document.getElementById('quiz-feedback').classList.add('hidden');
+            document.getElementById('quiz-next-btn').classList.add('hidden');
+        }
+
+        function checkAnswer(selectedIndex, btnElement) {
+            if (answered) return;
+            answered = true;
+
+            const qData = quizQuestions[currentQuizIndex];
+            const allButtons = document.getElementById('quiz-options').children;
+            const feedbackBox = document.getElementById('quiz-feedback');
+
+            if (selectedIndex === qData.answer) {
+                score++;
+                btnElement.className = "w-full text-left p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-50 font-bold text-emerald-800 flex items-center gap-3";
+                feedbackBox.className = "mt-6 p-4 rounded-2xl text-sm font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200";
+                feedbackBox.innerHTML = `✅ ${qData.explanation}`;
+            } else {
+                btnElement.className = "w-full text-left p-4 rounded-2xl border-2 border-rose-500 bg-rose-50 font-bold text-rose-800 flex items-center gap-3";
+                // Doğru şıkkı yeşil göster
+                allButtons[qData.answer].className = "w-full text-left p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-50 font-bold text-emerald-800 flex items-center gap-3";
+                feedbackBox.className = "mt-6 p-4 rounded-2xl text-sm font-semibold bg-rose-100 text-rose-800 border border-rose-200";
+                feedbackBox.innerHTML = `❌ Yanlış cevap. ${qData.explanation}`;
+            }
+
+            document.getElementById('quiz-score-badge').textContent = `Puan: ${score * 10}`;
+            feedbackBox.classList.remove('hidden');
+            document.getElementById('quiz-next-btn').classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            currentQuizIndex++;
+            if (currentQuizIndex < quizQuestions.length) {
+                loadQuizQuestion();
+            } else {
+                document.getElementById('quiz-container').classList.add('hidden');
+                document.getElementById('quiz-result').classList.remove('hidden');
+                document.getElementById('final-score-text').textContent = `${quizQuestions.length} sorudan ${score} tanesini doğru bildin! (Toplam Puan: ${score * 10})`;
+            }
+        }
+
+        function restartQuiz() {
+            currentQuizIndex = 0;
+            score = 0;
+            document.getElementById('quiz-result').classList.add('hidden');
+            document.getElementById('quiz-container').classList.remove('hidden');
+            loadQuizQuestion();
+        }
+    </script>
+</body>
+</html>
