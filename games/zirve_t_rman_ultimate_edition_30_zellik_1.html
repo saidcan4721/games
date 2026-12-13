@@ -3,6 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>Zirve Tırmanışı - Ultimate Edition (30 Özellik)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
@@ -163,17 +166,6 @@
                         <div id="nitro-bar" class="h-full bg-amber-400" style="width: 100%;"></div>
                     </div>
                 </div>
-            </div>
-
-            <div id="active-car-hud" class="hud-panel bg-slate-900/85 px-2.5 py-0.5 rounded-lg border border-slate-700 text-[10px] font-bold text-cyan-300">
-                🏎️ Şimşek Buggy #1
-            </div>
-
-            <div id="mode-status-bar" class="hidden bg-purple-950/90 border border-purple-400/50 text-purple-200 px-3 py-0.5 rounded-full font-bold text-[10px] sm:text-xs shadow">
-            </div>
-
-            <div id="stunt-banner" class="hidden bg-amber-400 text-slate-950 px-3 py-0.5 rounded-full font-game text-xs sm:text-sm shadow-lg">
-                🔄 TAKLA +150!
             </div>
         </div>
 
@@ -996,6 +988,13 @@
         document.removeEventListener('touchstart', autoFsOnFirstTouch);
     }, { passive: true });
 
+    document.addEventListener('pointerdown', function autoFsOnFirstPointer(e) {
+        if (e.pointerType === 'touch') {
+            enterMobileFullscreen();
+            document.removeEventListener('pointerdown', autoFsOnFirstPointer);
+        }
+    }, { passive: true });
+
     // --- GLOBAL SES & RADYO SİSTEMİ ---
     let audioInited = false;
     let coinSynth, fuelSynth, stuntSynth, radioSynth, radioBassSynth, radioLoop;
@@ -1627,13 +1626,7 @@
 
         const tr = trophyCatalog.find(t => t.id === id);
         if (tr) {
-            const banner = document.getElementById('stunt-banner');
-            if (banner) {
-                banner.innerText = `🏆 KUPA AÇILDI: ${tr.title} (+200💰)`;
-                banner.classList.remove('hidden');
-                window.playSound('stunt');
-                setTimeout(() => banner.classList.add('hidden'), 2400);
-            }
+            window.playSound('stunt');
         }
         const tcEl = document.getElementById('trophy-count');
         if (tcEl) tcEl.innerText = unlockedTrophies.length;
@@ -1794,12 +1787,6 @@
                     fuel = Math.min(100, fuel + 20 * flips);
                     nitro = Math.min(100, nitro + 25 * flips);
                     window.playSound('stunt');
-                    const banner = document.getElementById('stunt-banner');
-                    if (banner) {
-                        banner.innerText = `🔄 ${flips}x TAKLA +${bonus}!`;
-                        banner.classList.remove('hidden');
-                        setTimeout(() => banner.classList.add('hidden'), 1500);
-                    }
                 }
                 car.wasInAir = false;
                 car.airRotation = 0;
@@ -2030,13 +2017,6 @@
                         });
                     }
 
-                    const banner = document.getElementById('stunt-banner');
-                    if (banner) {
-                        banner.innerText = `💥 ENGELE ÇARPTIN! -${dmg} HASAR`;
-                        banner.classList.remove('hidden');
-                        setTimeout(() => banner.classList.add('hidden'), 1200);
-                    }
-
                     if (carHp <= 0) {
                         endGame('ARAÇ PARÇALANDI!', 'Engellere ateş ederek veya zıplayarak hasar almaktan kaçın!');
                         return;
@@ -2076,36 +2056,6 @@
         const nitroPct = Math.round(nitro);
         document.getElementById('nitro-text').innerText = nitroPct + '%';
         document.getElementById('nitro-bar').style.width = nitroPct + '%';
-
-        // Aktif Efekt Barı
-        const statusBar = document.getElementById('mode-status-bar');
-        const activeTags = [];
-        if (isNightmareEscape) {
-            if (!nightmareMonster.active) {
-                const expSec = Math.max(0, Math.ceil((36000 - nightmareExploreFrames) / 60));
-                const expMin = Math.floor(expSec / 60);
-                const expS = String(expSec % 60).padStart(2, '0');
-                activeTags.push(`🌑 KARANLIK DÜNYA GEZİNTİSİ • ORTAYA ÇIKIŞA: ${expMin}:${expS}`);
-            } else {
-                const distGap = Math.max(0, Math.round((car.x - nightmareMonster.x) / 10));
-                const remSec = Math.max(0, Math.ceil((7200 - nightmareChaseFrames) / 60));
-                const remMin = Math.floor(remSec / 60);
-                const remS = String(remSec % 60).padStart(2, '0');
-                activeTags.push(`👁️ KABUS KOVALAMACASI! KALAN: ${remMin}:${remS} • MESAFE: ${distGap}m`);
-            }
-        }
-        if (shieldTimer > 0) activeTags.push(`🛡️ Kalkan (${Math.ceil(shieldTimer / 60)}s)`);
-        if (gravFlipTimer > 0) activeTags.push(`🙃 Ters Yerçekimi`);
-        if (activePowerTimer > 0) activeTags.push(`⚡ ${activePowerName}`);
-        if (currentMode === 'time') activeTags.push(`⏱️ Süre: ${Math.max(0, Math.ceil(timeLeft))}s`);
-        if (currentMode === 'boss' && bossCar.active) activeTags.push(`👹 Boss Yarışı: ${bossCar.targetDist}m`);
-
-        if (activeTags.length > 0) {
-            statusBar.innerText = activeTags.join(' • ');
-            statusBar.classList.remove('hidden');
-        } else {
-            statusBar.classList.add('hidden');
-        }
     }
 
     function spawnExhaust(isTurbo) {
@@ -3302,7 +3252,6 @@
         hookPoint = null;
         shieldTimer = 0;
 
-        document.getElementById('active-car-hud').innerText = '🌑 KARANLIK DÜNYA • 10 DK SONRA ORTAYA ÇIKACAK!';
         generateWorld();
         car.x = 220;
         car.y = getGroundYAt(220) - 25;
@@ -3413,9 +3362,6 @@
             car.vx = 14;
         }
 
-        const ac = getActiveCar();
-        const hudCarEl = document.getElementById('active-car-hud');
-        if (hudCarEl) hudCarEl.innerText = `🏎️ ${ac.name} • ⚡ ${ac.ability.name}`;
         generateWorld();
         car.x = 150;
         car.y = getGroundYAt(150) - 25;
@@ -4307,6 +4253,7 @@
     }
 
     window.onload = function () {
+        enterMobileFullscreen();
         applySettingsUI();
         updateStreakUI();
         updateStarterKitUI();
@@ -4322,6 +4269,7 @@
         document.getElementById('controls').classList.add('hidden');
         document.getElementById('start-screen').classList.add('hidden');
         document.getElementById('loading-screen').classList.remove('hidden');
+        enterMobileFullscreen();
         runLoadingSequence();
     };
 </script>
