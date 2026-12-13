@@ -3,19 +3,28 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Zirve Tırmanışı - Ultimate Edition</title>
+    <title>Zirve Tırmanışı - Ultimate Edition (30 Özellik)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Russo+One&display=swap" rel="stylesheet">
     <style>
-        body, html {
-            margin: 0; padding: 0; width: 100%; height: 100%;
-            overflow: hidden; background-color: #090d16;
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #020617;
             font-family: 'Inter', sans-serif;
-            user-select: none; -webkit-user-select: none; touch-action: none;
         }
         .font-game { font-family: 'Russo One', sans-serif; letter-spacing: 0.04em; }
-        #game-container { position: relative; width: 100vw; height: 100vh; }
+        #game-container { position: fixed; inset: 0; width: 100vw; height: 100dvh; overflow: hidden; }
         canvas { display: block; width: 100%; height: 100%; }
 
         .pedal-btn {
@@ -52,6 +61,28 @@
             box-shadow: 0 0 12px rgba(236, 72, 153, 0.4);
         }
 
+        /* Glitch & Çökme Efekti */
+        @keyframes screenGlitchAnim {
+            0% { transform: translate(0, 0) skew(0deg); filter: hue-rotate(0deg) contrast(1.2); }
+            20% { transform: translate(-12px, 6px) skew(-8deg); filter: hue-rotate(90deg) invert(0.85); }
+            40% { transform: translate(14px, -8px) skew(10deg); filter: hue-rotate(210deg) contrast(2.5); }
+            60% { transform: translate(-10px, -5px) skew(-6deg); filter: hue-rotate(300deg) invert(0.9); }
+            80% { transform: translate(12px, 8px) skew(7deg); filter: hue-rotate(140deg) saturate(4); }
+            100% { transform: translate(0, 0) skew(0deg); filter: hue-rotate(0deg); }
+        }
+        .glitch-crash-active {
+            animation: screenGlitchAnim 0.12s infinite !important;
+        }
+        @keyframes strobeFlashAnim {
+            0%, 100% { background-color: #000000; transform: scale(1) translate(0, 0); }
+            25% { background-color: #7f1d1d; transform: scale(1.06) translate(-10px, 8px); }
+            50% { background-color: #000000; transform: scale(1.02) translate(10px, -8px); }
+            75% { background-color: #dc2626; transform: scale(1.08) translate(-8px, -6px); }
+        }
+        .jumpscare-strobe {
+            animation: strobeFlashAnim 0.11s infinite !important;
+        }
+
         .custom-scroll::-webkit-scrollbar { width: 6px; }
         .custom-scroll::-webkit-scrollbar-track { background: #0f172a; }
         .custom-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
@@ -61,6 +92,11 @@
 
 <div id="game-container">
     <canvas id="gameCanvas"></canvas>
+
+    <!-- ÜST UYARI BANNERI (HER DÜŞÜŞTE PLAYER PLEASE STOP YAZAR) -->
+    <div id="player-stop-banner" class="hidden fixed top-2 left-1/2 -translate-x-1/2 z-[60] bg-rose-950/95 border-2 border-rose-500 text-rose-200 px-5 py-2 rounded-xl font-game text-sm sm:text-xl tracking-widest shadow-[0_0_25px_rgba(239,68,68,0.85)] animate-pulse pointer-events-none">
+        ⚠️ PLAYER PLEASE STOP (<span id="stop-fall-count">1</span>/20) ⚠️
+    </div>
 
     <!-- 10 SANİYELİK YÜKLEME EKRANI (LOADING SCREEN) -->
     <div id="loading-screen" class="hidden absolute inset-0 bg-slate-950 flex flex-col items-center justify-center p-6 z-50 text-center">
@@ -95,41 +131,45 @@
                     <div class="text-[9px] text-yellow-400 font-bold">ALTIN</div>
                     <div id="coin-display" class="text-sm sm:text-xl font-game text-yellow-300">0</div>
                 </div>
+                <div class="hud-panel bg-slate-900/90 px-3 py-1.5 rounded-xl border border-cyan-400/50">
+                    <div class="text-[9px] text-cyan-400 font-bold">ELMAS</div>
+                    <div id="diamond-display" class="text-sm sm:text-xl font-game text-cyan-300">0</div>
+                </div>
             </div>
 
-            <!-- Aktif Araç & Mod Durumu -->
-            <div id="active-car-hud" class="hud-panel bg-slate-900/90 px-2.5 py-1 rounded-lg border border-cyan-500/40 text-[10px] sm:text-xs font-bold text-cyan-300 max-w-[230px] truncate">
-                🏎️ Klasik Buggy • Standart
+            <!-- Can (HP), Yakıt & Nitro Çubukları -->
+            <div class="flex gap-1.5 flex-wrap">
+                <div class="hud-panel bg-slate-900/90 px-2.5 py-1 rounded-xl border border-sky-400/40 w-24 sm:w-28">
+                    <div class="flex justify-between text-[9px] font-bold text-sky-300 mb-0.5">
+                        <span>🛡️ HASAR</span><span id="hp-text">100%</span>
+                    </div>
+                    <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                        <div id="hp-bar" class="h-full bg-sky-400" style="width: 100%;"></div>
+                    </div>
+                </div>
+                <div class="hud-panel bg-slate-900/90 px-2.5 py-1 rounded-xl border border-emerald-400/40 w-24 sm:w-28">
+                    <div class="flex justify-between text-[9px] font-bold text-emerald-300 mb-0.5">
+                        <span>⛽ YAKIT</span><span id="fuel-text">100%</span>
+                    </div>
+                    <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                        <div id="fuel-bar" class="h-full bg-emerald-500" style="width: 100%;"></div>
+                    </div>
+                </div>
+                <div class="hud-panel bg-slate-900/90 px-2.5 py-1 rounded-xl border border-amber-400/40 w-24 sm:w-28">
+                    <div class="flex justify-between text-[9px] font-bold text-amber-300 mb-0.5">
+                        <span>🔥 NİTRO</span><span id="nitro-text">100%</span>
+                    </div>
+                    <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                        <div id="nitro-bar" class="h-full bg-amber-400" style="width: 100%;"></div>
+                    </div>
+                </div>
             </div>
 
-            <!-- Aktif Efektler (Kalkan, Fever, Boss, Süre, Polis, Kargo) -->
-            <div id="mode-status-bar" class="hidden bg-rose-950/90 px-2.5 py-1 rounded-lg border border-rose-500 text-[10px] sm:text-xs font-bold text-rose-200"></div>
-        </div>
+            <div id="active-car-hud" class="hud-panel bg-slate-900/85 px-2.5 py-0.5 rounded-lg border border-slate-700 text-[10px] font-bold text-cyan-300">
+                🏎️ Şimşek Buggy #1
+            </div>
 
-        <!-- Orta: Yakıt & Nitro Barları + Akrobasi Bildirimi -->
-        <div class="flex flex-col items-center gap-1.5">
-            <div class="hud-panel bg-slate-900/90 p-2 rounded-xl border border-slate-700 w-32 sm:w-48">
-                <div class="flex justify-between text-[9px] font-bold mb-0.5">
-                    <span class="text-sky-400">🛡️ SAĞLIK</span>
-                    <span id="hp-text" class="text-white">100%</span>
-                </div>
-                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden mb-1.5">
-                    <div id="hp-bar" class="h-full bg-sky-400" style="width: 100%;"></div>
-                </div>
-                <div class="flex justify-between text-[9px] font-bold mb-0.5">
-                    <span class="text-rose-400">⛽ YAKIT</span>
-                    <span id="fuel-text" class="text-white">100%</span>
-                </div>
-                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden mb-1.5">
-                    <div id="fuel-bar" class="h-full bg-emerald-500" style="width: 100%;"></div>
-                </div>
-                <div class="flex justify-between text-[9px] font-bold mb-0.5">
-                    <span class="text-cyan-400">🔥 NİTRO [N]</span>
-                    <span id="nitro-text" class="text-white">100%</span>
-                </div>
-                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
-                    <div id="nitro-bar" class="h-full bg-cyan-400" style="width: 100%;"></div>
-                </div>
+            <div id="mode-status-bar" class="hidden bg-purple-950/90 border border-purple-400/50 text-purple-200 px-3 py-0.5 rounded-full font-bold text-[10px] sm:text-xs shadow">
             </div>
 
             <div id="stunt-banner" class="hidden bg-amber-400 text-slate-950 px-3 py-0.5 rounded-full font-game text-xs sm:text-sm shadow-lg">
@@ -154,6 +194,15 @@
                 </button>
                 <button id="hud-admin-btn" type="button" class="hud-panel bg-slate-900/90 hover:bg-slate-800 text-rose-400 px-2.5 py-1 rounded-lg border border-rose-500/40 text-xs font-bold cursor-pointer" title="Admin Paneli">
                     🛡️
+                </button>
+                <button id="hud-chat-btn" type="button" class="hud-panel bg-slate-900/90 hover:bg-slate-800 text-emerald-300 px-2.5 py-1 rounded-lg border border-emerald-500/40 text-xs font-bold cursor-pointer" title="Oyun Sohbeti">
+                    💬
+                </button>
+                <button id="hud-entity-chat-btn" type="button" class="hidden hud-panel bg-rose-950/90 hover:bg-rose-900 text-rose-300 px-2.5 py-1 rounded-lg border border-rose-500 text-xs font-bold cursor-pointer animate-pulse" title="VARLIK_01 Sohbeti">
+                    👁️ 01
+                </button>
+                <button id="hud-fullscreen-btn" type="button" class="hud-panel bg-slate-900/90 hover:bg-slate-800 text-emerald-300 px-2.5 py-1 rounded-lg border border-emerald-500/40 text-xs font-bold cursor-pointer" title="Tam Ekran">
+                    ⛶
                 </button>
                 <button id="menu-btn" type="button" class="hud-panel bg-slate-900/90 hover:bg-slate-800 text-white px-2.5 py-1 rounded-lg border border-slate-700 text-xs font-bold cursor-pointer">
                     ⏸️
@@ -284,6 +333,15 @@
                 <button id="open-admin-btn" type="button" class="bg-rose-950/80 hover:bg-rose-900 border border-rose-500/50 p-2.5 rounded-xl text-xs font-bold text-rose-300 cursor-pointer">
                     🛡️ ADMİN PANEL
                 </button>
+                <button id="open-normal-chat-btn" type="button" class="bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-500/50 p-2.5 rounded-xl text-xs font-bold text-emerald-300 cursor-pointer">
+                    💬 OYUN SOHBETİ
+                </button>
+                <button id="open-entity-chat-btn" type="button" class="hidden bg-black hover:bg-rose-950 border border-rose-500 p-2.5 rounded-xl text-xs font-bold text-rose-400 cursor-pointer animate-pulse">
+                    👁️ VARLIK_01 SOHBET
+                </button>
+                <button id="open-diamond-shop-btn" type="button" class="bg-cyan-950/90 hover:bg-cyan-900 border border-cyan-400/60 p-2.5 rounded-xl text-xs font-bold text-cyan-200 cursor-pointer">
+                    💎 ELMAS MAĞAZASI (<span id="menu-diamonds">0</span>)
+                </button>
                 <div class="bg-slate-950 border border-yellow-500/40 p-2.5 rounded-xl text-xs font-bold text-yellow-400 flex items-center justify-center">
                     💰 <span id="menu-coins" class="ml-1">0</span>
                 </div>
@@ -309,27 +367,30 @@
                 </button>
             </div>
 
-            <!-- Başlangıç Kiti Kartı (300 Altın) -->
+            <!-- Ücretsiz Başlangıç Kiti Kartı -->
             <div class="w-full bg-slate-950/90 border border-cyan-500/40 px-4 py-2.5 rounded-xl flex flex-wrap justify-between items-center gap-2 text-xs">
                 <div class="flex items-center gap-2">
                     <span class="text-lg">🎁</span>
                     <div class="text-left">
-                        <div class="font-game text-cyan-300">BAŞLANGIÇ KİTİ PAKETİ</div>
-                        <div class="text-[10px] text-slate-400">+1 Tüm Tuning + Özel Araç + Kalkan & Mıknatıs</div>
+                        <div class="font-game text-cyan-300">BAŞLANGIÇ KİTİ <span class="text-emerald-400">(ÜCRETSİZ)</span></div>
+                        <div class="text-[10px] text-slate-400">+500 💰 • Özel Araç • +1 Tuning • Kalkan & Mıknatıs</div>
                     </div>
                 </div>
-                <button id="buy-starter-kit-btn" type="button" class="bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-game px-3.5 py-1.5 rounded-lg text-xs cursor-pointer">
-                    SATIN AL (300 💰)
+                <button id="claim-starter-kit-btn" type="button" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-game px-3.5 py-1.5 rounded-lg text-xs cursor-pointer">
+                    BEDAVA AL (0 💰)
                 </button>
             </div>
 
-            <!-- Ana Aksiyon Butonları (GARAJ & ATÖLYE + STORY BOOK + SÜRÜŞE BAŞLA) -->
+            <!-- Ana Aksiyon Butonları (GARAJ & ATÖLYE + STORY BOOK + TAM EKRAN + SÜRÜŞE BAŞLA) -->
             <div class="flex flex-wrap justify-center gap-3 w-full pt-1">
                 <button id="open-garage-btn" type="button" class="bg-slate-800 hover:bg-slate-700 text-amber-300 border-2 border-amber-400/50 font-game text-sm sm:text-base px-5 py-3 rounded-full cursor-pointer">
                     GARAJ & ATÖLYE 🛠️
                 </button>
                 <button id="open-storybook-btn" type="button" class="bg-purple-900/80 hover:bg-purple-800 text-purple-200 border-2 border-purple-400/50 font-game text-sm sm:text-base px-5 py-3 rounded-full cursor-pointer">
                     STORY BOOK 📖
+                </button>
+                <button id="menu-fullscreen-btn" type="button" class="bg-emerald-950/90 hover:bg-emerald-900 text-emerald-300 border-2 border-emerald-400/50 font-game text-sm sm:text-base px-5 py-3 rounded-full cursor-pointer">
+                    TAM EKRAN ⛶
                 </button>
                 <button id="start-btn" type="button" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-game text-base sm:text-xl px-8 py-3 rounded-full shadow-lg cursor-pointer">
                     SÜRÜŞE BAŞLA 🏁
@@ -505,6 +566,19 @@
                 <button id="toggle-shake-btn" type="button" class="px-4 py-2 rounded-xl font-game text-xs sm:text-sm cursor-pointer transition bg-emerald-500 text-slate-950">
                     AÇIK
                 </button>
+            </div>
+
+            <!-- Oyun Kılavuzu -->
+            <div class="bg-slate-950 p-4 rounded-2xl border border-amber-500/40 text-left flex flex-col gap-1.5">
+                <div class="font-game text-sm text-amber-400">📖 OYUN KILAVUZU</div>
+                <ul class="text-[11px] text-slate-300 space-y-1 leading-relaxed">
+                    <li>• <b>⚡ Gaz [D / Sağ] & 🛑 Fren [A / Sol]:</b> İleri sürüş, geri manevra ve havada takla dengesi sağlar.</li>
+                    <li>• <b>🔥 Nitro [N / Boşluk]:</b> Anlık roket hızı verir, zamanla kendi kendine dolar.</li>
+                    <li>• <b>🪝 Kanca [G]:</b> Yukarıdaki halkalı kayalara tutunup bırakana kadar havada asılı kalmanı sağlar.</li>
+                    <li>• <b>🦘 Zıpla [W / Yukarı] & 🔫 Ateş [F]:</b> Yoldaki engellerin üzerinden atlar veya ateş ederek kırar.</li>
+                    <li>• <b>🪂 Paraşüt [P]:</b> Yüksek uçuşlarda havada süzülerek yumuşak iniş yapmanı sağlar.</li>
+                    <li>• <b>🛡️ Kalkan & ⛽ Yakıt:</b> Kalkan 5 saniye boyunca takla ve engel hasarından korur; yakıt bitmeden bidonları topla!</li>
+                </ul>
             </div>
 
             <button id="done-settings-btn" type="button" class="w-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-game py-3 rounded-2xl text-sm sm:text-base cursor-pointer">
@@ -732,6 +806,146 @@
             </button>
         </div>
     </div>
+
+    <!-- GLITCH & OYUN ÇÖKTÜ EKRANI -->
+    <div id="crash-screen" class="hidden absolute inset-0 bg-black/95 flex flex-col items-center justify-center p-6 z-50 text-center font-mono select-none">
+        <div class="max-w-md w-full border-2 border-rose-500 bg-slate-950/95 p-6 rounded-2xl shadow-[0_0_40px_rgba(244,63,94,0.6)] flex flex-col items-center gap-4">
+            <div class="text-5xl animate-pulse">👾⚠️</div>
+            <h2 class="text-3xl sm:text-4xl font-game text-rose-500 tracking-widest">OYUN ÇÖKTÜ!</h2>
+            <div class="bg-black/80 border border-rose-500/40 p-3 rounded-xl text-left text-[11px] text-rose-300 w-full space-y-1">
+                <div>&gt; HATA KODU: <span class="text-cyan-400 font-bold">ERR_EDGE_VOID_0x000F</span></div>
+                <div>&gt; UYARI: <span class="text-rose-400 font-bold">PLAYER PLEASE STOP (1 / 20)</span></div>
+            </div>
+            <button id="crash-restart-btn" type="button" class="w-full bg-rose-600 hover:bg-rose-500 text-white font-game py-3 rounded-xl text-sm cursor-pointer shadow-lg">
+                SİSTEMİ YENİDEN BAŞLAT 🔄
+            </button>
+        </div>
+    </div>
+
+    <!-- 20. DÜŞÜŞ JUMPSCARE EKRANI -->
+    <div id="jumpscare-screen" class="hidden absolute inset-0 bg-black flex flex-col items-center justify-center p-4 z-50 select-none overflow-hidden jumpscare-strobe">
+        <div id="jumpscare-visual-wrap" class="relative flex flex-col items-center justify-center w-full h-full transition-transform duration-150">
+            <svg id="jumpscare-skull-svg" viewBox="0 0 320 320" class="w-80 h-80 sm:w-[440px] sm:h-[440px] drop-shadow-[0_0_65px_rgba(239,68,68,1)] animate-bounce" style="animation-duration: 0.14s;">
+                <!-- Şeytani Kafatası Silüeti -->
+                <path d="M55 135 C55 45, 265 45, 265 135 C265 185, 235 215, 222 250 L205 295 L115 295 L98 250 C85 215, 55 185, 55 135 Z" fill="#050000" stroke="#ef4444" stroke-width="5"/>
+                <!-- Yüz Çatlakları -->
+                <path d="M160 48 L152 82 L166 105 L157 128" fill="none" stroke="#dc2626" stroke-width="3"/>
+                <path d="M78 165 L102 182 L92 204" fill="none" stroke="#dc2626" stroke-width="2.5"/>
+                <path d="M242 165 L218 182 L228 204" fill="none" stroke="#dc2626" stroke-width="2.5"/>
+                <!-- Derin Kırmızı Göz Çukurları ve Parlayan Göz Bebekleri -->
+                <ellipse cx="108" cy="130" rx="34" ry="22" fill="#450a0a" stroke="#ef4444" stroke-width="3"/>
+                <circle cx="108" cy="130" r="13" fill="#ef4444"/>
+                <circle cx="108" cy="130" r="4" fill="#ffffff"/>
+                <ellipse cx="212" cy="130" rx="34" ry="22" fill="#450a0a" stroke="#ef4444" stroke-width="3"/>
+                <circle cx="212" cy="130" r="13" fill="#ef4444"/>
+                <circle cx="212" cy="130" r="4" fill="#ffffff"/>
+                <!-- Burun Boşluğu -->
+                <polygon points="160,152 146,182 174,182" fill="#7f1d1d" stroke="#ef4444" stroke-width="2"/>
+                <!-- Keskin Dişli Dev Çığlık Ağzı -->
+                <path d="M92 205 Q160 175 228 205 Q214 282 160 282 Q106 282 92 205 Z" fill="#450a0a" stroke="#ef4444" stroke-width="4"/>
+                <polygon points="106,202 116,232 126,199" fill="#f8fafc"/>
+                <polygon points="132,196 142,235 152,194" fill="#f8fafc"/>
+                <polygon points="168,194 178,235 188,196" fill="#f8fafc"/>
+                <polygon points="194,199 204,232 214,202" fill="#f8fafc"/>
+                <polygon points="116,268 126,238 136,272" fill="#f8fafc"/>
+                <polygon points="148,274 160,240 172,274" fill="#f8fafc"/>
+                <polygon points="184,272 194,238 204,268" fill="#f8fafc"/>
+            </svg>
+        </div>
+        <div class="absolute bottom-8 flex flex-col items-center gap-3 z-10 bg-black/80 px-6 py-4 rounded-2xl border-2 border-rose-600">
+            <div id="jumpscare-title" class="font-game text-2xl sm:text-4xl text-rose-500 tracking-widest drop-shadow-[0_0_20px_#ef4444]">
+                PLAYER PLEASE STOP!
+            </div>
+            <div id="jumpscare-subtext" class="text-xs sm:text-sm font-mono text-rose-300">
+                20/20 DÜŞÜŞ! KARANLIK BOYUTA ÇEKİLİYORSUN...
+            </div>
+            <button id="jumpscare-restart-btn" type="button" class="bg-rose-600 hover:bg-rose-500 text-white font-game text-sm sm:text-base px-8 py-3 rounded-full cursor-pointer shadow-2xl border-2 border-white">
+                TEKRAR DENE 🔄
+            </button>
+        </div>
+    </div>
+
+    <!-- VARLIK_01 BINARY (01) SOHBET MODALI -->
+    <div id="entity-chat-modal" class="hidden absolute inset-0 bg-black/95 flex items-center justify-center p-4 z-[75]">
+        <div class="bg-slate-950 border-2 border-rose-600 p-5 rounded-3xl max-w-md w-full flex flex-col gap-3 shadow-[0_0_50px_rgba(225,29,72,0.7)] font-mono">
+            <div class="flex justify-between items-center border-b border-rose-900 pb-2.5">
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl animate-pulse">👁️</span>
+                    <div>
+                        <div class="font-game text-sm text-rose-500">VARLIK_01 // KABUS BOYUTU</div>
+                        <div class="text-[10px] text-rose-400">DURUM: BAĞLANDI (SADECE 01 İKİLİ KOD)</div>
+                    </div>
+                </div>
+                <button id="close-entity-chat-btn" type="button" class="bg-rose-950 hover:bg-rose-900 text-rose-200 font-bold px-3 py-1 rounded-xl text-xs cursor-pointer">✕</button>
+            </div>
+
+            <div id="entity-chat-log" class="h-56 overflow-y-auto custom-scroll bg-black/90 border border-rose-950 rounded-2xl p-3 flex flex-col gap-2.5 text-xs">
+                <div class="bg-rose-950/60 border border-rose-700/50 text-rose-300 p-2.5 rounded-xl text-left">
+                    <div class="text-[10px] text-rose-500 font-bold mb-1">👁️ VARLIK_01:</div>
+                    <div class="break-all">01001011 01000001 01000011 01010100 01001001 01001110... 01001110 01000101 00100000 01010011 01001111 01010010 01000001 01000011 01000001 01001011 01010011 01001001 01001110 00111111</div>
+                </div>
+            </div>
+
+            <div class="flex gap-2">
+                <input id="entity-chat-input" type="text" placeholder="Varlığa mesaj yaz..." class="flex-1 bg-black text-rose-200 text-xs p-2.5 rounded-xl border border-rose-800 outline-none">
+                <button id="entity-chat-send-btn" type="button" class="bg-rose-600 hover:bg-rose-500 text-white font-game px-4 py-2 rounded-xl text-xs cursor-pointer">
+                    GÖNDER
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- NORMAL OYUN SOHBETİ MODALI -->
+    <div id="normal-chat-modal" class="hidden absolute inset-0 bg-slate-950/90 flex items-center justify-center p-4 z-[74]">
+        <div class="bg-slate-900 border-2 border-emerald-500/60 p-5 rounded-3xl max-w-md w-full flex flex-col gap-3 shadow-2xl">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-2.5">
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl">💬</span>
+                    <div>
+                        <div class="font-game text-sm text-emerald-400">ZİRVE TIRMANIŞI • PİLOT SOHBETİ</div>
+                        <div class="text-[10px] text-slate-400">Sürücü Doruk & Yarışçılarla Sohbet Et</div>
+                    </div>
+                </div>
+                <button id="close-normal-chat-btn" type="button" class="bg-slate-800 hover:bg-slate-700 text-white font-bold px-3 py-1 rounded-xl text-xs cursor-pointer">✕</button>
+            </div>
+
+            <div id="normal-chat-log" class="h-56 overflow-y-auto custom-scroll bg-slate-950 border border-slate-800 rounded-2xl p-3 flex flex-col gap-2.5 text-xs">
+                <div class="bg-slate-900 border border-emerald-500/30 text-slate-200 p-2.5 rounded-xl text-left">
+                    <div class="text-[10px] text-emerald-400 font-bold mb-0.5">🏎️ Sürücü Doruk:</div>
+                    <div>Selam yarışçı! Pistler, arabalar veya gizli ipuçları hakkında bana her şeyi sorabilirsin!</div>
+                </div>
+            </div>
+
+            <div class="flex gap-2">
+                <input id="normal-chat-input" type="text" placeholder="Sohbete mesaj yaz..." class="flex-1 bg-slate-950 text-white text-xs p-2.5 rounded-xl border border-slate-700 outline-none">
+                <button id="normal-chat-send-btn" type="button" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-game px-4 py-2 rounded-xl text-xs cursor-pointer">
+                    GÖNDER
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ELMAS MAĞAZASI MODALI -->
+    <div id="diamond-shop-modal" class="hidden absolute inset-0 bg-slate-950/95 flex items-center justify-center p-4 z-50">
+        <div class="bg-slate-900 border-2 border-cyan-400 p-5 rounded-3xl max-w-lg w-full max-h-[85vh] flex flex-col gap-3 shadow-[0_0_40px_rgba(34,211,238,0.35)]">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl">💎</span>
+                    <div class="text-left">
+                        <h3 class="font-game text-lg text-cyan-300">ELMAS MAĞAZASI</h3>
+                        <div class="text-[11px] text-slate-400">Yarışlarda elmas topla, özel ödülleri kap!</div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="bg-slate-950 border border-cyan-500/50 px-3 py-1 rounded-xl font-game text-sm text-cyan-300">
+                        💎 <span id="shop-diamonds-count">0</span>
+                    </div>
+                    <button id="close-diamond-shop-btn" type="button" class="bg-slate-800 hover:bg-slate-700 text-white font-bold px-3 py-1.5 rounded-xl text-xs cursor-pointer">✕</button>
+                </div>
+            </div>
+            <div id="diamond-shop-list" class="overflow-y-auto custom-scroll grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-left"></div>
+        </div>
+    </div>
 </div>
 
 <script>
@@ -739,11 +953,48 @@
     const ctx = canvas.getContext('2d');
 
     function resize() {
-        canvas.width = window.innerWidth;
-        canvas.height = window.innerHeight;
+        const w = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+        const h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+        canvas.width = Math.round(w);
+        canvas.height = Math.round(h);
     }
     window.addEventListener('resize', resize);
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
     resize();
+
+    function enterMobileFullscreen() {
+        const el = document.documentElement;
+        const isFs = document.fullscreenElement || document.webkitFullscreenElement;
+        if (!isFs) {
+            if (el.requestFullscreen) {
+                el.requestFullscreen().catch(() => {});
+            } else if (el.webkitRequestFullscreen) {
+                el.webkitRequestFullscreen();
+            }
+        }
+        if (screen.orientation && screen.orientation.lock) {
+            screen.orientation.lock('landscape').catch(() => {});
+        }
+        setTimeout(() => {
+            window.scrollTo(0, 1);
+            resize();
+        }, 120);
+    }
+
+    function toggleMobileFullscreen() {
+        const isFs = document.fullscreenElement || document.webkitFullscreenElement;
+        if (isFs) {
+            if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+            else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        } else {
+            enterMobileFullscreen();
+        }
+    }
+
+    document.addEventListener('touchstart', function autoFsOnFirstTouch() {
+        enterMobileFullscreen();
+        document.removeEventListener('touchstart', autoFsOnFirstTouch);
+    }, { passive: true });
 
     // --- GLOBAL SES & RADYO SİSTEMİ ---
     let audioInited = false;
@@ -1052,17 +1303,21 @@
 
     // --- KAYITLI VERİLER ---
     const savedCoinsRaw = localStorage.getItem('hc30_coins');
-    let totalCoins = (savedCoinsRaw === null || savedCoinsRaw === '2500') ? 100 : parseInt(savedCoinsRaw);
+    let totalCoins = (savedCoinsRaw === null || savedCoinsRaw === '2500' || savedCoinsRaw === '100') ? 0 : parseInt(savedCoinsRaw);
     localStorage.setItem('hc30_coins', totalCoins);
-    let starterKitPurchased = localStorage.getItem('hc30_starterKit') === 'true';
-    let starterKitActiveRun = false;
+    let totalDiamonds = parseInt(localStorage.getItem('hc30_diamonds')) || 0;
     let bestDistance = parseInt(localStorage.getItem('hc30_best')) || 0;
     let bestGhostPath = JSON.parse(localStorage.getItem('hc30_ghost')) || [];
+    let starterKitClaimed = localStorage.getItem('hc30_starterKitClaimed') === 'true';
+    let starterKitBuffPending = localStorage.getItem('hc30_starterKitBuff') === 'true';
+    let diamondBuffs = JSON.parse(localStorage.getItem('hc30_diamondBuffs')) || { shieldStart: false, nitroStart: false };
     let unlockedTrophies = JSON.parse(localStorage.getItem('hc30_trophies')) || [];
     let upgrades = JSON.parse(localStorage.getItem('hc30_upgrades')) || { engine: 1, grip: 1, fuel: 1, nitroCap: 1 };
     let tuning = JSON.parse(localStorage.getItem('hc30_tuning')) || { wheelScale: 1.0, suspScale: 1.0, trailer: false };
     let selectedDriver = localStorage.getItem('hc30_driver') || 'racer';
     let selectedExhaust = localStorage.getItem('hc30_exhaust') || 'orange';
+    let unlockedDrivers = JSON.parse(localStorage.getItem('hc30_unlockedDrivers')) || ['racer'];
+    let unlockedExhausts = JSON.parse(localStorage.getItem('hc30_unlockedExhausts')) || ['orange'];
 
     const drivers = [
         { id: 'racer', name: 'Klasik Yarışçı', icon: '🪖', color: '#38bdf8' },
@@ -1130,7 +1385,8 @@
         mars:   { sky1: '#450a0a', sky2: '#b91c1c', ground: '#ea580c', dirt: '#7c2d12', grav: 0.34, friction: 0.985 },
         ice:    { sky1: '#0c4a6e', sky2: '#bae6fd', ground: '#e0f2fe', dirt: '#0284c7', grav: 0.43, friction: 0.996 },
         volcano:{ sky1: '#18181b', sky2: '#991b1b', ground: '#27272a', dirt: '#dc2626', grav: 0.45, friction: 0.985 },
-        neon:   { sky1: '#090514', sky2: '#2e1065', ground: '#06b6d4', dirt: '#1e1b4b', grav: 0.42, friction: 0.985 }
+        neon:   { sky1: '#090514', sky2: '#2e1065', ground: '#06b6d4', dirt: '#1e1b4b', grav: 0.42, friction: 0.985 },
+        nightmare: { sky1: '#000000', sky2: '#450a0a', ground: '#ef4444', dirt: '#090000', grav: 0.45, friction: 0.986 }
     };
 
     let isPlaying = false;
@@ -1139,10 +1395,11 @@
     let currentWeather = 'clear';
     let adminUnlocked = false;
     let adminGodMode = false;
-
-    let sessionCoins = 0;
-    let distance = 0;
-    let carHp = 100;
+    let isNightmareEscape = false;
+    let nightmareMonster = { x: -200, y: 0, active: false };
+    let nightmareExploreFrames = 0;
+    let nightmareChaseFrames = 0;
+    let entityChatUnlocked = localStorage.getItem('hc30_entityChatUnlocked') === 'true';
     let fuel = 100;
     let nitro = 100;
     let isGliding = false;
@@ -1155,6 +1412,10 @@
     let slowMoTimer = 0;
     let screenShake = 0;
     let sessionFlips = 0;
+    let distance = 0;
+    let sessionCoins = 0;
+    let sessionDiamonds = 0;
+    let carHp = 100;
 
     // 50 ÖZEL GÜÇ EFEKTİ ZAMANLAYICILARI
     let activePowerName = '';
@@ -1170,6 +1431,9 @@
     let bossCar = { x: 0, y: 0, active: false, targetDist: 1000 };
     let currentGhostRecording = [];
     let trailerCrate = { offsetX: -52, offsetY: -22, vy: 0, attached: true };
+    let isCrashingGlitch = false;
+    let glitchTimer = 0;
+    let backVoidFallCount = parseInt(localStorage.getItem('hc30_backVoidFalls')) || 0;
 
     const controls = { gas: false, brake: false, nitro: false };
 
@@ -1195,6 +1459,7 @@
     let generatedUntilX = 0;
 
     function getTerrainHeight(x) {
+        if (x < 95) return 2600; // Arka taraf tamamen bariyersiz dipsiz boşluk
         if (x < 350) return 440;
         const dist = x - 350;
         const diff = Math.min(2.8, 1 + dist / 14000);
@@ -1213,9 +1478,12 @@
     }
 
     function getGroundYAt(x) {
-        const idx = Math.floor(x / TERRAIN_STEP);
-        if (idx < 0) return 440;
-        if (idx >= terrainPoints.length - 1) return terrainPoints[terrainPoints.length - 1]?.y || 440;
+        if (x < 95) return 2600; // Arka tarafta hiçbir zemin veya görünmez bariyer yok
+        if (terrainPoints.length < 2) return 440;
+        const startX = terrainPoints[0].x;
+        const idx = Math.floor((x - startX) / TERRAIN_STEP);
+        if (idx < 0) return terrainPoints[0].y;
+        if (idx >= terrainPoints.length - 1) return terrainPoints[terrainPoints.length - 1].y;
         const p1 = terrainPoints[idx];
         const p2 = terrainPoints[idx + 1];
         const t = (x - p1.x) / TERRAIN_STEP;
@@ -1235,7 +1503,7 @@
         { name: '🐜 Mini Turbo Modu', apply: () => { miniCarTimer = 500; } },
         { name: '🦘 Süper Zıplama', apply: () => { superJumpTimer = 500; car.vy -= 10; } },
         { name: '❄️ Yakıt Dondurucu', apply: () => { freezeFuelTimer = 600; } },
-        { name: '🛡️ Enerji Kalkanı', apply: () => { shieldTimer = 600; } },
+        { name: '🛡️ Enerji Kalkanı (5s)', apply: () => { shieldTimer = 300; } },
         { name: '⚡ Turbo Hız Dalgası', apply: () => { car.vx += 12; nitro = 100; } },
         { name: '🚀 Roket Fırlatma', apply: () => { car.vx += 16; car.vy -= 6; nitro = 100; } },
         { name: '💎 Elmas Yağmuru (+300)', apply: () => { sessionCoins += 300; } },
@@ -1245,7 +1513,9 @@
     function extendWorld(targetX) {
         while (generatedUntilX < targetX) {
             const x = generatedUntilX;
-            terrainPoints.push({ x, y: getTerrainHeight(x) });
+            if (x >= 95) {
+                terrainPoints.push({ x, y: getTerrainHeight(x) });
+            }
 
             if (x > 350 && x % (TERRAIN_STEP * 3) === 0) {
                 const gy = getGroundYAt(x);
@@ -1255,14 +1525,12 @@
                     // 50 Sürpriz Güç Kutusu (1'den 50'ye numaralı özel güç!)
                     const pNum = Math.floor(Math.random() * 50) + 1;
                     items.push({ x, y: gy - 34, type: 'mystery50', pNum, collected: false });
-                } else if (r < 0.25) {
+                } else if (r < 0.26) {
                     items.push({ x, y: gy - 32, type: 'fuel', collected: false });
-                } else if (r < 0.36) {
+                } else if (r < 0.38) {
                     items.push({ x, y: gy - 36, type: 'diamond', collected: false });
-                } else if (r < 0.44) {
+                } else if (r < 0.48) {
                     items.push({ x, y: gy - 36, type: 'shield', collected: false });
-                } else if (r < 0.50) {
-                    items.push({ x, y: gy - 140, type: 'chest', collected: false });
                 } else {
                     items.push({ x, y: gy - 26, type: 'coin', collected: false });
                 }
@@ -1500,99 +1768,110 @@
 
         car.x += car.vx;
         car.y += car.vy;
-        if (car.x < 70) { car.x = 70; car.vx = 0; }
 
-        // Tekerlek ve Zemin Teması
-        const scaleMult = giantCarTimer > 0 ? 1.45 : (miniCarTimer > 0 ? 0.65 : 1.0);
-        const effWheelR = car.wheelRadius * activeCar.wheelMult * tuning.wheelScale * scaleMult;
-        const cosA = Math.cos(car.angle);
-        const sinA = Math.sin(car.angle);
-        const rearX = car.x - cosA * (car.wheelBase / 2) * scaleMult;
-        const rearY = car.y - sinA * (car.wheelBase / 2) * scaleMult + effWheelR;
-        const frontX = car.x + cosA * (car.wheelBase / 2) * scaleMult;
-        const frontY = car.y + sinA * (car.wheelBase / 2) * scaleMult + effWheelR;
+        // Zemin Çarpışması, Gaz/Fren Sürüşü ve Havada Takla Fiziği
+        const effWheelR = car.wheelRadius * activeCar.wheelMult * tuning.wheelScale;
+        const groundY = getGroundYAt(car.x);
+        const targetCarY = groundY - effWheelR - 6;
+        let onGround = false;
 
-        const gRear = getGroundYAt(rearX);
-        const gFront = getGroundYAt(frontX);
-        const rearOnGround = rearY >= gRear - 3;
-        const frontOnGround = frontY >= gFront - 3;
-        const onGround = rearOnGround || frontOnGround;
+        if (car.x >= 95 && car.y >= targetCarY && gravFlipTimer <= 0) {
+            onGround = true;
+            car.y = targetCarY;
+            if (car.vy > 0) car.vy = 0;
 
-        const enginePower = (0.38 + upgrades.engine * 0.06) * activeCar.speedMult * (abId === 'hyperSpeed' ? 1.25 : 1);
-        const maxSpeed = (12.5 + upgrades.engine * 1.1) * activeCar.speedMult * (abId === 'hyperSpeed' ? 1.25 : 1);
-        const weatherSlip = currentWeather === 'rain' ? 0.994 : mapCfg.friction;
+            const slope = getGroundSlopeAt(car.x);
+            car.angle += (slope - car.angle) * (0.22 * tuning.suspScale);
+            car.angularVel *= 0.6;
 
-        if (onGround) {
-            if (car.wasInAir && car.vy > 10 && gameSettings.screenShake) {
-                screenShake = Math.min(12, car.vy * 0.6);
+            // Takla tamamlama kontrolü
+            if (car.wasInAir) {
+                const flips = Math.floor(Math.abs(car.airRotation) / (Math.PI * 1.65));
+                if (flips >= 1) {
+                    const bonus = flips * 150;
+                    sessionCoins += bonus;
+                    sessionFlips += flips;
+                    fuel = Math.min(100, fuel + 20 * flips);
+                    nitro = Math.min(100, nitro + 25 * flips);
+                    window.playSound('stunt');
+                    const banner = document.getElementById('stunt-banner');
+                    if (banner) {
+                        banner.innerText = `🔄 ${flips}x TAKLA +${bonus}!`;
+                        banner.classList.remove('hidden');
+                        setTimeout(() => banner.classList.add('hidden'), 1500);
+                    }
+                }
+                car.wasInAir = false;
+                car.airRotation = 0;
             }
-            if (car.wasInAir && Math.abs(car.airRotation) >= Math.PI * 1.65) {
-                const flips = Math.max(1, Math.round(Math.abs(car.airRotation) / (Math.PI * 2)));
-                sessionFlips += flips;
-                const bonus = flips * 150;
-                sessionCoins += bonus;
-                fuel = Math.min(100, fuel + 18);
-                nitro = Math.min(100, nitro + 40);
-                window.playSound('stunt');
-                const banner = document.getElementById('stunt-banner');
-                banner.innerText = `🔄 ${flips}x TAKLA +${bonus}!`;
-                banner.classList.remove('hidden');
-                setTimeout(() => banner.classList.add('hidden'), 1400);
-            }
-            car.wasInAir = false;
-            car.airRotation = 0;
-            isGliding = false;
 
-            const avgGroundY = (gRear + gFront) / 2;
-            const targetAngle = Math.atan2(gFront - gRear, car.wheelBase * scaleMult);
-            if (car.y + effWheelR > avgGroundY) {
-                car.y = avgGroundY - effWheelR;
-                if (car.vy > 0) car.vy = 0;
-            }
-            car.angle += (targetAngle - car.angle) * (0.28 * tuning.suspScale);
-            car.angularVel *= 0.4;
+            // Gaz & Fren / Geri Vites İvmesi
+            const engPower = (0.42 + upgrades.engine * 0.045) * activeCar.speedMult * (abId === 'hyperSpeed' ? 1.25 : 1);
+            const maxSpd = (14 + upgrades.engine * 0.85) * activeCar.speedMult * (abId === 'hyperSpeed' ? 1.25 : 1);
 
             if (controls.gas) {
-                car.vx += Math.cos(car.angle) * enginePower;
-                car.vy += Math.sin(car.angle) * enginePower;
-                if (superJumpTimer > 0 && Math.random() < 0.04) car.vy -= 9;
-                if (Math.random() < 0.4) spawnExhaust(false);
+                car.vx = Math.min(maxSpd, car.vx + engPower);
+                if (Math.random() < 0.35) spawnExhaust(false);
             }
             if (controls.brake) {
-                car.vx -= Math.cos(car.angle) * (enginePower * 0.75);
+                car.vx = Math.max(-9.5, car.vx - engPower * 0.9);
             }
-            if (abId === 'ironClaw' && !controls.brake && car.vx < 0) car.vx *= 0.7;
 
-            car.vx *= weatherSlip;
-            car.vx = Math.max(-maxSpeed * 0.5, Math.min(maxSpeed, car.vx));
-        } else {
-            car.wasInAir = true;
-            const flipMult = abId === 'flipMaster' ? 1.25 : 1.0;
-            const airTorque = 0.0042 * flipMult;
-            if (controls.gas) car.angularVel -= airTorque;
-            if (controls.brake) car.angularVel += airTorque;
+            // Çelik Pençe (yokuşta geri kaymama) ve Zemin Sürtünmesi
             if (!controls.gas && !controls.brake) {
-                // Tuşlara basılmadığında aracı havada dengede tut
-                car.angularVel *= 0.89;
-                car.angle += (0 - Math.atan2(Math.sin(car.angle), Math.cos(car.angle))) * 0.015;
+                if (abId === 'ironClaw' && Math.abs(car.vx) < 1.2) {
+                    car.vx *= 0.7;
+                } else {
+                    car.vx *= mapCfg.friction;
+                }
             } else {
-                car.angularVel *= 0.93;
+                car.vx *= 0.992;
             }
-            car.angularVel = Math.max(-0.105, Math.min(0.105, car.angularVel));
+        } else {
+            // Havada Takla / Denge Kontrolü
+            car.wasInAir = true;
+            const flipSpd = (abId === 'flipMaster' ? 0.0085 : 0.0055);
+            if (controls.gas) car.angularVel += flipSpd;
+            if (controls.brake) car.angularVel -= flipSpd;
+            car.angularVel *= 0.96;
             car.angle += car.angularVel;
             car.airRotation += car.angularVel;
+            car.vx *= 0.996;
         }
 
-        // Ters Devrilme Kontrolü (Kalkan varsa patlamaz, düzeltir!)
-        const normAngle = Math.atan2(Math.sin(car.angle), Math.cos(car.angle));
-        if (onGround && Math.abs(normAngle) > 2.35) {
-            if (shieldTimer > 0 || adminGodMode) {
-                car.angle = 0;
-                car.vy = -8;
-                if (!adminGodMode) shieldTimer = 0;
+        // Haritanın en arkasındaki tamamen bariyersiz boşluktan aşağı düşme kontrolü
+        if (car.x < 95 && car.y > 580 && !isCrashingGlitch) {
+            if (isNightmareEscape) {
+                triggerNightmareVoidUltraJumpscare();
             } else {
-                endGame('ARABA DEVRİLDİ!', 'Kalkan alarak ters düşmekten korunabilirsin.');
-                return;
+                triggerGlitchCrash();
+            }
+            return;
+        }
+
+        // Kabus Boyutunda: İlk 10 dakika (36.000 kare) gezinti, sonra 2 dakika (7.200 kare) kovalamaca
+        if (isNightmareEscape) {
+            if (!nightmareMonster.active) {
+                nightmareExploreFrames++;
+                if (nightmareExploreFrames >= 36000) {
+                    nightmareMonster.active = true;
+                    nightmareMonster.x = car.x - 320;
+                    nightmareMonster.y = getGroundYAt(nightmareMonster.x) - 36;
+                    triggerJumpscareSound(3);
+                }
+            } else {
+                nightmareChaseFrames++;
+                nightmareMonster.x += Math.max(8.2, car.vx * 0.95 + 0.55);
+                nightmareMonster.y = getGroundYAt(nightmareMonster.x) - 36;
+
+                if (car.x - nightmareMonster.x < 52) {
+                    endNightmareCaught();
+                    return;
+                }
+                if (nightmareChaseFrames >= 7200) {
+                    completeNightmareEscape();
+                    return;
+                }
             }
         }
 
@@ -1654,17 +1933,15 @@
                         sessionCoins += 25 * coinMult;
                         window.playSound('coin');
                     } else if (item.type === 'diamond') {
-                        sessionCoins += (100 + (abId === 'diamondRadar' ? 50 : 0)) * coinMult;
+                        const dGain = abId === 'diamondRadar' ? 2 : 1;
+                        sessionDiamonds += dGain;
+                        sessionCoins += 50 * coinMult;
                         window.playSound('stunt');
                     } else if (item.type === 'fuel') {
                         fuel = 100;
                         window.playSound('fuel');
                     } else if (item.type === 'shield') {
-                        shieldTimer = 600;
-                        window.playSound('stunt');
-                    } else if (item.type === 'chest') {
-                        sessionCoins += 500;
-                        nitro = 100;
+                        shieldTimer = 300;
                         window.playSound('stunt');
                     } else if (item.type === 'mystery50') {
                         const pw = mysteryPowers50[(item.pNum - 1) % mysteryPowers50.length];
@@ -1784,7 +2061,8 @@
         document.getElementById('dist-display').innerText = distance;
         document.getElementById('best-display').innerText = Math.max(bestDistance, distance);
         document.getElementById('coin-display').innerText = sessionCoins;
-
+        const dHudEl = document.getElementById('diamond-display');
+        if (dHudEl) dHudEl.innerText = sessionDiamonds;
         const hpPct = Math.max(0, Math.round(carHp));
         document.getElementById('hp-text').innerText = hpPct + '%';
         document.getElementById('hp-bar').style.width = hpPct + '%';
@@ -1802,6 +2080,20 @@
         // Aktif Efekt Barı
         const statusBar = document.getElementById('mode-status-bar');
         const activeTags = [];
+        if (isNightmareEscape) {
+            if (!nightmareMonster.active) {
+                const expSec = Math.max(0, Math.ceil((36000 - nightmareExploreFrames) / 60));
+                const expMin = Math.floor(expSec / 60);
+                const expS = String(expSec % 60).padStart(2, '0');
+                activeTags.push(`🌑 KARANLIK DÜNYA GEZİNTİSİ • ORTAYA ÇIKIŞA: ${expMin}:${expS}`);
+            } else {
+                const distGap = Math.max(0, Math.round((car.x - nightmareMonster.x) / 10));
+                const remSec = Math.max(0, Math.ceil((7200 - nightmareChaseFrames) / 60));
+                const remMin = Math.floor(remSec / 60);
+                const remS = String(remSec % 60).padStart(2, '0');
+                activeTags.push(`👁️ KABUS KOVALAMACASI! KALAN: ${remMin}:${remS} • MESAFE: ${distGap}m`);
+            }
+        }
         if (shieldTimer > 0) activeTags.push(`🛡️ Kalkan (${Math.ceil(shieldTimer / 60)}s)`);
         if (gravFlipTimer > 0) activeTags.push(`🙃 Ters Yerçekimi`);
         if (activePowerTimer > 0) activeTags.push(`⚡ ${activePowerName}`);
@@ -1841,17 +2133,39 @@
         const mapCfg = mapConfigs[currentMap] || mapConfigs.valley;
         const theme = gameSettings.bgTheme || 'synthwave';
 
+        const shakeX = screenShake > 0.2 ? (Math.random() - 0.5) * screenShake : 0;
+        const shakeY = screenShake > 0.2 ? (Math.random() - 0.5) * screenShake : 0;
+        const camX = car.x - canvas.width * 0.28 + shakeX;
+        const camY = car.y - canvas.height * 0.62 + shakeY;
+
         // 1. Arka Plan Teması Çizimi
         const skyGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-        if (theme === 'synthwave') {
+        if (isNightmareEscape || currentMap === 'nightmare') {
+            skyGrad.addColorStop(0, '#000000');
+            skyGrad.addColorStop(0.55, '#3b0000');
+            skyGrad.addColorStop(1, '#7f1d1d');
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Gökyüzünde Dev Kırmızı Göz Silüeti
+            ctx.save();
+            ctx.fillStyle = 'rgba(239, 68, 68, 0.22)';
+            ctx.beginPath();
+            ctx.ellipse(canvas.width * 0.5, canvas.height * 0.24, 130, 55, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(220, 38, 38, 0.55)';
+            ctx.beginPath();
+            ctx.arc(canvas.width * 0.5, canvas.height * 0.24, 26, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        } else if (theme === 'synthwave') {
             skyGrad.addColorStop(0, '#090218');
-            skyGrad.addColorStop(0.55, '#2e094d');
+            skyGrad.addColorStop(0.55, '#3b0764');
             skyGrad.addColorStop(1, '#be185d');
             ctx.fillStyle = skyGrad;
             ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-            // Retrowave Güneş
-            const sunY = canvas.height * 0.42;
+            const sunY = canvas.height * 0.36;
             const sunGrad = ctx.createLinearGradient(0, sunY - 95, 0, sunY + 95);
             sunGrad.addColorStop(0, '#fde047');
             sunGrad.addColorStop(0.5, '#f97316');
@@ -1861,7 +2175,6 @@
             ctx.arc(canvas.width * 0.5, sunY, 95, 0, Math.PI * 2);
             ctx.fill();
 
-            // Güneş yatay çizgileri
             ctx.fillStyle = '#1e0636';
             for (let sy = sunY + 10; sy < sunY + 95; sy += 14) {
                 ctx.fillRect(canvas.width * 0.5 - 100, sy, 200, 4);
@@ -1889,17 +2202,13 @@
         }
 
         ctx.save();
-        const shakeX = (Math.random() - 0.5) * screenShake;
-        const shakeY = (Math.random() - 0.5) * screenShake;
-        const camX = car.x - canvas.width * 0.28 + shakeX;
-        const camY = car.y - canvas.height * 0.58 + shakeY;
         ctx.translate(-camX, -camY);
 
-        // 2. Arazi & Zemin Çizimi
-        const startIdx = Math.max(0, Math.floor(camX / TERRAIN_STEP) - 2);
+        // 2. Arazi & Zemin Çizimi (Arka taraf x < 70 tamamen boşluk, zemin sadece terrainPoints üzerinden çizilir)
+        const startIdx = Math.max(0, Math.floor((camX - 70) / TERRAIN_STEP) - 2);
         const endIdx = Math.min(terrainPoints.length - 1, Math.ceil((camX + canvas.width) / TERRAIN_STEP) + 2);
 
-        if (endIdx > startIdx) {
+        if (endIdx > startIdx && terrainPoints.length > 1) {
             ctx.beginPath();
             ctx.moveTo(terrainPoints[startIdx].x, terrainPoints[startIdx].y);
             for (let i = startIdx + 1; i <= endIdx; i++) {
@@ -1920,6 +2229,12 @@
             ctx.strokeStyle = gameSettings.cyberMode ? '#06b6d4' : mapCfg.ground;
             ctx.lineWidth = 10;
             ctx.stroke();
+
+            // Arka boşluk kenarı uyarı tabelası (x = 75)
+            ctx.fillStyle = '#ef4444';
+            ctx.font = 'bold 12px Inter';
+            ctx.textAlign = 'left';
+            ctx.fillText(`⚠️ ARKA BOŞLUK (${backVoidFallCount}/20)`, 78, terrainPoints[0].y - 16);
         }
 
         // Ödüller (300+ Yol Üstü Öge & 50 Sürpriz Güç Kutusu)
@@ -1937,8 +2252,6 @@
                 ctx.fillText('⛽', item.x, item.y + 6);
             } else if (item.type === 'shield') {
                 ctx.fillText('🛡️', item.x, item.y + 6);
-            } else if (item.type === 'chest') {
-                ctx.fillText('🎁', item.x, item.y + 6);
             } else if (item.type === 'mystery50') {
                 ctx.fillStyle = '#a855f7';
                 ctx.beginPath(); ctx.arc(item.x, item.y, 13, 0, Math.PI * 2); ctx.fill();
@@ -1970,6 +2283,91 @@
             ctx.fillRect(policeCar.x - 28, policeCar.y - 16, 56, 24);
             ctx.fillStyle = Math.sin(Date.now() * 0.02) > 0 ? '#ef4444' : '#3b82f6';
             ctx.fillRect(policeCar.x - 8, policeCar.y - 22, 16, 6);
+        }
+        if (isNightmareEscape && nightmareMonster.active) {
+            ctx.save();
+            const pulse = 1 + Math.sin(Date.now() * 0.025) * 0.07;
+            ctx.translate(nightmareMonster.x, nightmareMonster.y - 12);
+            ctx.scale(pulse, pulse);
+
+            // Jumpscare ile birebir aynı şeytani kafatası yüzü
+            ctx.fillStyle = '#050000';
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.moveTo(-42, -8);
+            ctx.bezierCurveTo(-42, -52, 42, -52, 42, -8);
+            ctx.bezierCurveTo(42, 16, 30, 28, 25, 42);
+            ctx.lineTo(18, 60);
+            ctx.lineTo(-18, 60);
+            ctx.lineTo(-25, 42);
+            ctx.bezierCurveTo(-30, 28, -42, 16, -42, -8);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Alın & Yanak Çatlakları
+            ctx.strokeStyle = '#dc2626';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, -44); ctx.lineTo(-4, -30); ctx.lineTo(3, -20); ctx.lineTo(-2, -10);
+            ctx.moveTo(-32, 6); ctx.lineTo(-22, 14); ctx.lineTo(-26, 23);
+            ctx.moveTo(32, 6); ctx.lineTo(22, 14); ctx.lineTo(26, 23);
+            ctx.stroke();
+
+            // Derin Kırmızı Göz Çukurları ve Parlayan Göz Bebekleri
+            ctx.fillStyle = '#450a0a';
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.ellipse(-20, -10, 14, 9, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.ellipse(20, -10, 14, 9, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath(); ctx.arc(-20, -10, 5.5, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(20, -10, 5.5, 0, Math.PI * 2); ctx.fill();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath(); ctx.arc(-20, -10, 1.8, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(20, -10, 1.8, 0, Math.PI * 2); ctx.fill();
+
+            // Burun Boşluğu
+            ctx.fillStyle = '#7f1d1d';
+            ctx.beginPath();
+            ctx.moveTo(0, 0); ctx.lineTo(-6, 12); ctx.lineTo(6, 12);
+            ctx.closePath();
+            ctx.fill();
+
+            // Keskin Dişli Dev Çığlık Ağzı
+            ctx.fillStyle = '#450a0a';
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(-27, 22);
+            ctx.quadraticCurveTo(0, 10, 27, 22);
+            ctx.quadraticCurveTo(21, 54, 0, 54);
+            ctx.quadraticCurveTo(-21, 54, -27, 22);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Üst ve Alt Keskin Beyaz Dişler
+            ctx.fillStyle = '#f8fafc';
+            [-18, -8, 4, 14].forEach(tx => {
+                ctx.beginPath();
+                ctx.moveTo(tx, 19); ctx.lineTo(tx + 4, 32); ctx.lineTo(tx + 8, 19);
+                ctx.closePath(); ctx.fill();
+            });
+            [-15, -4, 7].forEach(tx => {
+                ctx.beginPath();
+                ctx.moveTo(tx, 49); ctx.lineTo(tx + 4, 37); ctx.lineTo(tx + 8, 49);
+                ctx.closePath(); ctx.fill();
+            });
+
+            ctx.font = 'bold 11px monospace';
+            ctx.fillStyle = '#fca5a5';
+            ctx.textAlign = 'center';
+            ctx.fillText('01010110 01000001 01010010 01001100 01001001 01001011', 0, -56);
+            ctx.restore();
         }
         if (currentMode === 'boss' && bossCar.active) {
             ctx.fillStyle = '#991b1b';
@@ -2072,6 +2470,18 @@
         drawCar();
 
         ctx.restore();
+
+        // Glitch Sırasında Ekran Parazit Çizgileri
+        if (isCrashingGlitch) {
+            for (let g = 0; g < 18; g++) {
+                ctx.fillStyle = g % 3 === 0 ? 'rgba(6,182,212,0.55)' : (g % 3 === 1 ? 'rgba(236,72,153,0.55)' : 'rgba(255,255,255,0.65)');
+                const gx = Math.random() * canvas.width;
+                const gy = Math.random() * canvas.height;
+                const gw = 40 + Math.random() * 260;
+                const gh = 4 + Math.random() * 18;
+                ctx.fillRect(gx, gy, gw, gh);
+            }
+        }
 
         // Hava Durumu Parçacıkları (Ekran Koordinatında)
         if (currentWeather !== 'clear') {
@@ -2451,31 +2861,39 @@
     });
 
     function renderStyleShop() {
-        document.getElementById('drivers-grid').innerHTML = drivers.map(d => `
-            <button data-drv="${d.id}" type="button" class="drv-btn p-2.5 rounded-xl border text-left cursor-pointer ${selectedDriver === d.id ? 'border-amber-400 bg-amber-950/30' : 'border-slate-800 bg-slate-950'}">
-                <div class="text-xl">${d.icon}</div>
+        document.getElementById('drivers-grid').innerHTML = drivers.map(d => {
+            const isUnlocked = unlockedDrivers.includes(d.id);
+            return `<button data-drv="${d.id}" type="button" class="drv-btn p-2.5 rounded-xl border text-left cursor-pointer ${selectedDriver === d.id ? 'border-amber-400 bg-amber-950/30' : (isUnlocked ? 'border-slate-800 bg-slate-950' : 'border-slate-900 bg-slate-950/50 opacity-60')}">
+                <div class="flex justify-between items-center">
+                    <span class="text-xl">${d.icon}</span>
+                    <span class="text-[10px] font-bold ${isUnlocked ? 'text-emerald-400' : 'text-purple-400'}">${isUnlocked ? (selectedDriver === d.id ? 'SEÇİLİ' : 'AÇIK') : '🎡 ÇARK'}</span>
+                </div>
                 <div class="text-xs font-bold text-white mt-1">${d.name}</div>
-            </button>
-        `).join('');
+            </button>`;
+        }).join('');
 
-        document.getElementById('exhaust-grid').innerHTML = exhausts.map(ex => `
-            <button data-ex="${ex.id}" type="button" class="ex-btn p-2.5 rounded-xl border text-left cursor-pointer ${selectedExhaust === ex.id ? 'border-cyan-400 bg-cyan-950/30' : 'border-slate-800 bg-slate-950'}">
-                <div class="w-5 h-5 rounded-full" style="background:${ex.color}"></div>
+        document.getElementById('exhaust-grid').innerHTML = exhausts.map(ex => {
+            const isUnlocked = unlockedExhausts.includes(ex.id);
+            return `<button data-ex="${ex.id}" type="button" class="ex-btn p-2.5 rounded-xl border text-left cursor-pointer ${selectedExhaust === ex.id ? 'border-cyan-400 bg-cyan-950/30' : (isUnlocked ? 'border-slate-800 bg-slate-950' : 'border-slate-900 bg-slate-950/50 opacity-60')}">
+                <div class="flex justify-between items-center">
+                    <div class="w-5 h-5 rounded-full" style="background:${ex.color}"></div>
+                    <span class="text-[10px] font-bold ${isUnlocked ? 'text-emerald-400' : 'text-purple-400'}">${isUnlocked ? (selectedExhaust === ex.id ? 'SEÇİLİ' : 'AÇIK') : '🎡 ÇARK'}</span>
+                </div>
                 <div class="text-xs font-bold text-white mt-1">${ex.name}</div>
-            </button>
-        `).join('');
+            </button>`;
+        }).join('');
     }
 
     document.getElementById('drivers-grid').addEventListener('click', (e) => {
         const btn = e.target.closest('.drv-btn');
-        if (!btn) return;
+        if (!btn || !unlockedDrivers.includes(btn.dataset.drv)) return;
         selectedDriver = btn.dataset.drv;
         localStorage.setItem('hc30_driver', selectedDriver);
         renderStyleShop();
     });
     document.getElementById('exhaust-grid').addEventListener('click', (e) => {
         const btn = e.target.closest('.ex-btn');
-        if (!btn) return;
+        if (!btn || !unlockedExhausts.includes(btn.dataset.ex)) return;
         selectedExhaust = btn.dataset.ex;
         localStorage.setItem('hc30_exhaust', selectedExhaust);
         renderStyleShop();
@@ -2559,55 +2977,6 @@
         }
     }
 
-    function updateStarterKitUI() {
-        const btn = document.getElementById('buy-starter-kit-btn');
-        if (!btn) return;
-        if (starterKitPurchased) {
-            btn.innerText = 'ALINDI ✅';
-            btn.disabled = true;
-            btn.className = 'bg-emerald-700/60 text-emerald-200 font-game px-3.5 py-1.5 rounded-lg text-xs cursor-default';
-        } else {
-            btn.innerText = 'SATIN AL (300 💰)';
-            btn.disabled = false;
-            btn.className = 'bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-game px-3.5 py-1.5 rounded-lg text-xs cursor-pointer';
-        }
-    }
-
-    document.getElementById('buy-starter-kit-btn').addEventListener('click', () => {
-        if (starterKitPurchased) return;
-        if (totalCoins < 300) {
-            const btn = document.getElementById('buy-starter-kit-btn');
-            btn.innerText = 'YETERSİZ ALTIN (300 💰)';
-            setTimeout(updateStarterKitUI, 1200);
-            return;
-        }
-        window.initAudio();
-        totalCoins -= 300;
-        starterKitPurchased = true;
-        starterKitActiveRun = true;
-        localStorage.setItem('hc30_coins', totalCoins);
-        localStorage.setItem('hc30_starterKit', 'true');
-
-        // Tüm tuning seviyelerini +1 artır
-        upgrades.engine = Math.min(15, upgrades.engine + 1);
-        upgrades.grip = Math.min(15, upgrades.grip + 1);
-        upgrades.fuel = Math.min(15, upgrades.fuel + 1);
-        upgrades.nitroCap = Math.min(15, upgrades.nitroCap + 1);
-        localStorage.setItem('hc30_upgrades', JSON.stringify(upgrades));
-
-        // Özel bir başlangıç aracı hediye et
-        if (!ownedCars.includes(1)) {
-            ownedCars.push(1);
-            localStorage.setItem('hc30_ownedCars', JSON.stringify(ownedCars));
-        }
-        selectedCarId = 1;
-        localStorage.setItem('hc30_selectedCar', selectedCarId);
-
-        document.getElementById('menu-coins').innerText = totalCoins;
-        window.playSound('stunt');
-        updateStarterKitUI();
-    });
-
     // --- GÜNLÜK SERİ (DAILY STREAK) SİSTEMİ ---
     const yesterdayDate = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
     let streakData = JSON.parse(localStorage.getItem('hc30_streakData')) || { count: 1, lastLoginDate: todayStr, claimedDate: '' };
@@ -2652,6 +3021,51 @@
         updateStreakUI();
     });
 
+    function updateStarterKitUI() {
+        const btn = document.getElementById('claim-starter-kit-btn');
+        if (!btn) return;
+        if (starterKitClaimed) {
+            btn.innerText = 'ALINDI ✅';
+            btn.disabled = true;
+            btn.className = 'bg-slate-700 text-emerald-300 font-game px-3.5 py-1.5 rounded-lg text-xs cursor-default';
+        } else {
+            btn.innerText = 'BEDAVA AL (0 💰)';
+            btn.disabled = false;
+            btn.className = 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-game px-3.5 py-1.5 rounded-lg text-xs cursor-pointer';
+        }
+    }
+
+    document.getElementById('claim-starter-kit-btn').addEventListener('click', () => {
+        if (starterKitClaimed) return;
+        window.initAudio();
+        starterKitClaimed = true;
+        starterKitBuffPending = true;
+        localStorage.setItem('hc30_starterKitClaimed', 'true');
+        localStorage.setItem('hc30_starterKitBuff', 'true');
+
+        // +500 Altın ekle
+        totalCoins += 500;
+        localStorage.setItem('hc30_coins', totalCoins);
+        document.getElementById('menu-coins').innerText = totalCoins;
+
+        // Özel başlangıç aracı (#2) aç ve seç
+        if (!ownedCars.includes(1)) ownedCars.push(1);
+        selectedCarId = 1;
+        localStorage.setItem('hc30_ownedCars', JSON.stringify(ownedCars));
+        localStorage.setItem('hc30_selectedCar', selectedCarId);
+
+        // Tüm tuning seviyelerini +1 yükselt
+        upgrades.engine = Math.min(15, upgrades.engine + 1);
+        upgrades.grip = Math.min(15, upgrades.grip + 1);
+        upgrades.fuel = Math.min(15, upgrades.fuel + 1);
+        upgrades.nitroCap = Math.min(15, upgrades.nitroCap + 1);
+        localStorage.setItem('hc30_upgrades', JSON.stringify(upgrades));
+
+        checkTrophies();
+        window.playSound('stunt');
+        updateStarterKitUI();
+    });
+
     let isSpinningWheel = false;
     document.getElementById('open-wheel-btn').addEventListener('click', () => {
         updateWheelUI();
@@ -2668,13 +3082,77 @@
 
         const spinner = document.getElementById('wheel-spinner');
         spinner.style.transform = `rotate(${720 * wheelData.spinsUsed + Math.floor(Math.random() * 360)}deg)`;
-        const prizes = [250, 500, 1000, 1500, 2500];
-        const won = prizes[Math.floor(Math.random() * prizes.length)];
         setTimeout(() => {
-            totalCoins += won;
+            const roll = Math.random();
+            let rewardMsg = '';
+
+            if (roll < 0.30) {
+                // Yeni Özel Araba Ödülü
+                const lockedCars = carCatalog.filter(c => !ownedCars.includes(c.id));
+                if (lockedCars.length > 0) {
+                    const wonCar = lockedCars[Math.floor(Math.random() * Math.min(40, lockedCars.length))];
+                    ownedCars.push(wonCar.id);
+                    selectedCarId = wonCar.id;
+                    localStorage.setItem('hc30_ownedCars', JSON.stringify(ownedCars));
+                    localStorage.setItem('hc30_selectedCar', selectedCarId);
+                    checkTrophies();
+                    rewardMsg = `🏎️ Yeni Araba Kazandın: ${wonCar.name}!`;
+                } else {
+                    totalCoins += 2500;
+                    rewardMsg = '💰 Tüm arabalar açık! +2.500 Altın Kazandın!';
+                }
+            } else if (roll < 0.55) {
+                // Yeni Egzoz Alevi Ödülü
+                const lockedEx = exhausts.filter(ex => !unlockedExhausts.includes(ex.id));
+                if (lockedEx.length > 0) {
+                    const wonEx = lockedEx[Math.floor(Math.random() * lockedEx.length)];
+                    unlockedExhausts.push(wonEx.id);
+                    selectedExhaust = wonEx.id;
+                    localStorage.setItem('hc30_unlockedExhausts', JSON.stringify(unlockedExhausts));
+                    localStorage.setItem('hc30_exhaust', selectedExhaust);
+                    rewardMsg = `🔥 Yeni Egzoz Alevi Kazandın: ${wonEx.name}!`;
+                } else {
+                    totalCoins += 1500;
+                    rewardMsg = '🔥 Tüm egzozlar açık! +1.500 Altın Kazandın!';
+                }
+            } else if (roll < 0.72) {
+                // Yeni Sürücü Kaskı Ödülü
+                const lockedDrv = drivers.filter(d => !unlockedDrivers.includes(d.id));
+                if (lockedDrv.length > 0) {
+                    const wonDrv = lockedDrv[Math.floor(Math.random() * lockedDrv.length)];
+                    unlockedDrivers.push(wonDrv.id);
+                    selectedDriver = wonDrv.id;
+                    localStorage.setItem('hc30_unlockedDrivers', JSON.stringify(unlockedDrivers));
+                    localStorage.setItem('hc30_driver', selectedDriver);
+                    rewardMsg = `🧑‍🚀 Yeni Sürücü Kazandın: ${wonDrv.name}!`;
+                } else {
+                    totalCoins += 1500;
+                    rewardMsg = '🧑‍🚀 Tüm sürücüler açık! +1.500 Altın Kazandın!';
+                }
+            } else if (roll < 0.86) {
+                // Ücretsiz Tuning Yükseltmesi
+                const keys = ['engine', 'grip', 'fuel', 'nitroCap'];
+                const names = { engine: 'Motor Gücü', grip: 'Yol Tutuşu', fuel: 'Yakıt Deposu', nitroCap: 'Nitro Kapasitesi' };
+                const k = keys[Math.floor(Math.random() * keys.length)];
+                if (upgrades[k] < 15) {
+                    upgrades[k]++;
+                    localStorage.setItem('hc30_upgrades', JSON.stringify(upgrades));
+                    rewardMsg = `⚙️ Ücretsiz Yükseltme: ${names[k]} Sv.${upgrades[k]}!`;
+                } else {
+                    totalCoins += 2000;
+                    rewardMsg = '⚙️ Maks seviye! +2.000 Altın Kazandın!';
+                }
+            } else {
+                // Altın Ödülü
+                const coinPrizes = [500, 1000, 1500, 2500];
+                const won = coinPrizes[Math.floor(Math.random() * coinPrizes.length)];
+                totalCoins += won;
+                rewardMsg = `💰 +${won} Altın Kazandın!`;
+            }
+
             localStorage.setItem('hc30_coins', totalCoins);
             document.getElementById('menu-coins').innerText = totalCoins;
-            document.getElementById('wheel-result').innerText = `🎉 Tebrikler! +${won} Altın Kazandın!`;
+            document.getElementById('wheel-result').innerText = `🎉 ${rewardMsg}`;
             window.playSound('stunt');
             isSpinningWheel = false;
         }, 950);
@@ -2699,6 +3177,12 @@
         // Tüm 300+ arabayı aç
         ownedCars = carCatalog.map(c => c.id);
         localStorage.setItem('hc30_ownedCars', JSON.stringify(ownedCars));
+
+        // Tüm sürücüleri ve egzozları aç
+        unlockedDrivers = drivers.map(d => d.id);
+        unlockedExhausts = exhausts.map(ex => ex.id);
+        localStorage.setItem('hc30_unlockedDrivers', JSON.stringify(unlockedDrivers));
+        localStorage.setItem('hc30_unlockedExhausts', JSON.stringify(unlockedExhausts));
 
         // Tüm yükseltmeleri maksimum (15) yap
         upgrades = { engine: 15, grip: 15, fuel: 15, nitroCap: 15 };
@@ -2788,7 +3272,99 @@
     });
 
     // --- OYUN BAŞLATMA / BİTİRME / MENÜ ---
+    function updateEntityChatVisibility() {
+        const menuBtn = document.getElementById('open-entity-chat-btn');
+        const hudBtn = document.getElementById('hud-entity-chat-btn');
+        if (menuBtn) menuBtn.classList.toggle('hidden', !entityChatUnlocked);
+        if (hudBtn) hudBtn.classList.toggle('hidden', !entityChatUnlocked);
+    }
+
+    function textToBinary(str) {
+        return str.split('').map(ch => ch.charCodeAt(0).toString(2).padStart(8, '0')).join(' ');
+    }
+
+    function startNightmareWorld() {
+        isNightmareEscape = true;
+        nightmareExploreFrames = 0;
+        nightmareChaseFrames = 0;
+        currentMap = 'nightmare';
+        currentMode = 'classic';
+        currentWeather = 'storm';
+
+        sessionCoins = 0;
+        sessionDiamonds = 0;
+        distance = 0;
+        carHp = 100;
+        fuel = 100;
+        nitro = 100;
+        isGliding = false;
+        isHooking = false;
+        hookPoint = null;
+        shieldTimer = 0;
+
+        document.getElementById('active-car-hud').innerText = '🌑 KARANLIK DÜNYA • 10 DK SONRA ORTAYA ÇIKACAK!';
+        generateWorld();
+        car.x = 220;
+        car.y = getGroundYAt(220) - 25;
+        car.vx = 6;
+        car.vy = 0;
+        car.angle = 0;
+        car.angularVel = 0;
+
+        nightmareMonster = { x: -200, y: getGroundYAt(100) - 36, active: false };
+
+        document.getElementById('jumpscare-screen').classList.add('hidden');
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('gameover-screen').classList.add('hidden');
+        document.getElementById('hud').classList.remove('hidden');
+        document.getElementById('controls').classList.remove('hidden');
+        isPlaying = true;
+    }
+
+    function endNightmareCaught() {
+        isPlaying = false;
+        isNightmareEscape = false;
+        nightmareMonster.active = false;
+        setGas(false); setBrake(false); setNitro(false);
+        triggerJumpscareSound(4);
+        document.getElementById('hud').classList.add('hidden');
+        document.getElementById('controls').classList.add('hidden');
+        document.getElementById('gameover-title').innerText = 'VARLIK_01 SENİ YAKALADI!';
+        document.getElementById('gameover-reason').innerText = '01011001 01000001 01001011 01000001 01001100 01000001 01001110 01000100 01001001 01001110! Tekrar dene!';
+        document.getElementById('final-dist').innerText = distance;
+        document.getElementById('earned-coins').innerText = 0;
+        document.getElementById('final-total-coins').innerText = totalCoins;
+        document.getElementById('gameover-screen').classList.remove('hidden');
+    }
+
+    function completeNightmareEscape() {
+        isPlaying = false;
+        isNightmareEscape = false;
+        nightmareMonster.active = false;
+        setGas(false); setBrake(false); setNitro(false);
+        entityChatUnlocked = true;
+        localStorage.setItem('hc30_entityChatUnlocked', 'true');
+        updateEntityChatVisibility();
+        window.playSound('stunt');
+
+        document.getElementById('hud').classList.add('hidden');
+        document.getElementById('controls').classList.add('hidden');
+        document.getElementById('gameover-title').innerText = 'KABUS BOYUTUNDAN KAÇTIN!';
+        document.getElementById('gameover-reason').innerText = 'Varlık seni serbest bıraktı! Artık normal oyunda "👁️ VARLIK_01 SOHBET" ile 01 kodlarıyla konuşabilirsin!';
+        document.getElementById('final-dist').innerText = distance;
+        document.getElementById('earned-coins').innerText = 1000;
+        totalCoins += 1000;
+        localStorage.setItem('hc30_coins', totalCoins);
+        document.getElementById('final-total-coins').innerText = totalCoins;
+        document.getElementById('gameover-screen').classList.remove('hidden');
+    }
+
     function startGame() {
+        isNightmareEscape = false;
+        nightmareMonster.active = false;
+        nightmareExploreFrames = 0;
+        nightmareChaseFrames = 0;
+        enterMobileFullscreen();
         window.initAudio();
         currentMap = document.getElementById('select-map').value;
         currentMode = document.getElementById('select-mode').value;
@@ -2802,41 +3378,313 @@
         nitro = 100;
         isGliding = false;
         isHooking = false;
-        shieldTimer = starterKitActiveRun ? 900 : 0;
+        hookPoint = null;
+        shieldTimer = 0;
         gravFlipTimer = 0;
-        activePowerTimer = starterKitActiveRun ? 300 : 0;
-        activePowerName = starterKitActiveRun ? '🎁 Başlangıç Kiti Aktif!' : '';
-        megaMagnetTimer = starterKitActiveRun ? 900 : 0;
-        starterKitActiveRun = false;
+        activePowerTimer = 0;
+        activePowerName = '';
+        megaMagnetTimer = 0;
         giantCarTimer = 0;
         miniCarTimer = 0;
         superJumpTimer = 0;
         freezeFuelTimer = 0;
         timeLeft = 40;
         nextCheckpoint = 400;
-        particles = [];
         currentGhostRecording = [];
-
-        policeCar = { x: -260, y: 420, active: currentMode === 'police' };
-        bossCar = { x: 0, y: 420, active: false, targetDist: 1000 };
         trailerCrate.attached = true;
 
-        car.x = 150; car.y = 390; car.vx = 0; car.vy = 0;
-        car.angle = 0; car.angularVel = 0; car.airRotation = 0;
-
-        setGas(false); setBrake(false); setNitro(false);
-        generateWorld();
+        if (starterKitBuffPending) {
+            starterKitBuffPending = false;
+            localStorage.setItem('hc30_starterKitBuff', 'false');
+            shieldTimer = 300;
+            megaMagnetTimer = 600;
+            activePowerName = '🎁 Başlangıç Kiti Bonusu';
+            activePowerTimer = 300;
+        }
+        if (diamondBuffs.shieldStart) {
+            diamondBuffs.shieldStart = false;
+            localStorage.setItem('hc30_diamondBuffs', JSON.stringify(diamondBuffs));
+            shieldTimer = Math.max(shieldTimer, 600);
+        }
+        if (diamondBuffs.nitroStart) {
+            diamondBuffs.nitroStart = false;
+            localStorage.setItem('hc30_diamondBuffs', JSON.stringify(diamondBuffs));
+            nitro = 100;
+            car.vx = 14;
+        }
 
         const ac = getActiveCar();
-        document.getElementById('active-car-hud').innerText = `🏎️ ${ac.name} • ${ac.ability.name}`;
+        const hudCarEl = document.getElementById('active-car-hud');
+        if (hudCarEl) hudCarEl.innerText = `🏎️ ${ac.name} • ⚡ ${ac.ability.name}`;
+        generateWorld();
+        car.x = 150;
+        car.y = getGroundYAt(150) - 25;
+        car.vx = 0;
+        car.vy = 0;
+        car.angle = 0;
+        car.angularVel = 0;
+        policeCar = { x: -300, y: 0, active: false };
+        bossCar = { x: 0, y: 0, active: false, targetDist: 1000 };
 
         document.getElementById('start-screen').classList.add('hidden');
         document.getElementById('gameover-screen').classList.add('hidden');
-        document.getElementById('garage-screen').classList.add('hidden');
         document.getElementById('hud').classList.remove('hidden');
         document.getElementById('controls').classList.remove('hidden');
-
         isPlaying = true;
+    }
+
+    function triggerJumpscareSound(level = 1) {
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+                const actx = new AudioCtx();
+                const now = actx.currentTime;
+                const dur = 1.6 + level * 0.25;
+                const freqs = [110, 290 + level * 65, 580 + level * 140, 1250 + level * 260];
+                freqs.forEach((f, idx) => {
+                    const osc = actx.createOscillator();
+                    const gain = actx.createGain();
+                    osc.type = idx % 2 === 0 ? 'sawtooth' : 'square';
+                    osc.frequency.setValueAtTime(f, now);
+                    osc.frequency.exponentialRampToValueAtTime(f * (idx % 2 === 0 ? 0.35 : 1.95), now + dur);
+                    gain.gain.setValueAtTime(0.32, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+                    osc.connect(gain);
+                    gain.connect(actx.destination);
+                    osc.start(now);
+                    osc.stop(now + dur);
+                });
+            }
+            if (navigator.vibrate) navigator.vibrate([250 * level, 60, 350 * level, 60, 500 * level]);
+        } catch (e) {}
+    }
+
+    function resetAllGameProgress() {
+        const keysToReset = [
+            'hc30_coins', 'hc30_diamonds', 'hc30_diamondBuffs', 'hc30_starterKitClaimed', 'hc30_starterKitBuff',
+            'hc30_best', 'hc30_ghost', 'hc30_trophies', 'hc30_upgrades',
+            'hc30_tuning', 'hc30_driver', 'hc30_exhaust',
+            'hc30_unlockedDrivers', 'hc30_unlockedExhausts',
+            'hc30_ownedCars', 'hc30_selectedCar', 'hc30_fused',
+            'hc30_wheelData', 'hc30_streakData', 'hc30_customStories',
+            'hc30_backVoidFalls'
+        ];
+        keysToReset.forEach(k => localStorage.removeItem(k));
+
+        totalCoins = 0;
+        totalDiamonds = 0;
+        sessionCoins = 0;
+        sessionDiamonds = 0;
+        diamondBuffs = { shieldStart: false, nitroStart: false };
+        bestDistance = 0;
+        bestGhostPath = [];
+        unlockedTrophies = [];
+        upgrades = { engine: 1, grip: 1, fuel: 1, nitroCap: 1 };
+        tuning = { wheelScale: 1.0, suspScale: 1.0, trailer: false };
+        selectedDriver = 'racer';
+        selectedExhaust = 'orange';
+        unlockedDrivers = ['racer'];
+        unlockedExhausts = ['orange'];
+        ownedCars = [0];
+        selectedCarId = 0;
+        fusedBonus = null;
+        starterKitClaimed = false;
+        starterKitBuffPending = false;
+        adminUnlocked = false;
+        adminGodMode = false;
+        backVoidFallCount = 0;
+
+        localStorage.setItem('hc30_coins', '0');
+        localStorage.setItem('hc30_diamonds', '0');
+        localStorage.setItem('hc30_ownedCars', JSON.stringify([0]));
+        localStorage.setItem('hc30_selectedCar', '0');
+        localStorage.setItem('hc30_backVoidFalls', '0');
+
+        const menuCoinsEl = document.getElementById('menu-coins');
+        if (menuCoinsEl) menuCoinsEl.innerText = '0';
+        const menuDiamondsEl = document.getElementById('menu-diamonds');
+        if (menuDiamondsEl) menuDiamondsEl.innerText = '0';
+        const trophyCountEl = document.getElementById('trophy-count');
+        if (trophyCountEl) trophyCountEl.innerText = '0';
+        updateStarterKitUI();
+    }
+
+    function triggerNightmareVoidUltraJumpscare() {
+        isCrashingGlitch = true;
+        isPlaying = false;
+        isNightmareEscape = false;
+        nightmareMonster.active = false;
+        setGas(false); setBrake(false); setNitro(false);
+
+        resetAllGameProgress();
+        triggerJumpscareSound(4);
+        setTimeout(() => triggerJumpscareSound(4), 650);
+        setTimeout(() => triggerJumpscareSound(4), 1300);
+
+        document.getElementById('hud').classList.add('hidden');
+        document.getElementById('controls').classList.add('hidden');
+
+        const jsScreen = document.getElementById('jumpscare-screen');
+        const skullSvg = document.getElementById('jumpscare-skull-svg');
+        const titleEl = document.getElementById('jumpscare-title');
+        const subEl = document.getElementById('jumpscare-subtext');
+        const btnEl = document.getElementById('jumpscare-restart-btn');
+
+        if (skullSvg) {
+            skullSvg.style.transform = 'scale(2.35)';
+            skullSvg.style.animationDuration = '0.03s';
+        }
+        if (jsScreen) {
+            jsScreen.style.animationDuration = '0.03s';
+        }
+        if (titleEl) titleEl.innerText = 'KARANLIK DÜNYADA ARKANA BAKTIN!';
+        if (btnEl) btnEl.classList.add('hidden');
+
+        let kickSec = 4;
+        if (subEl) subEl.innerText = `01001111 01011001 01010101 01001110 00100000 01000010 01001001 01010100 01010100 01001001 (${kickSec}s)`;
+        jsScreen.classList.remove('hidden');
+
+        const ultraKickInterval = setInterval(() => {
+            kickSec--;
+            if (kickSec > 0) {
+                if (subEl) subEl.innerText = `01001111 01011001 01010101 01001110 00100000 01000010 01001001 01010100 01010100 01001001 (${kickSec}s)`;
+            } else {
+                clearInterval(ultraKickInterval);
+                jsScreen.classList.add('hidden');
+                isCrashingGlitch = false;
+                document.body.innerHTML = `
+                    <div style="position:fixed;inset:0;background:#000000;color:#ef4444;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:monospace;text-align:center;padding:24px;z-index:99999;">
+                        <div style="font-size:64px;margin-bottom:12px;">👁️💀</div>
+                        <div style="font-size:28px;font-weight:900;letter-spacing:0.15em;margin-bottom:10px;">OYUNDAN ATILDIN!</div>
+                        <div style="font-size:13px;color:#fca5a5;max-width:420px;line-height:1.6;">
+                            KARANLIK DÜNYADA ARKAYA GİTTİN. TÜM İLERLEMEN SİLİNDİ VE OTURUMUN KALICI OLARAK SONLANDIRILDI.
+                        </div>
+                        <div style="font-size:11px;color:#7f1d1d;margin-top:16px;">ERR_NIGHTMARE_VOID_TERMINATED_0xDEAD</div>
+                    </div>
+                `;
+            }
+        }, 1000);
+    }
+
+    function triggerGlitchCrash() {
+        isCrashingGlitch = true;
+        isPlaying = false;
+        setGas(false); setBrake(false); setNitro(false);
+
+        backVoidFallCount++;
+        localStorage.setItem('hc30_backVoidFalls', backVoidFallCount);
+
+        // Her düşüşte üstte "PLAYER PLEASE STOP" yazısını göster
+        const stopBanner = document.getElementById('player-stop-banner');
+        const stopCountEl = document.getElementById('stop-fall-count');
+        if (stopCountEl) stopCountEl.innerText = backVoidFallCount;
+        if (stopBanner) {
+            stopBanner.classList.remove('hidden');
+            setTimeout(() => stopBanner.classList.add('hidden'), 3500);
+        }
+
+        const container = document.getElementById('game-container');
+        container.classList.add('glitch-crash-active');
+
+        if (backVoidFallCount % 5 === 0) {
+            const terrorLevel = Math.min(4, Math.floor(backVoidFallCount / 5));
+            const isFinalReset = backVoidFallCount >= 20;
+            const currentFalls = backVoidFallCount;
+
+            if (isFinalReset) {
+                resetAllGameProgress();
+            }
+
+            setTimeout(() => {
+                container.classList.remove('glitch-crash-active');
+                isCrashingGlitch = false;
+                document.getElementById('hud').classList.add('hidden');
+                document.getElementById('controls').classList.add('hidden');
+
+                triggerJumpscareSound(terrorLevel);
+
+                const jsScreen = document.getElementById('jumpscare-screen');
+                const skullSvg = document.getElementById('jumpscare-skull-svg');
+                const titleEl = document.getElementById('jumpscare-title');
+                const subEl = document.getElementById('jumpscare-subtext');
+                const btnEl = document.getElementById('jumpscare-restart-btn');
+
+                const scales = [1.0, 1.25, 1.5, 1.85];
+                const speeds = ['0.14s', '0.10s', '0.07s', '0.045s'];
+                const titles = [
+                    'OYUNCU LÜTFEN DUR!',
+                    'SANA GERİ GİTME DEMİŞTİM!',
+                    'SAKİN ARKANA BAKMA!',
+                    'KAÇIŞ YOK... HER ŞEY SİLİNDİ!'
+                ];
+                const subs = [
+                    '5/20 UYARI! GERİ GİTMEYİ BIRAK!',
+                    '10/20 UYARI! KARANLIK YAKLAŞIYOR!',
+                    '15/20 SON UYARI! BİR SONRAKİ JUMPSCARE HER ŞEYİ SİLECEK!',
+                    '20/20 DÜŞÜŞ! TÜM OYUN İLERLEMEN SIFIRLANDI!'
+                ];
+
+                if (skullSvg) {
+                    skullSvg.style.transform = `scale(${scales[terrorLevel - 1]})`;
+                    skullSvg.style.animationDuration = speeds[terrorLevel - 1];
+                }
+                if (jsScreen) {
+                    jsScreen.style.animationDuration = speeds[terrorLevel - 1];
+                }
+                if (titleEl) titleEl.innerText = titles[terrorLevel - 1];
+                if (subEl) subEl.innerText = subs[terrorLevel - 1];
+
+                if (isFinalReset) {
+                    if (btnEl) btnEl.classList.add('hidden');
+                    let secLeft = 5;
+                    if (subEl) subEl.innerText = `20/20 DÜŞÜŞ! KARANLIK BOYUTA ÇEKİLİYORSUN... (${secLeft}s)`;
+                    const kickInterval = setInterval(() => {
+                        secLeft--;
+                        if (secLeft > 0) {
+                            if (subEl) subEl.innerText = `20/20 DÜŞÜŞ! KARANLIK BOYUTA ÇEKİLİYORSUN... (${secLeft}s)`;
+                        } else {
+                            clearInterval(kickInterval);
+                            startNightmareWorld();
+                        }
+                    }, 1000);
+                } else {
+                    if (btnEl) {
+                        btnEl.classList.remove('hidden');
+                        btnEl.innerText = `DEVAM ET (${currentFalls}/20) 🔄`;
+                    }
+                }
+
+                jsScreen.classList.remove('hidden');
+            }, 260);
+            return;
+        }
+
+        window.playSound('stunt');
+
+        // Kısa glitch animasyonu ve parazit çizimi
+        let gFrames = 0;
+        const gInterval = setInterval(() => {
+            gFrames++;
+            for (let i = 0; i < 14; i++) {
+                ctx.fillStyle = i % 2 === 0 ? 'rgba(6, 182, 212, 0.5)' : 'rgba(244, 63, 94, 0.5)';
+                ctx.fillRect(Math.random() * canvas.width, Math.random() * canvas.height, 80 + Math.random() * 220, 6 + Math.random() * 20);
+            }
+            if (gFrames >= 16) {
+                clearInterval(gInterval);
+                container.classList.remove('glitch-crash-active');
+                isCrashingGlitch = false;
+                document.getElementById('hud').classList.add('hidden');
+                document.getElementById('controls').classList.add('hidden');
+                const crashReasonEl = document.querySelector('#crash-screen .space-y-1');
+                if (crashReasonEl) {
+                    crashReasonEl.innerHTML = `
+                        <div>&gt; HATA KODU: <span class="text-cyan-400 font-bold">ERR_EDGE_VOID_0x000F</span></div>
+                        <div>&gt; UYARI: <span class="text-rose-400 font-bold">PLAYER PLEASE STOP (${backVoidFallCount} / 20)</span></div>
+                    `;
+                }
+                document.getElementById('crash-screen').classList.remove('hidden');
+            }
+        }, 70);
     }
 
     function endGame(title, reason) {
@@ -2844,7 +3692,11 @@
         setGas(false); setBrake(false); setNitro(false);
 
         totalCoins += sessionCoins;
+        totalDiamonds += sessionDiamonds;
         localStorage.setItem('hc30_coins', totalCoins);
+        localStorage.setItem('hc30_diamonds', totalDiamonds);
+        const menuDiamondsEl = document.getElementById('menu-diamonds');
+        if (menuDiamondsEl) menuDiamondsEl.innerText = totalDiamonds;
         if (distance > bestDistance) {
             bestDistance = distance;
             localStorage.setItem('hc30_best', bestDistance);
@@ -2871,6 +3723,14 @@
 
     document.getElementById('start-btn').addEventListener('click', startGame);
     document.getElementById('restart-btn').addEventListener('click', startGame);
+    document.getElementById('crash-restart-btn').addEventListener('click', () => {
+        document.getElementById('crash-screen').classList.add('hidden');
+        startGame();
+    });
+    document.getElementById('jumpscare-restart-btn').addEventListener('click', () => {
+        document.getElementById('jumpscare-screen').classList.add('hidden');
+        startGame();
+    });
     document.getElementById('open-garage-btn').addEventListener('click', openGarage);
     document.getElementById('go-garage-btn').addEventListener('click', openGarage);
     document.getElementById('close-garage-btn').addEventListener('click', () => {
@@ -2883,13 +3743,336 @@
         document.getElementById('hud').classList.add('hidden');
         document.getElementById('controls').classList.add('hidden');
         document.getElementById('menu-coins').innerText = totalCoins;
+        const menuDiamondsEl = document.getElementById('menu-diamonds');
+        if (menuDiamondsEl) menuDiamondsEl.innerText = totalDiamonds;
         document.getElementById('start-screen').classList.remove('hidden');
+    });
+
+    // --- ELMAS MAĞAZASI SİSTEMİ ---
+    const diamondShopItems = [
+        {
+            id: 'd_coins_5000',
+            icon: '💰',
+            title: '+5.000 Altın Paketi',
+            desc: 'Anında 5.000 Altın kasana eklenir',
+            cost: 5,
+            buy: () => {
+                totalCoins += 5000;
+                localStorage.setItem('hc30_coins', totalCoins);
+                document.getElementById('menu-coins').innerText = totalCoins;
+            }
+        },
+        {
+            id: 'd_car_legend',
+            icon: '🏎️',
+            title: 'Efsanevi Elmas Arabası (#299)',
+            desc: 'En nadir #300 Efsanevi aracı anında açar ve seçer',
+            cost: 25,
+            isOwned: () => ownedCars.includes(299),
+            buy: () => {
+                if (!ownedCars.includes(299)) ownedCars.push(299);
+                selectedCarId = 299;
+                localStorage.setItem('hc30_ownedCars', JSON.stringify(ownedCars));
+                localStorage.setItem('hc30_selectedCar', selectedCarId);
+                checkTrophies();
+            }
+        },
+        {
+            id: 'd_rainbow_exhaust',
+            icon: '🌈',
+            title: 'Gökkuşağı Egzoz Alevi',
+            desc: 'Tüm renklerde parlayan özel egzoz alevini açar',
+            cost: 12,
+            isOwned: () => unlockedExhausts.includes('rainbow'),
+            buy: () => {
+                if (!unlockedExhausts.includes('rainbow')) unlockedExhausts.push('rainbow');
+                selectedExhaust = 'rainbow';
+                localStorage.setItem('hc30_unlockedExhausts', JSON.stringify(unlockedExhausts));
+                localStorage.setItem('hc30_exhaust', selectedExhaust);
+            }
+        },
+        {
+            id: 'd_robot_driver',
+            icon: '🤖',
+            title: 'Siber Robot Sürücü',
+            desc: 'Özel Siber Robot sürücü karakterini açar',
+            cost: 15,
+            isOwned: () => unlockedDrivers.includes('robot'),
+            buy: () => {
+                if (!unlockedDrivers.includes('robot')) unlockedDrivers.push('robot');
+                selectedDriver = 'robot';
+                localStorage.setItem('hc30_unlockedDrivers', JSON.stringify(unlockedDrivers));
+                localStorage.setItem('hc30_driver', selectedDriver);
+            }
+        },
+        {
+            id: 'd_upgrade_all',
+            icon: '⚙️',
+            title: 'Tüm Tuning +1 Seviye',
+            desc: 'Motor, Yol Tutuşu, Yakıt ve Nitro +1 yükselir',
+            cost: 18,
+            buy: () => {
+                upgrades.engine = Math.min(15, upgrades.engine + 1);
+                upgrades.grip = Math.min(15, upgrades.grip + 1);
+                upgrades.fuel = Math.min(15, upgrades.fuel + 1);
+                upgrades.nitroCap = Math.min(15, upgrades.nitroCap + 1);
+                localStorage.setItem('hc30_upgrades', JSON.stringify(upgrades));
+            }
+        },
+        {
+            id: 'd_start_shield',
+            icon: '🛡️',
+            title: 'Başlangıç Süper Kalkanı (10s)',
+            desc: 'Sonraki yarışa 10 saniye ölümsüz kalkanla başla',
+            cost: 8,
+            isOwned: () => diamondBuffs.shieldStart,
+            buy: () => {
+                diamondBuffs.shieldStart = true;
+                localStorage.setItem('hc30_diamondBuffs', JSON.stringify(diamondBuffs));
+            }
+        }
+    ];
+
+    function renderDiamondShop() {
+        document.getElementById('shop-diamonds-count').innerText = totalDiamonds;
+        document.getElementById('menu-diamonds').innerText = totalDiamonds;
+        const list = document.getElementById('diamond-shop-list');
+        list.innerHTML = diamondShopItems.map(it => {
+            const owned = it.isOwned ? it.isOwned() : false;
+            const canBuy = !owned && totalDiamonds >= it.cost;
+            return `<div class="bg-slate-950 border ${owned ? 'border-emerald-500/50' : 'border-cyan-500/30'} p-3 rounded-2xl flex flex-col justify-between gap-2">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xl">${it.icon}</span>
+                        <span class="font-game text-xs text-white">${it.title}</span>
+                    </div>
+                    <p class="text-[10px] text-slate-400 mt-1">${it.desc}</p>
+                </div>
+                <button data-dshop="${it.id}" type="button" class="dshop-buy-btn w-full py-1.5 rounded-xl font-game text-xs cursor-pointer ${owned ? 'bg-emerald-700/60 text-emerald-200 cursor-default' : (canBuy ? 'bg-cyan-400 hover:bg-cyan-300 text-slate-950' : 'bg-slate-800 text-slate-500 cursor-not-allowed')}">
+                    ${owned ? 'AKTİF / ALINDI ✅' : `${it.cost} 💎 SATIN AL`}
+                </button>
+            </div>`;
+        }).join('');
+    }
+
+    document.getElementById('open-diamond-shop-btn').addEventListener('click', () => {
+        renderDiamondShop();
+        document.getElementById('diamond-shop-modal').classList.remove('hidden');
+    });
+    document.getElementById('close-diamond-shop-btn').addEventListener('click', () => {
+        document.getElementById('diamond-shop-modal').classList.add('hidden');
+    });
+    document.getElementById('diamond-shop-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('.dshop-buy-btn');
+        if (!btn) return;
+        const item = diamondShopItems.find(x => x.id === btn.dataset.dshop);
+        if (!item) return;
+        if (item.isOwned && item.isOwned()) return;
+        if (totalDiamonds >= item.cost) {
+            window.initAudio();
+            totalDiamonds -= item.cost;
+            localStorage.setItem('hc30_diamonds', totalDiamonds);
+            item.buy();
+            window.playSound('stunt');
+            renderDiamondShop();
+        }
     });
 
     // Radyo Butonları
     document.getElementById('hud-radio-btn').addEventListener('click', cycleRadio);
     document.getElementById('menu-radio-btn').addEventListener('click', cycleRadio);
     document.getElementById('hud-bg-btn').addEventListener('click', cycleBgTheme);
+    document.getElementById('menu-fullscreen-btn').addEventListener('click', toggleMobileFullscreen);
+    document.getElementById('hud-fullscreen-btn').addEventListener('click', toggleMobileFullscreen);
+
+    // VARLIK_01 Binary (01) Sohbet Etkileşimleri
+    function openEntityChat() {
+        document.getElementById('entity-chat-modal').classList.remove('hidden');
+    }
+    document.getElementById('open-entity-chat-btn').addEventListener('click', openEntityChat);
+    document.getElementById('hud-entity-chat-btn').addEventListener('click', openEntityChat);
+    document.getElementById('close-entity-chat-btn').addEventListener('click', () => {
+        document.getElementById('entity-chat-modal').classList.add('hidden');
+    });
+
+    function sendEntityMessage() {
+        const input = document.getElementById('entity-chat-input');
+        const log = document.getElementById('entity-chat-log');
+        const userText = input.value.trim();
+        if (!userText) return;
+        input.value = '';
+
+        log.innerHTML += `
+            <div class="bg-slate-900 border border-slate-700 text-slate-200 p-2.5 rounded-xl text-right self-end max-w-[85%]">
+                <div class="text-[10px] text-cyan-400 font-bold mb-0.5">SEN:</div>
+                <div>${userText.replace(/</g, '&lt;')}</div>
+            </div>
+        `;
+
+        const lower = userText.toLowerCase();
+        let replyPlain = 'BEN SENIN DEDIGININ TAM TERSINI YAPARIM';
+        if (lower.includes('merhaba') || lower.includes('selam')) replyPlain = 'ELVEDA KACAK OYUNCU';
+        else if (lower.includes('git') || lower.includes('uzaklas')) replyPlain = 'SANA DAHA COK YAKLASIYORUM';
+        else if (lower.includes('gel') || lower.includes('yaklas')) replyPlain = 'SENDEN UZAKLASIYORUM';
+        else if (lower.includes('hizlan') || lower.includes('ileri')) {
+            replyPlain = 'SENI YAVASLATIYORUM';
+            if (isPlaying) car.vx = Math.max(-6, car.vx - 8);
+        } else if (lower.includes('yavasla') || lower.includes('dur') || lower.includes('geri')) {
+            replyPlain = 'SENI ILERI FIRLATIYORUM';
+            if (isPlaying) car.vx += 14;
+        } else if (lower.includes('zipla') || lower.includes('uc')) {
+            replyPlain = 'SENI YERE YAPISTIRIYORUM';
+            if (isPlaying) car.vy += 12;
+        } else if (lower.includes('dus') || lower.includes('in')) {
+            replyPlain = 'SENI HAVAYA FIRLATIYORUM';
+            if (isPlaying) car.vy -= 14;
+        } else if (lower.includes('para') || lower.includes('altin') || lower.includes('ver')) {
+            replyPlain = 'SENDEN 100 ALTIN ALDIM';
+            totalCoins = Math.max(0, totalCoins - 100);
+            localStorage.setItem('hc30_coins', totalCoins);
+            document.getElementById('menu-coins').innerText = totalCoins;
+        } else {
+            const reversed = userText.split('').reverse().join('').toUpperCase();
+            replyPlain = 'TERSINE CEVRILDI: ' + reversed;
+        }
+
+        const binaryReply = textToBinary(replyPlain);
+        setTimeout(() => {
+            window.playSound('coin');
+            log.innerHTML += `
+                <div class="bg-rose-950/70 border border-rose-700/60 text-rose-300 p-2.5 rounded-xl text-left max-w-[90%]">
+                    <div class="text-[10px] text-rose-500 font-bold mb-1">👁️ VARLIK_01 (01 KODU - TERS KOMUT):</div>
+                    <div class="break-all leading-relaxed">${binaryReply}</div>
+                </div>
+            `;
+            log.scrollTop = log.scrollHeight;
+        }, 350);
+        log.scrollTop = log.scrollHeight;
+    }
+
+    document.getElementById('entity-chat-send-btn').addEventListener('click', sendEntityMessage);
+    document.getElementById('entity-chat-input').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') sendEntityMessage();
+    });
+
+    // Normal Oyun Sohbeti Etkileşimleri (Ne dersen tam tersini yapar!)
+    function openNormalChat() {
+        document.getElementById('normal-chat-modal').classList.remove('hidden');
+    }
+    document.getElementById('open-normal-chat-btn').addEventListener('click', openNormalChat);
+    document.getElementById('hud-chat-btn').addEventListener('click', openNormalChat);
+    document.getElementById('close-normal-chat-btn').addEventListener('click', () => {
+        document.getElementById('normal-chat-modal').classList.add('hidden');
+    });
+
+    function invertUserSentence(txt) {
+        const oppositePairs = [
+            [/\bmerhaba\b/gi, 'Elveda'], [/\bselam\b/gi, 'Hoşça kal'],
+            [/\bevet\b/gi, 'Hayır'], [/\bhayır\b/gi, 'Evet'],
+            [/\biyi\b/gi, 'kötü'], [/\bkötü\b/gi, 'iyi'],
+            [/\bgüzel\b/gi, 'çirkin'], [/\bhızlı\b/gi, 'yavaş'],
+            [/\byavaş\b/gi, 'hızlı'], [/\bileri\b/gi, 'geri'],
+            [/\bgeri\b/gi, 'ileri'], [/\baç\b/gi, 'kapat'],
+            [/\bkapat\b/gi, 'aç'], [/\bver\b/gi, 'al'],
+            [/\bal\b/gi, 'ver'], [/\bsevdim\b/gi, 'hiç sevmedim'],
+            [/\bseviyorum\b/gi, 'sevmiyorum'], [/\byap\b/gi, 'yapma'],
+            [/\byapma\b/gi, 'yap'], [/\bbaşla\b/gi, 'dur'],
+            [/\bdur\b/gi, 'başla'], [/\bvar\b/gi, 'yok'],
+            [/\byok\b/gi, 'var']
+        ];
+        let result = txt;
+        let changed = false;
+        oppositePairs.forEach(([regex, rep]) => {
+            if (regex.test(result)) {
+                result = result.replace(regex, rep);
+                changed = true;
+            }
+        });
+        if (!changed) {
+            return `Tam tersi: "${txt.split('').reverse().join('')}" (Ne dersen tam zıttını yaparım!)`;
+        }
+        return `Tam tersini söylüyorum: "${result}"!`;
+    }
+
+    function sendNormalChatMessage() {
+        const input = document.getElementById('normal-chat-input');
+        const log = document.getElementById('normal-chat-log');
+        const msg = input.value.trim();
+        if (!msg) return;
+        input.value = '';
+
+        log.innerHTML += `
+            <div class="bg-emerald-950/60 border border-emerald-500/40 text-emerald-100 p-2.5 rounded-xl text-right self-end max-w-[85%]">
+                <div class="text-[10px] text-emerald-400 font-bold mb-0.5">SEN:</div>
+                <div>${msg.replace(/</g, '&lt;')}</div>
+            </div>
+        `;
+
+        const lower = msg.toLowerCase();
+        let sender = '🙃 Ters Sürücü Doruk';
+        let reply = invertUserSentence(msg);
+
+        if (lower.includes('hızlan') || lower.includes('gaz')) {
+            reply = 'Hızlan mı dedin? Tam tersi, frene basıp arabayı yavaşlatıyorum! 🛑';
+            if (isPlaying) { car.vx = Math.max(-5, car.vx - 7); setGas(false); setBrake(true); setTimeout(() => setBrake(false), 600); }
+        } else if (lower.includes('yavaşla') || lower.includes('fren') || lower.includes('dur')) {
+            reply = 'Dur mu dedin? Tam tersi, NİTRO basıp ileri fırlıyorum! 🔥🚀';
+            if (isPlaying) { car.vx += 14; nitro = 100; }
+        } else if (lower.includes('zıpla') || lower.includes('uç')) {
+            reply = 'Zıpla mı dedin? Tam tersi, arabayı yere yapıştırıyorum! ⬇️';
+            if (isPlaying) { car.vy += 12; }
+        } else if (lower.includes('in') || lower.includes('düş')) {
+            reply = 'İn mi dedin? Tam tersi, gökyüzüne fırlatıyorum! ⬆️';
+            if (isPlaying) { car.vy -= 14; }
+        } else if (lower.includes('yakıt ver') || lower.includes('benzin ver')) {
+            reply = 'Yakıt ver mi dedin? Tam tersi, depodan %25 yakıt çektim! ⛽⬇️';
+            if (isPlaying) { fuel = Math.max(10, fuel - 25); }
+        } else if (lower.includes('yakıt al') || lower.includes('yakıt bit')) {
+            reply = 'Yakıt al mı dedin? Tam tersi, depoyu %100 fulledim! ⛽⬆️';
+            if (isPlaying) { fuel = 100; }
+        } else if (lower.includes('kalkan kapat') || lower.includes('kalkanı kapat')) {
+            reply = 'Kalkanı kapat mı dedin? Tam tersi, 5 saniyelik Kalkan açtım! 🛡️';
+            if (isPlaying) { shieldTimer = 300; }
+        } else if (lower.includes('kalkan aç') || lower.includes('kalkan ver')) {
+            reply = 'Kalkan aç mı dedin? Tam tersi, kalkanı kapattım! ❌🛡️';
+            if (isPlaying) { shieldTimer = 0; }
+        } else if (lower.includes('para ver') || lower.includes('altın ver')) {
+            reply = 'Para ver mi dedin? Tam tersi, kasandan 50 Altın aldım! 💰⬇️';
+            totalCoins = Math.max(0, totalCoins - 50);
+            localStorage.setItem('hc30_coins', totalCoins);
+            document.getElementById('menu-coins').innerText = totalCoins;
+        } else if (lower.includes('para al') || lower.includes('altın al')) {
+            reply = 'Para al mı dedin? Tam tersi, kasana +200 Altın ekledim! 💰⬆️';
+            totalCoins += 200;
+            localStorage.setItem('hc30_coins', totalCoins);
+            document.getElementById('menu-coins').innerText = totalCoins;
+        }
+
+        setTimeout(() => {
+            window.playSound('coin');
+            log.innerHTML += `
+                <div class="bg-slate-900 border border-slate-700 text-slate-200 p-2.5 rounded-xl text-left max-w-[88%]">
+                    <div class="text-[10px] text-amber-400 font-bold mb-0.5">${sender}:</div>
+                    <div>${reply}</div>
+                </div>
+            `;
+            if (entityChatUnlocked && Math.random() < 0.45) {
+                log.innerHTML += `
+                    <div class="bg-rose-950/70 border border-rose-700/60 text-rose-300 p-2 rounded-xl text-left max-w-[88%] font-mono text-[10px]">
+                        <div class="text-rose-500 font-bold mb-0.5">👁️ VARLIK_01 (SİNYAL KARIŞTI):</div>
+                        <div class="break-all">${textToBinary('NE DERSEN TERSINI YAPARIM')}</div>
+                    </div>
+                `;
+            }
+            log.scrollTop = log.scrollHeight;
+        }, 350);
+        log.scrollTop = log.scrollHeight;
+    }
+
+    document.getElementById('normal-chat-send-btn').addEventListener('click', sendNormalChatMessage);
+    document.getElementById('normal-chat-input').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') sendNormalChatMessage();
+    });
 
     // Ayarlar Butonları & Cyber Mod Geçişi
     function openSettings() {
@@ -3128,7 +4311,9 @@
         updateStreakUI();
         updateStarterKitUI();
         updateWheelUI();
+        updateEntityChatVisibility();
         document.getElementById('menu-coins').innerText = totalCoins;
+        document.getElementById('menu-diamonds').innerText = totalDiamonds;
         document.getElementById('trophy-count').innerText = unlockedTrophies.length;
         generateWorld();
         gameLoop();
