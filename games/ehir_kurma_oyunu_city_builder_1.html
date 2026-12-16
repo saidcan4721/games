@@ -1,0 +1,2658 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Metropol İnşa Et - İzometrik Şehir Kurma Oyunu</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+        }
+        canvas:active {
+            cursor: grabbing;
+        }
+        /* Özel Kaydırma Çubuğu */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Glassmorphism Paneller */
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.86);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.5);
+        }
+        .tool-btn {
+            transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .tool-btn:hover {
+            transform: translateY(-2px);
+        }
+        .tool-btn.active {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            border-color: #93c5fd;
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.5);
+            transform: translateY(-3px);
+        }
+        @keyframes pulse-soft {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.04); }
+        }
+        .animate-pulse-soft {
+            animation: pulse-soft 2.5s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="text-slate-100">
+
+    <!-- Oyun Tuvali -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Üst Bilgi ve Kaynak Paneli (HUD) -->
+    <div class="fixed top-2 left-2 right-2 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+        
+        <!-- Sol: Şehir Adı & Tarih & Hız Kontrolleri -->
+        <div class="glass-panel rounded-2xl px-3 py-2 flex items-center gap-2.5 pointer-events-auto">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-lg shadow-md">
+                    🏙️
+                </div>
+                <div>
+                    <h1 id="hud-city-name" class="text-xs sm:text-sm font-bold tracking-tight text-white leading-none">Yeni Yıldız Şehri</h1>
+                    <p id="game-date" class="text-[11px] text-slate-400 font-medium mt-0.5">Ocak 2026 • Gündüz</p>
+                </div>
+            </div>
+            
+            <div class="h-6 w-[1px] bg-slate-700 mx-0.5"></div>
+
+            <!-- Zaman Hızı Butonları -->
+            <div class="flex items-center bg-slate-800/90 rounded-xl p-1 border border-slate-700/70">
+                <button id="btn-pause" onclick="setGameSpeed(0)" class="px-2 py-1 rounded-lg text-xs font-bold text-slate-300 hover:bg-slate-700 transition" title="Duraklat">⏸️</button>
+                <button id="btn-play" onclick="setGameSpeed(1)" class="px-2 py-1 rounded-lg text-xs font-bold bg-blue-600 text-white shadow transition" title="Normal Hız">▶️</button>
+                <button id="btn-fast" onclick="setGameSpeed(2.5)" class="px-2 py-1 rounded-lg text-xs font-bold text-slate-300 hover:bg-slate-700 transition" title="Hızlı">⏩</button>
+            </div>
+        </div>
+
+        <!-- Orta: Temel Kaynaklar (Bütçe, Nüfus, Enerji, Su, Mutluluk) -->
+        <div class="glass-panel rounded-2xl px-3 py-1.5 flex items-center gap-2.5 sm:gap-4 pointer-events-auto overflow-x-auto no-scrollbar max-w-full">
+            <!-- Bütçe -->
+            <div class="flex items-center gap-1.5 shrink-0" title="Bütçe ve Aylık Net Gelir">
+                <span class="text-base">💰</span>
+                <div>
+                    <div class="flex items-baseline gap-1">
+                        <span id="stat-money" class="text-xs sm:text-sm font-extrabold text-amber-400">25.000 ₺</span>
+                        <span id="stat-income" class="text-[10px] font-bold text-emerald-400">(+0)</span>
+                    </div>
+                    <p class="text-[9px] text-slate-400 uppercase tracking-wider">Bütçe</p>
+                </div>
+            </div>
+
+            <div class="h-6 w-[1px] bg-slate-700/80 shrink-0"></div>
+
+            <!-- Nüfus -->
+            <div class="flex items-center gap-1.5 shrink-0" title="Şehir Nüfusu">
+                <span class="text-base">👥</span>
+                <div>
+                    <span id="stat-pop" class="text-xs sm:text-sm font-extrabold text-sky-300 block leading-tight">0</span>
+                    <p class="text-[9px] text-slate-400 uppercase tracking-wider">Nüfus</p>
+                </div>
+            </div>
+
+            <div class="h-6 w-[1px] bg-slate-700/80 shrink-0"></div>
+
+            <!-- Enerji -->
+            <div class="flex items-center gap-1.5 shrink-0" title="Enerji Üretimi / Tüketimi">
+                <span class="text-base">⚡</span>
+                <div>
+                    <span id="stat-power" class="text-xs sm:text-sm font-extrabold text-yellow-300 block leading-tight">0 / 0</span>
+                    <p class="text-[9px] text-slate-400 uppercase tracking-wider">Enerji</p>
+                </div>
+            </div>
+
+            <div class="h-6 w-[1px] bg-slate-700/80 shrink-0"></div>
+
+            <!-- Su -->
+            <div class="flex items-center gap-1.5 shrink-0" title="Su Üretimi / Tüketimi">
+                <span class="text-base">💧</span>
+                <div>
+                    <span id="stat-water" class="text-xs sm:text-sm font-extrabold text-cyan-300 block leading-tight">0 / 0</span>
+                    <p class="text-[9px] text-slate-400 uppercase tracking-wider">Su</p>
+                </div>
+            </div>
+
+            <div class="h-6 w-[1px] bg-slate-700/80 shrink-0"></div>
+
+            <!-- Mutluluk -->
+            <div class="flex items-center gap-1.5 shrink-0" title="Halk Mutluluğu">
+                <span id="happiness-icon" class="text-base">😊</span>
+                <div>
+                    <span id="stat-happiness" class="text-xs sm:text-sm font-extrabold text-emerald-400 block leading-tight">%100</span>
+                    <p class="text-[9px] text-slate-400 uppercase tracking-wider">Mutluluk</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sağ: Hızlı Araçlar (Havai Fişek, Ekonomi, Görevler, Ayarlar, Rehber) -->
+        <div class="glass-panel rounded-2xl p-1.5 flex items-center gap-1 pointer-events-auto">
+            <button onclick="launchFireworksShow()" class="p-2 rounded-xl hover:bg-slate-800 text-slate-200 transition text-sm" title="Şehir Festivali & Havai Fişek Gösterisi (500 ₺)">🎆</button>
+            <button onclick="openEconomyModal()" class="p-2 rounded-xl hover:bg-slate-800 text-slate-200 transition text-sm" title="Ekonomi & Vergi Yönetimi">📊</button>
+            <button onclick="openQuestsModal()" class="p-2 rounded-xl hover:bg-slate-800 text-slate-200 transition text-sm relative" title="Görevler & Başarımlar">
+                🏆
+                <span id="quest-badge" class="hidden absolute top-1 right-1 w-2 h-2 bg-rose-500 rounded-full"></span>
+            </button>
+            <button onclick="centerCamera()" class="p-2 rounded-xl hover:bg-slate-800 text-slate-200 transition text-sm" title="Başlangıç Şehrine Odaklan">🎯</button>
+            <button onclick="openSettingsModal()" class="p-2 rounded-xl hover:bg-slate-800 text-slate-200 transition text-sm" title="Ayarlar">⚙️</button>
+            <button onclick="toggleHelpModal(true)" class="p-2 rounded-xl hover:bg-slate-800 text-slate-200 transition text-sm" title="Nasıl Oynanır?">❓</button>
+        </div>
+    </div>
+
+    <!-- Bildirim / Uyarı Mesaj Alanı -->
+    <div id="toast-container" class="fixed top-20 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-2 pointer-events-none w-11/12 max-w-md"></div>
+
+    <!-- Sağ Üst Köşe Seçili Bina Bilgi Kartı -->
+    <div id="tile-inspector" class="hidden fixed top-20 right-3 z-20 glass-panel rounded-2xl p-3.5 w-64 pointer-events-auto transition-all">
+        <div class="flex items-start justify-between">
+            <div class="flex items-center gap-2">
+                <span id="insp-icon" class="text-2xl">🏠</span>
+                <div>
+                    <h3 id="insp-title" class="text-sm font-bold text-white">Aile Konutu</h3>
+                    <span id="insp-level" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">Seviye 1</span>
+                </div>
+            </div>
+            <button onclick="closeInspector()" class="text-slate-400 hover:text-white text-xs p-1">✕</button>
+        </div>
+        <p id="insp-desc" class="text-xs text-slate-300 mt-2 leading-relaxed">Vatandaşların yaşadığı modern konut.</p>
+        <div id="insp-stats" class="mt-2.5 pt-2 border-t border-slate-700/80 grid grid-cols-2 gap-1.5 text-[11px]"></div>
+        <div class="mt-3 flex gap-2">
+            <button id="insp-upgrade-btn" onclick="upgradeInspectedBuilding()" class="flex-1 py-1.5 px-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs shadow transition">
+                ⬆️ Yükselt (200 ₺)
+            </button>
+            <button id="insp-demolish-btn" onclick="demolishInspectedBuilding()" class="py-1.5 px-2.5 rounded-xl bg-rose-600/80 hover:bg-rose-600 text-white font-bold text-xs transition" title="Yık">
+                🧨
+            </button>
+        </div>
+    </div>
+
+    <!-- Sol Alt: Canlı Vatandaş Sesi & Şehir Haberleri -->
+    <div class="fixed bottom-32 left-2 z-20 hidden sm:flex flex-col gap-1.5 pointer-events-none max-w-xs">
+        <div class="glass-panel rounded-2xl px-3 py-2 border-l-4 border-sky-400 pointer-events-auto">
+            <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-extrabold uppercase tracking-wider text-sky-300">💬 Vatandaş Sesi</span>
+                <span id="citizen-mood-tag" class="text-[10px] text-emerald-400 font-semibold">Canlı Akış</span>
+            </div>
+            <p id="citizen-feed-text" class="text-xs text-slate-200 mt-0.5 leading-snug">
+                "Yeni şehrimizin temelleri atıldı! Camii, okul ve parklarla burası harika bir metropol olacak."
+            </p>
+        </div>
+    </div>
+
+    <!-- Sağ Alt: Mini Harita (Radar) -->
+    <div class="fixed bottom-32 right-2 z-20 glass-panel rounded-2xl p-1.5 pointer-events-auto hidden sm:block" title="Şehir Radarı (Tıklayarak haritada ışınlan)">
+        <div class="flex items-center justify-between px-1 pb-1">
+            <span class="text-[9px] font-bold text-slate-300 uppercase tracking-wider">📡 Dünya Radarı</span>
+            <span id="radar-coords" class="text-[9px] text-slate-400 font-mono">12, 12</span>
+        </div>
+        <canvas id="minimapCanvas" width="136" height="104" class="rounded-xl border border-slate-700/80 cursor-crosshair bg-slate-900"></canvas>
+    </div>
+
+    <!-- Alt İnşaat & Kategori Menüsü -->
+    <div class="fixed bottom-2 left-2 right-2 z-20 flex flex-col items-center pointer-events-none">
+        <!-- Kategori Sekmeleri -->
+        <div class="glass-panel rounded-t-2xl px-2 pt-1.5 pb-1 flex items-center gap-1 pointer-events-auto overflow-x-auto no-scrollbar max-w-full border-b-0">
+            <button onclick="selectCategory('infra')" id="cat-infra" class="cat-tab px-2.5 py-1 rounded-xl text-xs font-bold bg-blue-600 text-white transition shrink-0">🛣️ Altyapı</button>
+            <button onclick="selectCategory('res')" id="cat-res" class="cat-tab px-2.5 py-1 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800 transition shrink-0">🏘️ Konut & Ticaret</button>
+            <button onclick="selectCategory('ind')" id="cat-ind" class="cat-tab px-2.5 py-1 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800 transition shrink-0">🏭 Sanayi & Enerji</button>
+            <button onclick="selectCategory('civic')" id="cat-civic" class="cat-tab px-2.5 py-1 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800 transition shrink-0">🕌 Kamu & Eğitim</button>
+            <button onclick="selectCategory('tools')" id="cat-tools" class="cat-tab px-2.5 py-1 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800 transition shrink-0">🛠️ Araçlar</button>
+        </div>
+
+        <!-- Seçili Kategorideki Yapı Kartları -->
+        <div id="building-bar" class="glass-panel rounded-2xl p-2 flex items-center gap-2 overflow-x-auto no-scrollbar max-w-full pointer-events-auto">
+            <!-- JS ile dinamik doldurulacak -->
+        </div>
+    </div>
+
+    <!-- ⚙️ AYARLAR MODALI -->
+    <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-panel rounded-3xl max-w-lg w-full p-5 sm:p-6 border border-slate-700/80 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <span class="text-2xl">⚙️</span>
+                    <h2 class="text-lg font-extrabold text-white">Oyun & Şehir Ayarları</h2>
+                </div>
+                <button onclick="closeSettingsModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold">✕</button>
+            </div>
+
+            <div class="space-y-4 text-xs sm:text-sm">
+                <!-- Şehir Adı -->
+                <div class="bg-slate-800/70 p-3 rounded-2xl border border-slate-700/60">
+                    <label class="block text-xs font-bold text-slate-300 mb-1.5">🏙️ Şehir İsmi</label>
+                    <div class="flex gap-2">
+                        <input id="setting-city-name" type="text" maxlength="24" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-white font-semibold focus:outline-none focus:border-blue-500" placeholder="Şehir adını yazın...">
+                        <button onclick="applyCityName()" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs">Kaydet</button>
+                    </div>
+                </div>
+
+                <!-- Ses & Görsel Ayarları -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="bg-slate-800/70 p-3 rounded-2xl border border-slate-700/60 flex items-center justify-between">
+                        <div>
+                            <p class="font-bold text-white">🔊 Ses Efektleri</p>
+                            <p class="text-[11px] text-slate-400">İnşaat, siren ve bildirim sesleri</p>
+                        </div>
+                        <input id="setting-sound" type="checkbox" checked onchange="toggleSetting('sound', this.checked)" class="w-5 h-5 accent-blue-500 rounded cursor-pointer">
+                    </div>
+
+                    <div class="bg-slate-800/70 p-3 rounded-2xl border border-slate-700/60 flex items-center justify-between">
+                        <div>
+                            <p class="font-bold text-white">📐 Kare Çizgileri</p>
+                            <p class="text-[11px] text-slate-400">Zemin ızgara çizgilerini göster</p>
+                        </div>
+                        <input id="setting-grid" type="checkbox" checked onchange="toggleSetting('showGrid', this.checked)" class="w-5 h-5 accent-blue-500 rounded cursor-pointer">
+                    </div>
+                </div>
+
+                <!-- Zaman & Hava Durumu -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="bg-slate-800/70 p-3 rounded-2xl border border-slate-700/60">
+                        <label class="block text-xs font-bold text-slate-300 mb-1.5">🌗 Zaman Döngüsü</label>
+                        <select id="setting-time-mode" onchange="toggleSetting('timeMode', this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-white text-xs font-semibold">
+                            <option value="auto">Otomatik Gece/Gündüz</option>
+                            <option value="day">Sabit Gündüz</option>
+                            <option value="sunset">Sabit Gün Batımı</option>
+                            <option value="night">Sabit Gece (Işıklı)</option>
+                        </select>
+                    </div>
+
+                    <div class="bg-slate-800/70 p-3 rounded-2xl border border-slate-700/60">
+                        <label class="block text-xs font-bold text-slate-300 mb-1.5">🌦️ Hava Durumu</label>
+                        <select id="setting-weather" onchange="toggleSetting('weather', this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-white text-xs font-semibold">
+                            <option value="auto">Dinamik Hava</option>
+                            <option value="clear">Açık & Güneşli</option>
+                            <option value="rain">Yağmurlu</option>
+                            <option value="snow">Karlı</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Harita Teması & Zorluk -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="bg-slate-800/70 p-3 rounded-2xl border border-slate-700/60">
+                        <label class="block text-xs font-bold text-slate-300 mb-1.5">🌍 Harita Teması (Yeni Harita)</label>
+                        <select id="setting-biome" onchange="changeBiome(this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-white text-xs font-semibold">
+                            <option value="valley">🏞️ Yeşil Nehir Vadisi</option>
+                            <option value="island">🏝️ Tropikal Ada</option>
+                            <option value="desert">🏜️ Çöl Vahası</option>
+                            <option value="snowy">🏔️ Karlı Dağ Vadisi</option>
+                        </select>
+                    </div>
+
+                    <div class="bg-slate-800/70 p-3 rounded-2xl border border-slate-700/60">
+                        <label class="block text-xs font-bold text-slate-300 mb-1.5">⚖️ Oyun Zorluğu</label>
+                        <select id="setting-difficulty" onchange="toggleSetting('difficulty', this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-white text-xs font-semibold">
+                            <option value="easy">Kolay (Yüksek Gelir)</option>
+                            <option value="normal" selected>Normal Dengeli</option>
+                            <option value="hard">Zor (Yüksek Bakım)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Kayıt İşlemleri -->
+                <div class="bg-slate-800/70 p-3 rounded-2xl border border-slate-700/60 flex flex-wrap gap-2 justify-between items-center">
+                    <button onclick="saveGameToLocal()" class="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition">💾 Oyunu Kaydet</button>
+                    <button onclick="loadGameFromLocal()" class="flex-1 py-2 px-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs transition">📂 Kaydı Yükle</button>
+                    <button onclick="resetCityConfirm()" class="py-2 px-3 rounded-xl bg-rose-600/80 hover:bg-rose-600 text-white font-bold text-xs transition">🔄 Sıfırla</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 📊 EKONOMİ & VERGİ YÖNETİMİ MODALI -->
+    <div id="economy-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-panel rounded-3xl max-w-md w-full p-5 sm:p-6 border border-slate-700/80 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl">📊</span>
+                    <h2 class="text-lg font-extrabold text-white">Ekonomi & Vergi Yönetimi</h2>
+                </div>
+                <button onclick="closeEconomyModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold">✕</button>
+            </div>
+
+            <div class="space-y-4 text-xs sm:text-sm">
+                <div class="bg-slate-800/70 p-3.5 rounded-2xl border border-slate-700/60">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="font-bold text-slate-200">🏛️ Vergi Oranı</span>
+                        <span id="tax-rate-label" class="font-extrabold text-amber-400 text-base">%10</span>
+                    </div>
+                    <input id="tax-slider" type="range" min="5" max="20" value="10" oninput="updateTaxRate(this.value)" class="w-full accent-amber-400 cursor-pointer">
+                    <p class="text-[11px] text-slate-400 mt-1">Yüksek vergi gelirleri artırır ancak halk mutluluğunu düşürür.</p>
+                </div>
+
+                <div class="bg-slate-800/70 p-3.5 rounded-2xl border border-slate-700/60 space-y-1.5">
+                    <div class="flex justify-between"><span class="text-slate-400">Vergi & Ticaret Geliri:</span><span id="eco-gross" class="font-bold text-emerald-400">+0 ₺</span></div>
+                    <div class="flex justify-between"><span class="text-slate-400">Altyapı & Bakım Gideri:</span><span id="eco-maint" class="font-bold text-rose-400">-0 ₺</span></div>
+                    <div class="border-t border-slate-700 pt-1.5 flex justify-between text-sm"><span class="font-bold text-white">Aylık Net Bilanço:</span><span id="eco-net" class="font-extrabold text-amber-400">+0 ₺</span></div>
+                </div>
+
+                <div class="bg-slate-800/70 p-3.5 rounded-2xl border border-slate-700/60 flex items-center justify-between">
+                    <div>
+                        <p class="font-bold text-white">🏦 Kalkınma Kredisi</p>
+                        <p class="text-[11px] text-slate-400">Anında +10.000 ₺ bütçe desteği al</p>
+                    </div>
+                    <button onclick="takeLoan()" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-extrabold text-xs shadow">
+                        +10.000 ₺ Çek
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 🏆 GÖREVLER & BAŞARIMLAR MODALI -->
+    <div id="quests-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-panel rounded-3xl max-w-md w-full p-5 sm:p-6 border border-slate-700/80 shadow-2xl max-h-[85vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl">🏆</span>
+                    <h2 class="text-lg font-extrabold text-white">Şehir Hedefleri & Ödüller</h2>
+                </div>
+                <button onclick="closeQuestsModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold">✕</button>
+            </div>
+            <div id="quests-list" class="space-y-2.5"></div>
+        </div>
+    </div>
+
+    <!-- ❓ REHBER MODALI -->
+    <div id="help-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-panel rounded-3xl max-w-md w-full p-6 border border-slate-700/80 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <span class="text-2xl">🏙️</span>
+                    <h2 class="text-lg font-extrabold text-white">Metropol Rehberi</h2>
+                </div>
+                <button onclick="toggleHelpModal(false)" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold">✕</button>
+            </div>
+            
+            <div class="space-y-3 text-xs sm:text-sm text-slate-300 leading-relaxed">
+                <div class="flex items-start gap-2.5 bg-slate-800/60 p-2.5 rounded-xl">
+                    <span class="text-lg">🕌</span>
+                    <p><strong class="text-white">Camii & Okul:</strong> Şehrine huzur, mutluluk ve eğitim bonusu kazandırır. Binaları yükselttikçe görünümleri de gelişir (Camii çift minareli ve mahyalı olur)!</p>
+                </div>
+                <div class="flex items-start gap-2.5 bg-slate-800/60 p-2.5 rounded-xl">
+                    <span class="text-lg">🛫</span>
+                    <p><strong class="text-white">Dev Tesisler:</strong> <strong>Havalimanı</strong> tam <strong>30 kare (6x5)</strong>, <strong>Organize Sanayi</strong> ise <strong>20 kare (5x4)</strong>, <strong>Helikopter Pisti</strong> ise <strong>10 kare (5x2)</strong> alan kaplar.</p>
+                </div>
+                <div class="flex items-start gap-2.5 bg-slate-800/60 p-2.5 rounded-xl">
+                    <span class="text-lg">🛂</span>
+                    <p><strong class="text-white">Uluslararası Sınır Kapısı:</strong> Kuzeydoğudaki <code>y = 0</code> sınır hattına Sınır Kapısı kurup yolla şehrine bağlarsan ihracat TIR'ları yollara çıkar ve gümrük vergisi kazandırır.</p>
+                </div>
+                <div class="flex items-start gap-2.5 bg-slate-800/60 p-2.5 rounded-xl">
+                    <span class="text-lg">⚡</span>
+                    <p><strong class="text-white">Altyapı Bağlantısı:</strong> Binaların çalışması için <strong>Yol</strong> bağlantısı, yeterli <strong>Enerji</strong> ve <strong>Su</strong> şebekesi gerekir.</p>
+                </div>
+            </div>
+
+            <button onclick="toggleHelpModal(false)" class="mt-5 w-full py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold text-sm shadow-lg transition">
+                Şehrimi Yönetmeye Başla!
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- WEB AUDIO SENTEZLEYİCİ (HARİCİ DOSYA GEREKTİRMEYEN SES MOTORU) ---
+        const AudioEngine = {
+            ctx: null,
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+            },
+            play(type) {
+                if (!settings.sound) return;
+                try {
+                    this.init();
+                    if (!this.ctx) return;
+                    if (this.ctx.state === 'suspended') this.ctx.resume();
+
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+
+                    if (type === 'build') {
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(260, now);
+                        osc.frequency.exponentialRampToValueAtTime(520, now + 0.12);
+                        gain.gain.setValueAtTime(0.15, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+                        osc.start(now);
+                        osc.stop(now + 0.15);
+                    } else if (type === 'demolish') {
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(160, now);
+                        osc.frequency.exponentialRampToValueAtTime(45, now + 0.22);
+                        gain.gain.setValueAtTime(0.16, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+                        osc.start(now);
+                        osc.stop(now + 0.24);
+                    } else if (type === 'coin') {
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(880, now);
+                        osc.frequency.setValueAtTime(1174, now + 0.08);
+                        gain.gain.setValueAtTime(0.12, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                        osc.start(now);
+                        osc.stop(now + 0.25);
+                    } else if (type === 'upgrade') {
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(440, now);
+                        osc.frequency.setValueAtTime(659, now + 0.08);
+                        osc.frequency.setValueAtTime(880, now + 0.16);
+                        gain.gain.setValueAtTime(0.14, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+                        osc.start(now);
+                        osc.stop(now + 0.3);
+                    } else if (type === 'error') {
+                        osc.type = 'square';
+                        osc.frequency.setValueAtTime(150, now);
+                        osc.frequency.setValueAtTime(120, now + 0.1);
+                        gain.gain.setValueAtTime(0.08, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                        osc.start(now);
+                        osc.stop(now + 0.2);
+                    } else if (type === 'siren') {
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(620, now);
+                        osc.frequency.linearRampToValueAtTime(860, now + 0.25);
+                        osc.frequency.linearRampToValueAtTime(620, now + 0.5);
+                        gain.gain.setValueAtTime(0.08, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.52);
+                        osc.start(now);
+                        osc.stop(now + 0.52);
+                    }
+                } catch (e) {}
+            }
+        };
+
+        // --- OYUN AYARLARI & SABİTLER ---
+        const settings = {
+            cityName: 'Yeni Yıldız Şehri',
+            sound: true,
+            showGrid: true,
+            timeMode: 'auto', // auto, day, sunset, night
+            weather: 'auto',  // auto, clear, rain, snow
+            biome: 'valley',  // valley, island, desert, snowy
+            difficulty: 'normal'
+        };
+
+        const TILE_WIDTH = 68;
+        const TILE_HEIGHT = 34;
+
+        // Tüm Yapılar (Camii, Okul, 30 Karelik Havalimanı, 20 Karelik Sanayi, 10 Karelik Heliport, Sınır Kapısı vb.)
+        const BUILDINGS = {
+            // Altyapı
+            road: {
+                id: 'road', name: 'Asfalt Yol', cat: 'infra', icon: '🛣️', cost: 25,
+                pop: 0, income: -1, power: 0, water: 0, happiness: 0,
+                needsRoad: false, desc: 'Binaları birbirine bağlar ve araç trafiği sağlar.'
+            },
+            bridge: {
+                id: 'bridge', name: 'Rampalı Köprü', cat: 'infra', icon: '🌉', cost: 60,
+                pop: 0, income: -2, power: 0, water: 0, happiness: 1,
+                needsRoad: false, onWater: true, desc: 'Suyun üzerinden rampalı araç geçişi sağlar.'
+            },
+            bordergate: {
+                id: 'bordergate', name: 'Sınır Kapısı', cat: 'infra', icon: '🛂', cost: 600,
+                pop: 0, income: 85, power: -4, water: -2, happiness: 4,
+                needsRoad: true, onBorder: true, desc: 'y=0 sınır hattına kurulur. Uluslararası TIR ticareti ve gümrük geliri başlatır.'
+            },
+            watertower: {
+                id: 'watertower', name: 'Su Kulesi', cat: 'infra', icon: '💧', cost: 220,
+                pop: 0, income: -10, power: -3, water: 40, happiness: 1,
+                needsRoad: true, desc: 'Şehre temiz içme ve kullanma suyu sağlar.'
+            },
+            busdepot: {
+                id: 'busdepot', name: 'Otobüs Terminali', cat: 'infra', icon: '🚌', cost: 350,
+                pop: 0, income: 18, power: -4, water: -2, happiness: 5,
+                needsRoad: true, desc: 'Yollarda toplu taşıma otobüsleri çalıştırır.'
+            },
+            heliport: {
+                id: 'heliport', name: 'Helikopter Pisti', cat: 'infra', icon: '🚁', cost: 1100,
+                w: 5, h: 2,
+                pop: 0, income: 95, power: -8, water: -4, happiness: 6,
+                needsRoad: true, desc: '10 karelik (5x2) dev heliport! Şehir semalarında helikopter trafiği başlatır.'
+            },
+            port: {
+                id: 'port', name: 'İskele & Liman', cat: 'infra', icon: '⚓', cost: 650,
+                pop: 0, income: 55, power: -6, water: 0, happiness: 6,
+                needsRoad: false, onWater: true, desc: 'Suda ticaret tekneleri çalıştırır ve turizm geliri sağlar.'
+            },
+            airport: {
+                id: 'airport', name: 'Havalimanı', cat: 'infra', icon: '🛫', cost: 4500,
+                w: 6, h: 5,
+                pop: 0, income: 420, power: -35, water: -20, happiness: 18,
+                needsRoad: true, desc: '30 karelik (6x5) dev uluslararası havalimanı! Yolcu uçakları iniş-kalkış yapar.'
+            },
+
+            // Konut & Ticaret
+            house: {
+                id: 'house', name: 'Aile Konutu', cat: 'res', icon: '🏠', cost: 120,
+                pop: 14, income: 18, power: -3, water: -3, happiness: 2,
+                needsRoad: true, desc: 'Yükseltildikçe çok katlı modern apartmana dönüşür.'
+            },
+            villa: {
+                id: 'villa', name: 'Bahçeli Villa', cat: 'res', icon: '🏡', cost: 280,
+                pop: 22, income: 42, power: -5, water: -5, happiness: 5,
+                needsRoad: true, desc: 'Yüksek gelirli aileler için lüks konut.'
+            },
+            skyscraper: {
+                id: 'skyscraper', name: 'Rezidans Kulesi', cat: 'res', icon: '🏙️', cost: 750,
+                pop: 65, income: 115, power: -14, water: -12, happiness: 4,
+                needsRoad: true, desc: 'Yükseltildikçe antenli dev gökdelene dönüşür.'
+            },
+            shop: {
+                id: 'shop', name: 'Çarşı & Market', cat: 'res', icon: '🏪', cost: 200,
+                pop: 0, income: 48, power: -5, water: -3, happiness: 3,
+                needsRoad: true, desc: 'Mahalle esnafı ve ticaret merkezi.'
+            },
+            mall: {
+                id: 'mall', name: 'Alışveriş Merkezi', cat: 'res', icon: '🏬', cost: 580,
+                pop: 0, income: 135, power: -12, water: -8, happiness: 7,
+                needsRoad: true, desc: 'Yüksek vergi geliri sağlayan dev AVM.'
+            },
+            hotel: {
+                id: 'hotel', name: 'Turizm Oteli', cat: 'res', icon: '🏨', cost: 680,
+                pop: 0, income: 160, power: -12, water: -10, happiness: 8,
+                needsRoad: true, desc: 'Şehre gelen turistlerden yüksek kazanç sağlar.'
+            },
+
+            // Sanayi & Enerji
+            factory: {
+                id: 'factory', name: 'Organize Sanayi', cat: 'ind', icon: '🏭', cost: 2200,
+                w: 5, h: 4,
+                pop: 0, income: 340, power: -25, water: -18, happiness: -10,
+                needsRoad: true, desc: '20 karelik (5x4) dev organize sanayi bölgesi! Yüksek üretim geliri sağlar.'
+            },
+            mine: {
+                id: 'mine', name: 'Maden Ocağı', cat: 'ind', icon: '⛏️', cost: 480,
+                pop: 0, income: 115, power: -8, water: -4, happiness: -5,
+                needsRoad: true, desc: 'Yer altı kaynaklarını işleyerek yüksek sanayi geliri sağlar.'
+            },
+            solar: {
+                id: 'solar', name: 'Güneş Tarlası', cat: 'ind', icon: '☀️', cost: 340,
+                pop: 0, income: -12, power: 32, water: 0, happiness: 3,
+                needsRoad: true, desc: 'Temiz ve çevreci güneş enerjisi santrali.'
+            },
+            power: {
+                id: 'power', name: 'Rüzgar Türbini', cat: 'ind', icon: '⚡', cost: 450,
+                pop: 0, income: -15, power: 45, water: 0, happiness: 2,
+                needsRoad: true, desc: 'Yüksek kapasiteli yenilenebilir enerji kaynağı.'
+            },
+            nuclear: {
+                id: 'nuclear', name: 'Nükleer Santral', cat: 'ind', icon: '☢️', cost: 1600,
+                pop: 0, income: -45, power: 180, water: -25, happiness: -6,
+                needsRoad: true, desc: 'Devasa metropoller için kesintisiz yüksek enerji.'
+            },
+
+            // Kamu, İbadet & Eğitim
+            mosque: {
+                id: 'mosque', name: 'Şehir Camii', cat: 'civic', icon: '🕌', cost: 350,
+                pop: 0, income: 10, power: -4, water: -4, happiness: 16,
+                needsRoad: true, desc: 'Kubbeli ve minareli camii. Yükseltildikçe çift minareli ve gece mahyalı olur!'
+            },
+            school: {
+                id: 'school', name: 'İlköğretim Okulu', cat: 'civic', icon: '🏫', cost: 320,
+                pop: 0, income: 15, power: -5, water: -4, happiness: 12,
+                needsRoad: true, desc: 'Eğitim seviyesini artırır, şehir gelirlerine +12% bonus verir.'
+            },
+            university: {
+                id: 'university', name: 'Üniversite Kampüsü', cat: 'civic', icon: '🎓', cost: 950,
+                pop: 25, income: 65, power: -14, water: -10, happiness: 15,
+                needsRoad: true, desc: 'Bilim ve teknoloji merkezi. Tüm gelirlere +20% bonus sağlar.'
+            },
+            cityhall: {
+                id: 'cityhall', name: 'Belediye Sarayı', cat: 'civic', icon: '🏛️', cost: 800,
+                pop: 0, income: 40, power: -10, water: -6, happiness: 12,
+                needsRoad: true, desc: 'Şehir yönetim merkezi. Tüm vergi gelirlerine +10% bonus verir.'
+            },
+            hospital: {
+                id: 'hospital', name: 'Şehir Hastanesi', cat: 'civic', icon: '🏥', cost: 650,
+                pop: 0, income: -20, power: -12, water: -10, happiness: 16,
+                needsRoad: true, desc: 'Sağlık hizmeti sunar, nüfus artış hızını %15 artırır.'
+            },
+            firestation: {
+                id: 'firestation', name: 'İtfaiye İstasyonu', cat: 'civic', icon: '🚒', cost: 400,
+                pop: 0, income: -14, power: -6, water: -8, happiness: 8,
+                needsRoad: true, desc: 'Yangınlara sirenli itfaiye araçlarıyla hızla müdahale eder.'
+            },
+            police: {
+                id: 'police', name: 'Polis Merkezi', cat: 'civic', icon: '🚓', cost: 400,
+                pop: 0, income: -14, power: -6, water: -4, happiness: 10,
+                needsRoad: true, desc: 'Şehir güvenliğini ve huzurunu sağlar.'
+            },
+            park: {
+                id: 'park', name: 'Şehir Parkı', cat: 'civic', icon: '🌳', cost: 110,
+                pop: 0, income: -3, power: 0, water: -2, happiness: 10,
+                needsRoad: false, desc: 'Yeşil alan ve dinlenme parkı.'
+            },
+            stadium: {
+                id: 'stadium', name: 'Şehir Stadyumu', cat: 'civic', icon: '🏟️', cost: 1200,
+                pop: 0, income: 140, power: -18, water: -12, happiness: 22,
+                needsRoad: true, desc: 'Maç günlerinde havai fişek gösterileri ve yüksek bilet geliri!'
+            },
+            ferris: {
+                id: 'ferris', name: 'Dönme Dolap', cat: 'civic', icon: '🎡', cost: 520,
+                pop: 0, income: 75, power: -8, water: -2, happiness: 15,
+                needsRoad: true, desc: 'Işıklı lunapark eğlence merkezi.'
+            }
+        };
+
+        const CATEGORIES = {
+            infra: ['road', 'bridge', 'bordergate', 'watertower', 'busdepot', 'heliport', 'port', 'airport'],
+            res: ['house', 'villa', 'skyscraper', 'shop', 'mall', 'hotel'],
+            ind: ['factory', 'mine', 'solar', 'power', 'nuclear'],
+            civic: ['mosque', 'school', 'university', 'cityhall', 'hospital', 'firestation', 'police', 'park', 'stadium', 'ferris'],
+            tools: ['inspect', 'upgrade', 'move', 'watertool', 'tree', 'bulldoze']
+        };
+
+        const TOOL_ITEMS = {
+            inspect: { id: 'inspect', name: 'İncele / Seç', icon: '🔍', cost: 0, desc: 'Binaların detaylarını gör ve yükselt.' },
+            upgrade: { id: 'upgrade', name: 'Bina Yükselt', icon: '⬆️', cost: 0, desc: 'Binaları geliştirerek hem gelirini hem mimarisini büyüt.' },
+            move: { id: 'move', name: 'Bina Taşı', icon: '🚚', cost: 50, desc: 'Bir binayı yıkmadan başka bir kareye taşı.' },
+            watertool: { id: 'watertool', name: 'Su Kaz/Doldur', icon: '🌊', cost: 40, desc: 'Karaya kanal/gölet kaz veya suyu doldurup kara yap.' },
+            tree: { id: 'tree', name: 'Ağaç Dik', icon: '🌲', cost: 15, desc: 'Boş arazilere ağaç dikerek doğayı canlandır.' },
+            bulldoze: { id: 'bulldoze', name: 'Yıkım Aracı', icon: '🧨', cost: 0, desc: 'Yapıları kaldırır (%50 maliyet iadesi).' }
+        };
+
+        const QUESTS = [
+            { id: 'q1', title: 'İlk Adımlar', desc: 'Nüfusu 50 kişiye ulaştır.', check: s => s.population >= 50, reward: 600 },
+            { id: 'q2', title: 'Huzur ve İbadet', desc: 'Şehrine en az 1 Camii inşa et.', check: s => countBuilding('mosque') >= 1, reward: 750 },
+            { id: 'q3', title: 'Eğitim Yuvası', desc: 'Şehrine en az 1 Okul inşa et.', check: s => countBuilding('school') >= 1, reward: 750 },
+            { id: 'q4', title: 'Uluslararası Ticaret', desc: 'y=0 sınır hattına Sınır Kapısı kur.', check: s => countBuilding('bordergate') >= 1, reward: 1500 },
+            { id: 'q5', title: 'Sanayi Gücü', desc: '20 karelik Organize Sanayi Bölgesi kur.', check: s => countBuilding('factory') >= 1, reward: 2500 },
+            { id: 'q6', title: 'Gökyüzüne Açılan Kapı', desc: '30 karelik Uluslararası Havalimanı kur.', check: s => countBuilding('airport') >= 1, reward: 5000 }
+        ];
+
+        // --- OYUN DURUMU (SONSUZ HARİTA + DÜNYA SINIR HATTI) ---
+        const state = {
+            money: 25000,
+            netIncome: 0,
+            grossIncome: 0,
+            maintCost: 0,
+            population: 0,
+            powerGen: 0,
+            powerUse: 0,
+            waterGen: 0,
+            waterUse: 0,
+            happiness: 100,
+            taxRate: 10,
+            month: 0,
+            year: 2026,
+            gameSpeed: 1,
+            timeOfDay: 0.25, // 0..1 arası (0.25 gündüz, 0.75 gece)
+            currentWeather: 'clear',
+            selectedCategory: 'infra',
+            selectedTool: 'road',
+            movingTile: null,
+            inspectedCoord: null,
+            tiles: new Map(), // Sınırsız dünya için "x,y" anahtarlı harita
+            cars: [],
+            pedestrians: [],
+            aircrafts: [],
+            boats: [],
+            emergencyUnits: [],
+            fireworks: [],
+            clouds: [],
+            weatherParticles: [],
+            train: { y: -15, speed: 0.09 },
+            screenShake: 0,
+            completedQuests: []
+        };
+
+        const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+
+        // --- KAMERA & TUVAL ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const minimapCanvas = document.getElementById('minimapCanvas');
+        const mctx = minimapCanvas ? minimapCanvas.getContext('2d') : null;
+
+        const camera = {
+            x: 0,
+            y: 0,
+            zoom: 1.0,
+            isDragging: false,
+            lastX: 0,
+            lastY: 0,
+            dragDistance: 0
+        };
+
+        let hoveredTile = { x: 12, y: 12 };
+
+        // --- DETERMINISTIK DOĞA ÜRETİCİ (SONSUZ HARİTA) ---
+        function pseudoNoise(x, y) {
+            const n = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
+            return n - Math.floor(n);
+        }
+
+        function generateTileData(x, y) {
+            const biome = settings.biome;
+            let terrain = 'grass';
+            let tree = false;
+
+            const riverCurve = Math.sin(y * 0.22) * 3.5 + Math.cos(x * 0.15) * 1.5;
+            const distFromCenter = Math.hypot(x - 13, y - 13);
+
+            if (biome === 'island') {
+                if (distFromCenter > 15 + Math.sin(x * 0.3) * 2) terrain = 'water';
+                else if (distFromCenter > 13.2) terrain = 'sand';
+            } else if (biome === 'desert') {
+                terrain = 'sand';
+                if (Math.abs(x - 21 - riverCurve) < 1.3) terrain = 'water';
+                else if (Math.abs(x - 21 - riverCurve) < 2.3) terrain = 'grass';
+            } else if (biome === 'snowy') {
+                terrain = 'snow';
+                if (Math.abs(x - 21 - riverCurve) < 1.4) terrain = 'water';
+            } else {
+                // Yeşil Nehir Vadisi
+                if (Math.abs(x - 21 - riverCurve) < 1.45) terrain = 'water';
+            }
+
+            // Başlangıç köyü merkezini (8..18, 9..17) ve y=0..1 sınır hattını inşaata uygun tut
+            if ((x >= 8 && x <= 18 && y >= 9 && y <= 17) || (y >= 0 && y <= 1)) {
+                terrain = biome === 'desert' ? 'sand' : (biome === 'snowy' ? 'snow' : 'grass');
+            }
+
+            if ((terrain === 'grass' || terrain === 'snow') && pseudoNoise(x + 31, y + 17) > 0.84) {
+                tree = true;
+            }
+
+            return {
+                x, y,
+                terrain,
+                tree,
+                building: null,
+                level: 1,
+                isSubTile: false,
+                masterX: x,
+                masterY: y,
+                hasRoadAccess: false,
+                hasPower: false,
+                hasWater: false,
+                onFire: false
+            };
+        }
+
+        function getTile(x, y) {
+            const key = `${x},${y}`;
+            if (!state.tiles.has(key)) {
+                state.tiles.set(key, generateTileData(x, y));
+            }
+            return state.tiles.get(key);
+        }
+
+        function forEachLoadedTile(cb) {
+            state.tiles.forEach(tile => cb(tile));
+        }
+
+        function countBuilding(type) {
+            let count = 0;
+            forEachLoadedTile(t => {
+                if (t.building === type && !t.isSubTile) count++;
+            });
+            return count;
+        }
+
+        // --- BAŞLANGIÇ DÜNYASI KURULUMU ---
+        function initWorld() {
+            state.tiles.clear();
+            state.cars = [];
+            state.pedestrians = [];
+            state.aircrafts = [];
+            state.boats = [];
+            state.emergencyUnits = [];
+            state.fireworks = [];
+
+            // Başlangıç alanını önceden yükle
+            for (let y = -4; y <= 28; y++) {
+                for (let x = -4; x <= 28; x++) {
+                    getTile(x, y);
+                }
+            }
+
+            // Başlangıç kasabası (Yol, Camii, Okul, Konutlar, Market, Park, Enerji, Su)
+            const starterRoads = [
+                [10, 13], [11, 13], [12, 13], [13, 13], [14, 13], [15, 13], [16, 13],
+                [13, 10], [13, 11], [13, 12], [13, 14], [13, 15], [13, 16]
+            ];
+            starterRoads.forEach(([rx, ry]) => {
+                const t = getTile(rx, ry);
+                t.tree = false;
+                t.building = 'road';
+            });
+
+            const starterBuildings = [
+                [12, 12, 'mosque'],
+                [14, 12, 'school'],
+                [11, 12, 'house'],
+                [15, 12, 'house'],
+                [12, 14, 'shop'],
+                [14, 14, 'park'],
+                [11, 14, 'power'],
+                [15, 14, 'watertower']
+            ];
+            starterBuildings.forEach(([bx, by, bType]) => {
+                const t = getTile(bx, by);
+                t.tree = false;
+                t.building = bType;
+                t.level = 1;
+            });
+
+            // Bulutlar
+            state.clouds = [];
+            for (let i = 0; i < 8; i++) {
+                state.clouds.push({
+                    x: Math.random() * 1400 - 400,
+                    y: Math.random() * 900 - 300,
+                    speed: 0.15 + Math.random() * 0.25,
+                    scale: 0.7 + Math.random() * 0.7
+                });
+            }
+
+            recalculateCityStats();
+            spawnInitialCars();
+            centerCamera();
+        }
+
+        function centerCamera() {
+            const centerScreen = isoToRaw(13, 13);
+            camera.x = canvas.width / 2 - centerScreen.x * camera.zoom;
+            camera.y = canvas.height / 2 - centerScreen.y * camera.zoom;
+        }
+
+        // --- İZOMETRİK KOORDİNAT DÖNÜŞÜMLERİ ---
+        function isoToRaw(gx, gy) {
+            return {
+                x: (gx - gy) * (TILE_WIDTH / 2),
+                y: (gx + gy) * (TILE_HEIGHT / 2)
+            };
+        }
+
+        function gridToScreen(gx, gy) {
+            const raw = isoToRaw(gx, gy);
+            return {
+                x: raw.x * camera.zoom + camera.x,
+                y: raw.y * camera.zoom + camera.y
+            };
+        }
+
+        function screenToGrid(sx, sy) {
+            const wx = (sx - camera.x) / camera.zoom;
+            const wy = (sy - camera.y) / camera.zoom;
+            const gx = Math.floor((wx / (TILE_WIDTH / 2) + wy / (TILE_HEIGHT / 2)) / 2);
+            const gy = Math.floor((wy / (TILE_HEIGHT / 2) - wx / (TILE_WIDTH / 2)) / 2);
+            return { x: gx, y: gy };
+        }
+
+        // --- ŞEHİR EKONOMİSİ & ALTYAPI HESAPLAMA ---
+        function hasAdjacentRoad(gx, gy, w = 1, h = 1) {
+            for (let dy = 0; dy < h; dy++) {
+                for (let dx = 0; dx < w; dx++) {
+                    const cx = gx + dx;
+                    const cy = gy + dy;
+                    const neighbors = [
+                        [cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]
+                    ];
+                    for (const [nx, ny] of neighbors) {
+                        const nb = getTile(nx, ny).building;
+                        if (nb === 'road' || nb === 'bridge') return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        function recalculateCityStats() {
+            let pop = 0;
+            let gross = 0;
+            let maint = 0;
+            let pGen = 0;
+            let pUse = 0;
+            let wGen = 0;
+            let wUse = 0;
+            let happySum = 75;
+
+            const hasSchool = countBuilding('school') > 0;
+            const hasUniversity = countBuilding('university') > 0;
+            const hasCityHall = countBuilding('cityhall') > 0;
+            const hasHospital = countBuilding('hospital') > 0;
+
+            // İlk geçiş: Enerji & Su üretimi ve tüketimi
+            forEachLoadedTile(tile => {
+                if (!tile.building || tile.isSubTile) return;
+                const info = BUILDINGS[tile.building];
+                if (!info) return;
+                const lvlMult = 1 + (tile.level - 1) * 0.45;
+                tile.hasRoadAccess = !info.needsRoad || hasAdjacentRoad(tile.x, tile.y, info.w || 1, info.h || 1);
+
+                if (info.power > 0) pGen += Math.floor(info.power * lvlMult);
+                else pUse += Math.abs(info.power);
+
+                if (info.water > 0) wGen += Math.floor(info.water * lvlMult);
+                else wUse += Math.abs(info.water);
+            });
+
+            const powerOk = pGen >= pUse;
+            const waterOk = wGen >= wUse;
+
+            const diffMult = settings.difficulty === 'easy' ? 1.25 : (settings.difficulty === 'hard' ? 0.85 : 1.0);
+            const maintMult = settings.difficulty === 'easy' ? 0.8 : (settings.difficulty === 'hard' ? 1.3 : 1.0);
+
+            // İkinci geçiş: Aktif binalardan gelir, nüfus ve mutluluk
+            forEachLoadedTile(tile => {
+                if (!tile.building || tile.isSubTile) return;
+                const info = BUILDINGS[tile.building];
+                if (!info) return;
+
+                tile.hasPower = info.power >= 0 || powerOk;
+                tile.hasWater = info.water >= 0 || waterOk;
+
+                const lvlMult = 1 + (tile.level - 1) * 0.5;
+                const bType = tile.building;
+
+                if (tile.hasRoadAccess && tile.hasPower && tile.hasWater && !tile.onFire) {
+                    pop += Math.floor(info.pop * lvlMult * (hasHospital ? 1.15 : 1));
+
+                    let bIncome = info.income * lvlMult;
+                    if (bType === 'bordergate') {
+                        bIncome += Math.floor(state.population * 0.15 + countBuilding('factory') * 60);
+                    }
+
+                    if (bIncome > 0) {
+                        const taxMult = state.taxRate / 10;
+                        const eduBonus = (hasSchool ? 1.12 : 1.0) * (hasUniversity ? 1.20 : 1.0) * (hasCityHall ? 1.10 : 1.0);
+                        bIncome = Math.floor(bIncome * taxMult * eduBonus * diffMult);
+                        gross += bIncome;
+                    } else {
+                        const mCost = Math.floor(Math.abs(bIncome) * maintMult);
+                        maint += mCost;
+                    }
+                    happySum += info.happiness;
+                } else if (info.income < 0) {
+                    maint += Math.floor(Math.abs(info.income) * maintMult);
+                }
+            });
+
+            // Vergi oranı mutluluk etkisi
+            happySum -= (state.taxRate - 10) * 2.5;
+            if (!powerOk) happySum -= 15;
+            if (!waterOk) happySum -= 15;
+
+            state.population = pop;
+            state.grossIncome = gross;
+            state.maintCost = maint;
+            state.netIncome = gross - maint;
+            state.powerGen = pGen;
+            state.powerUse = pUse;
+            state.waterGen = wGen;
+            state.waterUse = wUse;
+            state.happiness = Math.max(5, Math.min(100, Math.round(happySum)));
+
+            updateHUD();
+        }
+
+        function updateHUD() {
+            document.getElementById('hud-city-name').textContent = settings.cityName;
+            const timeLabel = getCurrentPhaseName();
+            document.getElementById('game-date').textContent = `${MONTHS[state.month]} ${state.year} • ${timeLabel}`;
+
+            document.getElementById('stat-money').textContent = `${state.money.toLocaleString('tr-TR')} ₺`;
+            const incEl = document.getElementById('stat-income');
+            incEl.textContent = `(${state.netIncome >= 0 ? '+' : ''}${state.netIncome} ₺)`;
+            incEl.className = `text-[10px] font-bold ${state.netIncome >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+            document.getElementById('stat-pop').textContent = state.population.toLocaleString('tr-TR');
+
+            const pEl = document.getElementById('stat-power');
+            pEl.textContent = `${state.powerUse}/${state.powerGen}`;
+            pEl.className = `text-xs sm:text-sm font-extrabold block leading-tight ${state.powerGen >= state.powerUse ? 'text-yellow-300' : 'text-rose-400'}`;
+
+            const wEl = document.getElementById('stat-water');
+            wEl.textContent = `${state.waterUse}/${state.waterGen}`;
+            wEl.className = `text-xs sm:text-sm font-extrabold block leading-tight ${state.waterGen >= state.waterUse ? 'text-cyan-300' : 'text-rose-400'}`;
+
+            const hEl = document.getElementById('stat-happiness');
+            hEl.textContent = `%${state.happiness}`;
+            hEl.className = `text-xs sm:text-sm font-extrabold block leading-tight ${state.happiness >= 70 ? 'text-emerald-400' : (state.happiness >= 40 ? 'text-amber-400' : 'text-rose-400')}`;
+            document.getElementById('happiness-icon').textContent = state.happiness >= 75 ? '😊' : (state.happiness >= 45 ? '😐' : '😟');
+
+            // Görev rozeti kontrolü
+            const hasUnclaimed = QUESTS.some(q => !state.completedQuests.includes(q.id) && q.check(state));
+            const badge = document.getElementById('quest-badge');
+            if (badge) badge.classList.toggle('hidden', !hasUnclaimed);
+        }
+
+        function getCurrentPhaseName() {
+            const t = getEffectiveTime();
+            if (t >= 0.18 && t < 0.62) return 'Gündüz';
+            if (t >= 0.62 && t < 0.74) return 'Gün Batımı';
+            return 'Gece';
+        }
+
+        function getEffectiveTime() {
+            if (settings.timeMode === 'day') return 0.35;
+            if (settings.timeMode === 'sunset') return 0.68;
+            if (settings.timeMode === 'night') return 0.88;
+            return state.timeOfDay;
+        }
+
+        // --- İNŞAAT & ARAÇ ETKİLEŞİMLERİ ---
+        function handleTileClick(gx, gy) {
+            const tile = getTile(gx, gy);
+            const tool = state.selectedTool;
+
+            // 1. İnceleme Aracı
+            if (tool === 'inspect') {
+                const master = tile.isSubTile ? getTile(tile.masterX, tile.masterY) : tile;
+                if (master.building) {
+                    openInspector(master.x, master.y);
+                } else {
+                    closeInspector();
+                    showToast(`Arazi: ${master.terrain.toUpperCase()} (${gx}, ${gy})`, 'info');
+                }
+                return;
+            }
+
+            // 2. Bina Yükseltme Aracı
+            if (tool === 'upgrade') {
+                const master = tile.isSubTile ? getTile(tile.masterX, tile.masterY) : tile;
+                if (!master.building) {
+                    AudioEngine.play('error');
+                    showToast('Yükseltilecek bir bina seçin!', 'error');
+                    return;
+                }
+                upgradeBuildingAt(master.x, master.y);
+                return;
+            }
+
+            // 3. Bina Taşıma Aracı
+            if (tool === 'move') {
+                if (!state.movingTile) {
+                    const master = tile.isSubTile ? getTile(tile.masterX, tile.masterY) : tile;
+                    if (!master.building) {
+                        AudioEngine.play('error');
+                        showToast('Taşımak için önce bir binaya tıklayın!', 'error');
+                        return;
+                    }
+                    state.movingTile = { x: master.x, y: master.y };
+                    showToast('Şimdi binayı yerleştirmek istediğiniz boş alana tıklayın.', 'info');
+                } else {
+                    moveBuildingTo(state.movingTile.x, state.movingTile.y, gx, gy);
+                    state.movingTile = null;
+                }
+                return;
+            }
+
+            // 4. Su Kaz / Doldur Aracı
+            if (tool === 'watertool') {
+                if (tile.building || tile.terrain === 'mountain') {
+                    AudioEngine.play('error');
+                    showToast('Üzerinde bina veya dağ olan kare kazılamaz!', 'error');
+                    return;
+                }
+                if (state.money < 40) {
+                    AudioEngine.play('error');
+                    showToast('Yetersiz bütçe (40 ₺ gerekli)!', 'error');
+                    return;
+                }
+                state.money -= 40;
+                tile.tree = false;
+                if (tile.terrain === 'water') {
+                    tile.terrain = settings.biome === 'desert' ? 'sand' : (settings.biome === 'snowy' ? 'snow' : 'grass');
+                    showToast('Su alanı toprakla dolduruldu.', 'success');
+                } else {
+                    tile.terrain = 'water';
+                    showToast('Su kanalı / gölet kazıldı!', 'success');
+                }
+                AudioEngine.play('build');
+                updateHUD();
+                return;
+            }
+
+            // 5. Ağaç Dikme Aracı
+            if (tool === 'tree') {
+                if (tile.building || tile.terrain === 'water' || tile.terrain === 'mountain' || tile.tree) {
+                    AudioEngine.play('error');
+                    showToast('Buraya ağaç dikilemez!', 'error');
+                    return;
+                }
+                if (state.money < 15) {
+                    AudioEngine.play('error');
+                    showToast('Yetersiz bütçe (15 ₺)!', 'error');
+                    return;
+                }
+                state.money -= 15;
+                tile.tree = true;
+                AudioEngine.play('build');
+                updateHUD();
+                return;
+            }
+
+            // 6. Yıkım Aracı
+            if (tool === 'bulldoze') {
+                const master = tile.isSubTile ? getTile(tile.masterX, tile.masterY) : tile;
+                if (!master.building) {
+                    if (tile.tree) {
+                        tile.tree = false;
+                        AudioEngine.play('demolish');
+                    }
+                    return;
+                }
+                demolishBuildingAt(master.x, master.y);
+                return;
+            }
+
+            // 7. Yeni Bina İnşaatı (Çok kareli yapılar dahil)
+            const bInfo = BUILDINGS[tool];
+            if (!bInfo) return;
+
+            const w = bInfo.w || 1;
+            const h = bInfo.h || 1;
+
+            if (state.money < bInfo.cost) {
+                AudioEngine.play('error');
+                showToast(`Yetersiz bütçe! ${bInfo.name} için ${bInfo.cost} ₺ gerekiyor.`, 'error');
+                return;
+            }
+
+            for (let dy = 0; dy < h; dy++) {
+                for (let dx = 0; dx < w; dx++) {
+                    const checkTile = getTile(gx + dx, gy + dy);
+                    if (checkTile.building) {
+                        AudioEngine.play('error');
+                        showToast('Seçili alanda başka bir yapı var!', 'error');
+                        return;
+                    }
+                    if (bInfo.onWater && checkTile.terrain !== 'water') {
+                        AudioEngine.play('error');
+                        showToast(`${bInfo.name} sadece su üzerine kurulabilir!`, 'error');
+                        return;
+                    }
+                    if (bInfo.onMountain && checkTile.terrain !== 'mountain') {
+                        AudioEngine.play('error');
+                        showToast('Maden Ocağı sadece dağlık arazilere kurulabilir!', 'error');
+                        return;
+                    }
+                    if (bInfo.onBorder && gy !== 0 && gy !== 1) {
+                        AudioEngine.play('error');
+                        showToast('Gümrük & Sınır Kapısı sadece y=0 veya y=1 sınır hattına kurulabilir!', 'error');
+                        return;
+                    }
+                    if (!bInfo.onWater && !bInfo.onMountain && (checkTile.terrain === 'water' || checkTile.terrain === 'mountain')) {
+                        AudioEngine.play('error');
+                        showToast('Su veya dağlık alana bu yapı inşa edilemez!', 'error');
+                        return;
+                    }
+                }
+            }
+
+            // İnşaatı gerçekleştir
+            state.money -= bInfo.cost;
+            for (let dy = 0; dy < h; dy++) {
+                for (let dx = 0; dx < w; dx++) {
+                    const target = getTile(gx + dx, gy + dy);
+                    target.tree = false;
+                    target.building = bInfo.id;
+                    target.level = 1;
+                    target.isSubTile = !(dx === 0 && dy === 0);
+                    target.masterX = gx;
+                    target.masterY = gy;
+                    target.onFire = false;
+                }
+            }
+
+            AudioEngine.play('build');
+            if (bInfo.id === 'road' || bInfo.id === 'bridge') {
+                if (Math.random() < 0.45) trySpawnCarAt(gx, gy);
+            }
+            if (bInfo.id === 'bordergate') {
+                updateBorderTrucks();
+                showToast('🛂 Sınır Kapısı açıldı! Yolla şehre bağladığında uluslararası TIR ticareti başlar.', 'success');
+            }
+            if (bInfo.id === 'airport') {
+                state.aircrafts.push({
+                    x: gx + 3, y: gy + 2.5, angle: 0.4, speed: 0.045, isPlane: true
+                });
+                showToast('🛫 30 Karelik Dev Uluslararası Havalimanı hizmete açıldı!', 'success');
+            }
+            if (bInfo.id === 'heliport') {
+                state.aircrafts.push({
+                    x: gx + 2, y: gy + 1, angle: 1.2, speed: 0.032, isPlane: false
+                });
+            }
+            if (bInfo.id === 'port') {
+                state.boats.push({ x: gx, y: gy, dir: 1, progress: 0 });
+            }
+
+            recalculateCityStats();
+        }
+
+        function upgradeBuildingAt(gx, gy) {
+            const tile = getTile(gx, gy);
+            if (!tile.building || tile.isSubTile) return;
+            const info = BUILDINGS[tile.building];
+            if (tile.building === 'road' || tile.building === 'bridge') {
+                showToast('Yollar ve köprüler yükseltilemez.', 'info');
+                return;
+            }
+            if (tile.level >= 3) {
+                showToast('Bu yapı maksimum seviyeye (Sv. 3) ulaştı!', 'info');
+                return;
+            }
+            const upCost = Math.floor(info.cost * 0.75 * tile.level);
+            if (state.money < upCost) {
+                AudioEngine.play('error');
+                showToast(`Yükseltme için ${upCost} ₺ gerekiyor!`, 'error');
+                return;
+            }
+            state.money -= upCost;
+            tile.level++;
+            AudioEngine.play('upgrade');
+            showToast(`⬆️ ${info.name} Seviye ${tile.level} oldu ve mimarisi gelişti!`, 'success');
+            recalculateCityStats();
+            if (state.inspectedCoord && state.inspectedCoord.x === gx && state.inspectedCoord.y === gy) {
+                openInspector(gx, gy);
+            }
+        }
+
+        function demolishBuildingAt(gx, gy) {
+            const tile = getTile(gx, gy);
+            if (!tile.building || tile.isSubTile) return;
+            const info = BUILDINGS[tile.building];
+            const w = info.w || 1;
+            const h = info.h || 1;
+
+            for (let dy = 0; dy < h; dy++) {
+                for (let dx = 0; dx < w; dx++) {
+                    const t = getTile(gx + dx, gy + dy);
+                    t.building = null;
+                    t.isSubTile = false;
+                    t.level = 1;
+                    t.onFire = false;
+                }
+            }
+            const refund = Math.floor(info.cost * 0.5);
+            state.money += refund;
+            AudioEngine.play('demolish');
+            showToast(`🧨 ${info.name} yıkıldı (+${refund} ₺ iade).`, 'info');
+            closeInspector();
+            recalculateCityStats();
+        }
+
+        function moveBuildingTo(fromX, fromY, toX, toY) {
+            const src = getTile(fromX, fromY);
+            if (!src.building || src.isSubTile) return;
+            const info = BUILDINGS[src.building];
+            const w = info.w || 1;
+            const h = info.h || 1;
+
+            if (state.money < 50) {
+                AudioEngine.play('error');
+                showToast('Taşıma ücreti için 50 ₺ gerekli!', 'error');
+                return;
+            }
+
+            // Hedef alan uygun mu?
+            for (let dy = 0; dy < h; dy++) {
+                for (let dx = 0; dx < w; dx++) {
+                    const target = getTile(toX + dx, toY + dy);
+                    const isSelf = (toX + dx >= fromX && toX + dx < fromX + w && toY + dy >= fromY && toY + dy < fromY + h);
+                    if (!isSelf && target.building) {
+                        AudioEngine.play('error');
+                        showToast('Hedef alan dolu!', 'error');
+                        return;
+                    }
+                    if (!info.onWater && !info.onMountain && (target.terrain === 'water' || target.terrain === 'mountain')) {
+                        AudioEngine.play('error');
+                        showToast('Hedef zemin bu bina için uygun değil!', 'error');
+                        return;
+                    }
+                }
+            }
+
+            const savedType = src.building;
+            const savedLevel = src.level;
+
+            // Eski yeri temizle
+            for (let dy = 0; dy < h; dy++) {
+                for (let dx = 0; dx < w; dx++) {
+                    const oldT = getTile(fromX + dx, fromY + dy);
+                    oldT.building = null;
+                    oldT.isSubTile = false;
+                    oldT.level = 1;
+                }
+            }
+
+            // Yeni yere yerleştir
+            for (let dy = 0; dy < h; dy++) {
+                for (let dx = 0; dx < w; dx++) {
+                    const newT = getTile(toX + dx, toY + dy);
+                    newT.tree = false;
+                    newT.building = savedType;
+                    newT.level = savedLevel;
+                    newT.isSubTile = !(dx === 0 && dy === 0);
+                    newT.masterX = toX;
+                    newT.masterY = toY;
+                }
+            }
+
+            state.money -= 50;
+            AudioEngine.play('build');
+            showToast(`🚚 ${info.name} yeni konumuna taşındı!`, 'success');
+            recalculateCityStats();
+        }
+
+        // --- ARAÇLAR, TIRLAR, YAYALAR VE HAVA TRAFİĞİ ---
+        function spawnInitialCars() {
+            state.cars = [];
+            forEachLoadedTile(t => {
+                const b = t.building;
+                if ((b === 'road' || b === 'bridge') && Math.random() < 0.35) {
+                    trySpawnCarAt(t.x, t.y);
+                }
+            });
+            updateBorderTrucks();
+        }
+
+        function trySpawnCarAt(gx, gy) {
+            if (state.cars.length > 45) return;
+            const hasBusDepot = countBuilding('busdepot') > 0;
+            const isBus = hasBusDepot && Math.random() < 0.28;
+            const colors = ['#ef4444', '#3b82f6', '#f8fafc', '#10b981', '#a855f7', '#f97316'];
+            state.cars.push({
+                gx, gy,
+                dir: Math.floor(Math.random() * 4),
+                progress: 0,
+                speed: isBus ? 0.018 : (0.022 + Math.random() * 0.012),
+                isBus,
+                isTruck: false,
+                color: isBus ? '#facc15' : colors[Math.floor(Math.random() * colors.length)]
+            });
+        }
+
+        function updateBorderTrucks() {
+            let activeGates = [];
+            forEachLoadedTile(t => {
+                if (t.building === 'bordergate' && !t.isSubTile && t.hasRoadAccess) {
+                    activeGates.push(t);
+                }
+            });
+            if (activeGates.length === 0) return;
+
+            const currentTrucks = state.cars.filter(c => c.isTruck).length;
+            const targetTrucks = activeGates.length * 3;
+            if (currentTrucks < targetTrucks) {
+                const gate = activeGates[Math.floor(Math.random() * activeGates.length)];
+                const dirs = [{ dx: 1, dy: 0 }, { dx: 0, dy: 1 }, { dx: -1, dy: 0 }, { dx: 0, dy: -1 }];
+                for (let d = 0; d < 4; d++) {
+                    const nx = gate.x + dirs[d].dx;
+                    const ny = gate.y + dirs[d].dy;
+                    const nb = getTile(nx, ny).building;
+                    if (nb === 'road' || nb === 'bridge') {
+                        state.cars.push({
+                            gx: nx,
+                            gy: ny,
+                            dir: d,
+                            progress: 0,
+                            speed: 0.016,
+                            isBus: false,
+                            isTruck: true,
+                            color: '#f8fafc',
+                            trailerColor: ['#ef4444', '#0284c7', '#16a34a', '#f59e0b'][Math.floor(Math.random() * 4)]
+                        });
+                        break;
+                    }
+                }
+            }
+        }
+
+        function updateSimulation() {
+            const dirs = [{ dx: 1, dy: 0 }, { dx: 0, dy: 1 }, { dx: -1, dy: 0 }, { dx: 0, dy: -1 }];
+
+            // Arabalar ve Uluslararası TIR'lar
+            for (let i = state.cars.length - 1; i >= 0; i--) {
+                const car = state.cars[i];
+                car.progress += car.speed * state.gameSpeed;
+                if (car.progress >= 1) {
+                    car.progress = 0;
+                    car.gx += dirs[car.dir].dx;
+                    car.gy += dirs[car.dir].dy;
+
+                    const validDirs = [];
+                    for (let d = 0; d < 4; d++) {
+                        if (d === (car.dir + 2) % 4) continue;
+                        const nb = getTile(car.gx + dirs[d].dx, car.gy + dirs[d].dy).building;
+                        if (nb === 'road' || nb === 'bridge') validDirs.push(d);
+                    }
+                    if (validDirs.length > 0) {
+                        car.dir = validDirs[Math.floor(Math.random() * validDirs.length)];
+                    } else {
+                        const backDir = (car.dir + 2) % 4;
+                        const bb = getTile(car.gx + dirs[backDir].dx, car.gy + dirs[backDir].dy).building;
+                        if (bb === 'road' || bb === 'bridge') car.dir = backDir;
+                        else state.cars.splice(i, 1);
+                    }
+                }
+            }
+
+            // Yayalar
+            if (state.pedestrians.length < Math.min(35, Math.floor(state.population / 8)) && Math.random() < 0.05) {
+                const keys = Array.from(state.tiles.keys());
+                if (keys.length > 0) {
+                    const randTile = state.tiles.get(keys[Math.floor(Math.random() * keys.length)]);
+                    if (randTile && randTile.building === 'road') {
+                        state.pedestrians.push({
+                            gx: randTile.x,
+                            gy: randTile.y,
+                            offset: (Math.random() - 0.5) * 0.6,
+                            dir: Math.floor(Math.random() * 4),
+                            progress: 0,
+                            color: ['#f472b6', '#38bdf8', '#fbbf24', '#a78bfa', '#34d399'][Math.floor(Math.random() * 5)]
+                        });
+                    }
+                }
+            }
+
+            for (let i = state.pedestrians.length - 1; i >= 0; i--) {
+                const p = state.pedestrians[i];
+                p.progress += 0.009 * state.gameSpeed;
+                if (p.progress >= 1) {
+                    p.progress = 0;
+                    p.gx += dirs[p.dir].dx;
+                    p.gy += dirs[p.dir].dy;
+                    if (getTile(p.gx, p.gy).building !== 'road' || Math.random() < 0.08) {
+                        state.pedestrians.splice(i, 1);
+                    }
+                }
+            }
+
+            // Uçaklar ve Helikopterler
+            state.aircrafts.forEach(ac => {
+                ac.angle += (ac.isPlane ? 0.004 : 0.008) * state.gameSpeed;
+                const radius = ac.isPlane ? 18 : 10;
+                ac.renderX = 14 + Math.cos(ac.angle) * radius;
+                ac.renderY = 14 + Math.sin(ac.angle) * radius;
+            });
+
+            // Hızlı Tren
+            state.train.y += state.train.speed * state.gameSpeed;
+            if (state.train.y > 42) state.train.y = -25;
+
+            // Havai Fişek Parçacıkları
+            for (let i = state.fireworks.length - 1; i >= 0; i--) {
+                const fw = state.fireworks[i];
+                fw.x += fw.vx;
+                fw.y += fw.vy;
+                fw.vy += 0.06;
+                fw.life -= 0.018;
+                if (fw.life <= 0) state.fireworks.splice(i, 1);
+            }
+
+            // Bulutlar
+            state.clouds.forEach(c => {
+                c.x += c.speed * (state.gameSpeed || 0.3);
+                if (c.x > 1200) c.x = -500;
+            });
+
+            // Ekran Sarsıntısı (Deprem efekti)
+            if (state.screenShake > 0) state.screenShake *= 0.9;
+        }
+
+        // --- AYLIK DÖNGÜ & ŞEHİR OLAYLARI ---
+        function advanceMonth() {
+            state.month++;
+            if (state.month >= 12) {
+                state.month = 0;
+                state.year++;
+            }
+
+            recalculateCityStats();
+            state.money += state.netIncome;
+
+            // Dinamik hava durumu
+            if (settings.weather === 'auto' && Math.random() < 0.15) {
+                const weathers = ['clear', 'clear', 'rain', settings.biome === 'snowy' ? 'snow' : 'clear'];
+                state.currentWeather = weathers[Math.floor(Math.random() * weathers.length)];
+            } else if (settings.weather !== 'auto') {
+                state.currentWeather = settings.weather;
+            }
+
+            // Rastgele Şehir Olayları & Vatandaş Yorumları
+            updateCitizenFeed();
+
+            // Stadyum varsa maç günü havai fişeği
+            if (countBuilding('stadium') > 0 && Math.random() < 0.25) {
+                spawnFireworkBurst(canvas.width * 0.5, canvas.height * 0.3);
+                showToast('🏟️ Stadyumda derbi gecesi! Gökyüzünde havai fişekler patlıyor!', 'success');
+            }
+
+            // Yangın olayı
+            if (Math.random() < 0.08 && state.population > 30) {
+                const candidates = [];
+                forEachLoadedTile(t => {
+                    if (t.building && !t.isSubTile && t.building !== 'road' && t.building !== 'bridge' && t.building !== 'park') {
+                        candidates.push(t);
+                    }
+                });
+                if (candidates.length > 0) {
+                    const target = candidates[Math.floor(Math.random() * candidates.length)];
+                    target.onFire = true;
+                    AudioEngine.play('siren');
+                    const hasFire = countBuilding('firestation') > 0;
+                    showToast(hasFire
+                        ? `🚒 Yangın ihbarı! İtfaiye ekipleri (${target.x}, ${target.y}) konumuna müdahale ediyor!`
+                        : `🔥 (${target.x}, ${target.y}) konumunda yangın çıktı! İtfaiye İstasyonu kurmalısın!`, 'error');
+
+                    setTimeout(() => {
+                        target.onFire = false;
+                        recalculateCityStats();
+                    }, hasFire ? 4500 : 11000);
+                }
+            }
+
+            updateHUD();
+        }
+
+        function updateCitizenFeed() {
+            const comments = [
+                `"${settings.cityName} her geçen gün büyüyor, yeni yollar trafiği çok rahatlattı!"`,
+                countBuilding('mosque') > 0 ? `"Mahallemize yapılan camii şehrimize ayrı bir huzur ve güzellik kattı."` : `"Şehrimize güzel bir camii inşa edilse ne harika olurdu!"`,
+                countBuilding('school') > 0 ? `"Çocuklarımız yeni okullarına çok sevindi, eğitim kalitesi yükseldi!"` : `"Aileler çocukları için yakında bir okul açılmasını bekliyor."`,
+                countBuilding('airport') > 0 ? `"Uluslararası havalimanı sayesinde dünyaya bağlandık, turistler akın ediyor!"` : `"Büyük bir havalimanı şehrimizi dünya markası yapar."`,
+                countBuilding('bordergate') > 0 ? `"Sınır kapısından gelen ihracat TIR'ları şehir ekonomisini uçurdu!"` : `"Kuzeydoğudaki sınır hattına gümrük kapısı kursak ihracat başlar!"`,
+                state.happiness >= 80 ? `"Halk belediye hizmetlerinden çok memnun, mutluluk zirvede!"` : `"Vergi oranları biraz düşürülse esnaf daha rahat nefes alacak."`
+            ];
+            const el = document.getElementById('citizen-feed-text');
+            if (el) el.textContent = comments[Math.floor(Math.random() * comments.length)];
+        }
+
+        // --- İZOMETRİK ÇİZİM MOTORU ---
+        function drawIsoTile(gx, gy, fillColor, strokeColor) {
+            const z = camera.zoom;
+            const top = gridToScreen(gx, gy);
+            const hw = (TILE_WIDTH / 2) * z;
+            const hh = (TILE_HEIGHT / 2) * z;
+
+            ctx.beginPath();
+            ctx.moveTo(top.x, top.y - hh);
+            ctx.lineTo(top.x + hw, top.y);
+            ctx.lineTo(top.x, top.y + hh);
+            ctx.lineTo(top.x - hw, top.y);
+            ctx.closePath();
+
+            ctx.fillStyle = fillColor;
+            ctx.fill();
+
+            if (strokeColor) {
+                ctx.strokeStyle = strokeColor;
+                ctx.lineWidth = 1;
+                ctx.stroke();
+            }
+        }
+
+        function drawIsoBlock(gx, gy, height, topColor, leftColor, rightColor, w = 1, h = 1) {
+            const z = camera.zoom;
+            const bh = height * z;
+
+            const pTop = gridToScreen(gx, gy);
+            const pRight = gridToScreen(gx + w, gy);
+            const pBottom = gridToScreen(gx + w, gy + h);
+            const pLeft = gridToScreen(gx, gy + h);
+
+            const hh = (TILE_HEIGHT / 2) * z;
+            const tTop = { x: pTop.x, y: pTop.y - hh };
+            const tRight = { x: pRight.x, y: pRight.y - hh };
+            const tBottom = { x: pBottom.x, y: pBottom.y - hh };
+            const tLeft = { x: pLeft.x, y: pLeft.y - hh };
+
+            // Sol yüz
+            ctx.beginPath();
+            ctx.moveTo(tLeft.x, tLeft.y);
+            ctx.lineTo(tBottom.x, tBottom.y);
+            ctx.lineTo(tBottom.x, tBottom.y - bh);
+            ctx.lineTo(tLeft.x, tLeft.y - bh);
+            ctx.closePath();
+            ctx.fillStyle = leftColor;
+            ctx.fill();
+
+            // Sağ yüz
+            ctx.beginPath();
+            ctx.moveTo(tBottom.x, tBottom.y);
+            ctx.lineTo(tRight.x, tRight.y);
+            ctx.lineTo(tRight.x, tRight.y - bh);
+            ctx.lineTo(tBottom.x, tBottom.y - bh);
+            ctx.closePath();
+            ctx.fillStyle = rightColor;
+            ctx.fill();
+
+            // Üst çatı yüzeyi
+            ctx.beginPath();
+            ctx.moveTo(tTop.x, tTop.y - bh);
+            ctx.lineTo(tRight.x, tRight.y - bh);
+            ctx.lineTo(tBottom.x, tBottom.y - bh);
+            ctx.lineTo(tLeft.x, tLeft.y - bh);
+            ctx.closePath();
+            ctx.fillStyle = topColor;
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(15,23,42,0.28)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+        }
+
+        function drawTree(gx, gy) {
+            const z = camera.zoom;
+            const c = gridToScreen(gx, gy);
+            // Gövde
+            ctx.fillStyle = '#78350f';
+            ctx.fillRect(c.x - 1.5 * z, c.y - 8 * z, 3 * z, 7 * z);
+            // Yapraklar
+            ctx.fillStyle = settings.biome === 'snowy' ? '#cbd5e1' : '#15803d';
+            ctx.beginPath();
+            ctx.arc(c.x, c.y - 11 * z, 6.5 * z, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = settings.biome === 'snowy' ? '#f8fafc' : '#22c55e';
+            ctx.beginPath();
+            ctx.arc(c.x - 1.5 * z, c.y - 13 * z, 4.5 * z, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function drawBuilding(tile, isNight) {
+            const x = tile.x;
+            const y = tile.y;
+            const type = tile.building;
+            const lvl = tile.level || 1;
+            const z = camera.zoom;
+            const center = gridToScreen(x, y);
+
+            const isPath = (tx, ty) => {
+                const b = getTile(tx, ty).building;
+                return b === 'road' || b === 'bridge' || b === 'bordergate';
+            };
+
+            if (type === 'road') {
+                drawIsoTile(x, y, '#334155', '#1e293b');
+                // Şerit çizgileri
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.lineWidth = 1.5 * z;
+                ctx.setLineDash([4 * z, 4 * z]);
+                if (isPath(x - 1, y) || isPath(x + 1, y)) {
+                    const p1 = gridToScreen(x - 0.4, y);
+                    const p2 = gridToScreen(x + 0.4, y);
+                    ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+                }
+                if (isPath(x, y - 1) || isPath(x, y + 1)) {
+                    const p1 = gridToScreen(x, y - 0.4);
+                    const p2 = gridToScreen(x, y + 0.4);
+                    ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+                }
+                ctx.setLineDash([]);
+            } else if (type === 'bridge') {
+                // Rampalı 3D Su Köprüsü
+                const lift = 7;
+                drawIsoBlock(x, y, lift, '#64748b', '#475569', '#334155');
+                // Korkuluklar
+                ctx.strokeStyle = '#f59e0b';
+                ctx.lineWidth = 1.6 * z;
+                ctx.beginPath();
+                ctx.moveTo(center.x - 15 * z, center.y - (lift + 3) * z);
+                ctx.lineTo(center.x + 15 * z, center.y - (lift + 3) * z);
+                ctx.stroke();
+                if (isNight) {
+                    ctx.fillStyle = '#fef08a';
+                    ctx.beginPath(); ctx.arc(center.x - 12 * z, center.y - (lift + 7) * z, 1.5 * z, 0, Math.PI * 2); ctx.fill();
+                    ctx.beginPath(); ctx.arc(center.x + 12 * z, center.y - (lift + 7) * z, 1.5 * z, 0, Math.PI * 2); ctx.fill();
+                }
+            } else if (type === 'bordergate') {
+                // Gümrük & Uluslararası Sınır Kapısı (🛂)
+                drawIsoBlock(x, y, 6, '#475569', '#334155', '#64748b');
+                drawIsoBlock(x, y, 22, '#e2e8f0', '#94a3b8', '#ef4444');
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(center.x - 14 * z, center.y - 19 * z, 28 * z, 6 * z);
+                ctx.fillStyle = '#38bdf8';
+                ctx.font = `bold ${Math.max(6, Math.floor(6.5 * z))}px Inter`;
+                ctx.textAlign = 'center';
+                ctx.fillText('GÜMRÜK', center.x, center.y - 14.5 * z);
+                // Kırmızı-beyaz sınır bariyeri
+                ctx.strokeStyle = '#ef4444';
+                ctx.lineWidth = 2.5 * z;
+                ctx.beginPath();
+                ctx.moveTo(center.x - 11 * z, center.y - 6 * z);
+                ctx.lineTo(center.x + 11 * z, center.y - 11 * z);
+                ctx.stroke();
+            } else if (type === 'mosque') {
+                // Özel İzometrik Kubbeli & Minareli Camii (Yükseldikçe Çift Minare + Mahya)
+                drawIsoBlock(x, y, 16 + lvl * 2, '#f8fafc', '#cbd5e1', '#94a3b8');
+                // Ana Kubbe
+                ctx.fillStyle = '#0d9488';
+                ctx.beginPath();
+                ctx.arc(center.x, center.y - (20 + lvl * 2) * z, 11 * z, Math.PI, 0);
+                ctx.fill();
+                // Hilal
+                ctx.fillStyle = '#facc15';
+                ctx.beginPath();
+                ctx.arc(center.x, center.y - (33 + lvl * 2) * z, 2 * z, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Sağ Minare
+                const minH = 38 + lvl * 5;
+                ctx.fillStyle = '#f1f5f9';
+                ctx.fillRect(center.x + 11 * z, center.y - minH * z, 3.5 * z, minH * z);
+                ctx.fillStyle = '#0f766e';
+                ctx.beginPath();
+                ctx.moveTo(center.x + 10.5 * z, center.y - minH * z);
+                ctx.lineTo(center.x + 12.75 * z, center.y - (minH + 7) * z);
+                ctx.lineTo(center.x + 15 * z, center.y - minH * z);
+                ctx.fill();
+
+                // Seviye >= 2 ise Sol Minare ve Gece Mahyası!
+                if (lvl >= 2) {
+                    ctx.fillStyle = '#f1f5f9';
+                    ctx.fillRect(center.x - 14.5 * z, center.y - minH * z, 3.5 * z, minH * z);
+                    ctx.fillStyle = '#0f766e';
+                    ctx.beginPath();
+                    ctx.moveTo(center.x - 15 * z, center.y - minH * z);
+                    ctx.lineTo(center.x - 12.75 * z, center.y - (minH + 7) * z);
+                    ctx.lineTo(center.x - 10.5 * z, center.y - minH * z);
+                    ctx.fill();
+
+                    if (isNight) {
+                        ctx.strokeStyle = '#fef08a';
+                        ctx.lineWidth = 1.5 * z;
+                        ctx.beginPath();
+                        ctx.moveTo(center.x - 12 * z, center.y - (minH - 6) * z);
+                        ctx.quadraticCurveTo(center.x, center.y - (minH - 2) * z, center.x + 12 * z, center.y - (minH - 6) * z);
+                        ctx.stroke();
+                    }
+                }
+            } else if (type === 'school' || type === 'university') {
+                // Okul & Üniversite
+                const h = (type === 'university' ? 26 : 18) + lvl * 4;
+                drawIsoBlock(x, y, h, '#f97316', '#ea580c', '#c2410c');
+                // Saat kulesi / Bayrak direği
+                ctx.fillStyle = '#f8fafc';
+                ctx.fillRect(center.x - 2 * z, center.y - (h + 10) * z, 4 * z, 10 * z);
+                ctx.fillStyle = '#ef4444';
+                ctx.fillRect(center.x + 2 * z, center.y - (h + 10) * z, 6 * z, 4 * z);
+            } else if (type === 'airport') {
+                // 30 Karelik Dev Uluslararası Havalimanı (6x5)
+                drawIsoBlock(x, y, 4, '#334155', '#1e293b', '#0f172a', 6, 5);
+                // Pist çizgileri
+                const pStart = gridToScreen(x + 0.6, y + 2.5);
+                const pEnd = gridToScreen(x + 5.4, y + 2.5);
+                ctx.strokeStyle = '#f8fafc';
+                ctx.lineWidth = 2.5 * z;
+                ctx.setLineDash([8 * z, 6 * z]);
+                ctx.beginPath(); ctx.moveTo(pStart.x, pStart.y - 4 * z); ctx.lineTo(pEnd.x, pEnd.y - 4 * z); ctx.stroke();
+                ctx.setLineDash([]);
+                // Terminal binası & Kontrol Kulesi
+                drawIsoBlock(x + 1, y + 0.3, 18 + lvl * 3, '#38bdf8', '#0284c7', '#0369a1', 3, 1.2);
+                drawIsoBlock(x + 4.3, y + 0.4, 34 + lvl * 5, '#e2e8f0', '#94a3b8', '#64748b', 0.8, 0.8);
+            } else if (type === 'factory') {
+                // 20 Karelik Dev Organize Sanayi Bölgesi (5x4)
+                drawIsoBlock(x, y, 4, '#475569', '#334155', '#1e293b', 5, 4);
+                drawIsoBlock(x + 0.4, y + 0.4, 20 + lvl * 4, '#d97706', '#b45309', '#92400e', 2, 1.5);
+                drawIsoBlock(x + 2.7, y + 1.8, 22 + lvl * 4, '#64748b', '#475569', '#334155', 1.8, 1.6);
+                // Fabrika bacası & duman
+                const smokeC = gridToScreen(x + 1, y + 1);
+                ctx.fillStyle = '#1e293b';
+                ctx.fillRect(smokeC.x - 3 * z, smokeC.y - (32 + lvl * 4) * z, 6 * z, 14 * z);
+                ctx.fillStyle = 'rgba(203, 213, 225, 0.55)';
+                ctx.beginPath();
+                ctx.arc(smokeC.x + Math.sin(Date.now() * 0.003) * 4 * z, smokeC.y - (38 + lvl * 4) * z, 5 * z, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (type === 'heliport') {
+                // 10 Karelik Büyük Helikopter Pisti (5x2)
+                drawIsoBlock(x, y, 4, '#334155', '#1e293b', '#0f172a', 5, 2);
+                drawIsoBlock(x + 0.3, y + 0.3, 14 + lvl * 3, '#0284c7', '#0369a1', '#075985', 1.5, 1.4);
+                const hCenter = gridToScreen(x + 3.3, y + 1);
+                ctx.strokeStyle = '#facc15';
+                ctx.lineWidth = 2 * z;
+                ctx.beginPath(); ctx.arc(hCenter.x, hCenter.y - 4 * z, 11 * z, 0, Math.PI * 2); ctx.stroke();
+                ctx.fillStyle = '#facc15';
+                ctx.font = `bold ${Math.max(8, Math.floor(11 * z))}px Inter`;
+                ctx.textAlign = 'center';
+                ctx.fillText('H', hCenter.x, hCenter.y - 1 * z);
+            } else {
+                // Standart & Yükseldikçe Gelişen Binalar
+                const baseH = {
+                    house: 14, villa: 16, skyscraper: 38, shop: 15, mall: 24, hotel: 32,
+                    watertower: 26, busdepot: 14, port: 10, mine: 16, solar: 6, power: 28,
+                    nuclear: 34, cityhall: 26, hospital: 28, firestation: 18, police: 18,
+                    park: 3, stadium: 22, ferris: 32
+                }[type] || 16;
+
+                const h = baseH + (lvl - 1) * 7;
+                const palette = {
+                    house: ['#f87171', '#ef4444', '#dc2626'],
+                    villa: ['#fde047', '#eab308', '#ca8a04'],
+                    skyscraper: ['#60a5fa', '#3b82f6', '#1d4ed8'],
+                    shop: ['#34d399', '#10b981', '#059669'],
+                    mall: ['#c084fc', '#a855f7', '#7e22ce'],
+                    hotel: ['#f472b6', '#ec4899', '#be185d'],
+                    watertower: ['#38bdf8', '#0284c7', '#0369a1'],
+                    busdepot: ['#facc15', '#eab308', '#ca8a04'],
+                    port: ['#94a3b8', '#64748b', '#475569'],
+                    mine: ['#78716c', '#57534e', '#44403c'],
+                    solar: ['#1d4ed8', '#1e40af', '#1e3a8a'],
+                    power: ['#e2e8f0', '#cbd5e1', '#94a3b8'],
+                    nuclear: ['#a3e635', '#65a30d', '#4d7c0f'],
+                    cityhall: ['#e2e8f0', '#cbd5e1', '#94a3b8'],
+                    hospital: ['#ffffff', '#e2e8f0', '#cbd5e1'],
+                    firestation: ['#ef4444', '#dc2626', '#991b1b'],
+                    police: ['#3b82f6', '#2563eb', '#1e40af'],
+                    park: ['#4ade80', '#22c55e', '#16a34a'],
+                    stadium: ['#38bdf8', '#0284c7', '#0369a1'],
+                    ferris: ['#f43f5e', '#e11d48', '#be123c']
+                }[type] || ['#94a3b8', '#64748b', '#475569'];
+
+                drawIsoBlock(x, y, h, palette[0], palette[1], palette[2]);
+
+                // Rüzgar türbini pervanesi
+                if (type === 'power') {
+                    const ang = Date.now() * 0.004;
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 2 * z;
+                    for (let b = 0; b < 3; b++) {
+                        const a = ang + (b * Math.PI * 2) / 3;
+                        ctx.beginPath();
+                        ctx.moveTo(center.x, center.y - h * z);
+                        ctx.lineTo(center.x + Math.cos(a) * 11 * z, center.y - h * z + Math.sin(a) * 11 * z);
+                        ctx.stroke();
+                    }
+                }
+
+                // Dönme dolap tekeri
+                if (type === 'ferris') {
+                    ctx.strokeStyle = isNight ? '#fef08a' : '#facc15';
+                    ctx.lineWidth = 2 * z;
+                    ctx.beginPath();
+                    ctx.arc(center.x, center.y - (h - 6) * z, 11 * z, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+
+                // Gece pencere ışıkları
+                if (isNight && h >= 14 && type !== 'park') {
+                    ctx.fillStyle = '#fef08a';
+                    ctx.fillRect(center.x - 6 * z, center.y - (h - 4) * z, 3 * z, 3 * z);
+                    ctx.fillRect(center.x + 3 * z, center.y - (h - 7) * z, 3 * z, 3 * z);
+                }
+
+                // Yükseltilmiş Gökdelen Anteni
+                if (type === 'skyscraper' && lvl >= 2) {
+                    ctx.strokeStyle = '#f8fafc';
+                    ctx.lineWidth = 1.5 * z;
+                    ctx.beginPath();
+                    ctx.moveTo(center.x, center.y - h * z);
+                    ctx.lineTo(center.x, center.y - (h + 12) * z);
+                    ctx.stroke();
+                    ctx.fillStyle = '#ef4444';
+                    ctx.beginPath();
+                    ctx.arc(center.x, center.y - (h + 12) * z, 2 * z, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            // Altyapı eksikliği veya Yangın ikonu
+            if (tile.onFire) {
+                ctx.font = `${Math.max(14, Math.floor(18 * z))}px Inter`;
+                ctx.textAlign = 'center';
+                ctx.fillText('🔥', center.x, center.y - 24 * z);
+            } else if (!tile.hasRoadAccess || !tile.hasPower || !tile.hasWater) {
+                const warnIcon = !tile.hasRoadAccess ? '🚫' : (!tile.hasPower ? '⚡' : '💧');
+                ctx.font = `${Math.max(10, Math.floor(12 * z))}px Inter`;
+                ctx.textAlign = 'center';
+                ctx.fillText(warnIcon, center.x, center.y - 22 * z);
+            }
+        }
+
+        function drawBorderLine(minX, maxX) {
+            const z = camera.zoom;
+            const p1 = gridToScreen(minX - 2, 0);
+            const p2 = gridToScreen(maxX + 2, 0);
+
+            ctx.save();
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = 3 * z;
+            ctx.setLineDash([10 * z, 8 * z]);
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y - TILE_HEIGHT * 0.5 * z);
+            ctx.lineTo(p2.x, p2.y - TILE_HEIGHT * 0.5 * z);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            const midX = Math.floor((minX + maxX) / 2);
+            const signPos = gridToScreen(midX, 0);
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+            ctx.fillRect(signPos.x - 54 * z, signPos.y - 30 * z, 108 * z, 14 * z);
+            ctx.fillStyle = '#fca5a5';
+            ctx.font = `bold ${Math.max(7, Math.floor(8 * z))}px Inter`;
+            ctx.textAlign = 'center';
+            ctx.fillText('🌍 ULUSLARARASI SINIR HATTI', signPos.x, signPos.y - 20.5 * z);
+            ctx.restore();
+        }
+
+        function drawRailwayAndTrain() {
+            const z = camera.zoom;
+            const r1 = gridToScreen(-2, -15);
+            const r2 = gridToScreen(-2, 40);
+
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 3 * z;
+            ctx.beginPath();
+            ctx.moveTo(r1.x, r1.y);
+            ctx.lineTo(r2.x, r2.y);
+            ctx.stroke();
+
+            // Hızlı Tren Vagonları
+            for (let v = 0; v < 4; v++) {
+                const tp = gridToScreen(-2, state.train.y - v * 1.1);
+                ctx.fillStyle = v === 0 ? '#38bdf8' : '#f8fafc';
+                ctx.beginPath();
+                ctx.ellipse(tp.x, tp.y - 3 * z, 6 * z, 3.2 * z, 0.45, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function render() {
+            ctx.save();
+            if (state.screenShake > 0.2) {
+                ctx.translate((Math.random() - 0.5) * state.screenShake, (Math.random() - 0.5) * state.screenShake);
+            }
+
+            const effTime = getEffectiveTime();
+            const isNight = effTime < 0.18 || effTime >= 0.74;
+            const isSunset = effTime >= 0.62 && effTime < 0.74;
+
+            // Gökyüzü / Arka Plan Rengi
+            ctx.fillStyle = isNight ? '#060b19' : (isSunset ? '#1e1b4b' : '#0f172a');
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Ekrandaki görünür grid sınırlarını hesapla (Sonsuz dünya performansı)
+            const c1 = screenToGrid(0, 0);
+            const c2 = screenToGrid(canvas.width, 0);
+            const c3 = screenToGrid(0, canvas.height);
+            const c4 = screenToGrid(canvas.width, canvas.height);
+
+            const minX = Math.min(c1.x, c2.x, c3.x, c4.x) - 4;
+            const maxX = Math.max(c1.x, c2.x, c3.x, c4.x) + 4;
+            const minY = Math.min(c1.y, c2.y, c3.y, c4.y) - 4;
+            const maxY = Math.max(c1.y, c2.y, c3.y, c4.y) + 4;
+
+            const z = camera.zoom;
+
+            // 1. Zemin Kareleri (İzometrik Sırayla: x + y artan)
+            for (let sum = minX + minY; sum <= maxX + maxY; sum++) {
+                for (let x = minX; x <= maxX; x++) {
+                    const y = sum - x;
+                    if (y < minY || y > maxY) continue;
+                    const tile = getTile(x, y);
+
+                    let groundColor = '#4ade80';
+                    if (tile.terrain === 'water') groundColor = '#0284c7';
+                    else if (tile.terrain === 'sand') groundColor = '#fcd34d';
+                    else if (tile.terrain === 'snow') groundColor = '#e2e8f0';
+                    else if (tile.terrain === 'mountain') groundColor = '#64748b';
+                    else groundColor = ((x + y) % 2 === 0) ? '#22c55e' : '#16a34a';
+
+                    const gridStroke = settings.showGrid ? 'rgba(15, 23, 42, 0.14)' : null;
+                    drawIsoTile(x, y, groundColor, gridStroke);
+
+                    if (tile.terrain === 'mountain') {
+                        drawIsoBlock(x, y, 18, '#94a3b8', '#64748b', '#475569');
+                    }
+                }
+            }
+
+            // 2. Seçili Kare / Çok Kareli Yapı Önizlemesi
+            const activeTool = BUILDINGS[state.selectedTool];
+            const pw = activeTool?.w || 1;
+            const ph = activeTool?.h || 1;
+            const isBulldoze = state.selectedTool === 'bulldoze';
+            const isWaterTool = state.selectedTool === 'watertool';
+
+            for (let dy = 0; dy < ph; dy++) {
+                for (let dx = 0; dx < pw; dx++) {
+                    const tx = hoveredTile.x + dx;
+                    const ty = hoveredTile.y + dy;
+                    const t = getTile(tx, ty);
+                    const valid = isWaterTool
+                        ? (!t.building && t.terrain !== 'mountain')
+                        : (!isBulldoze && !t.building && (
+                            activeTool?.onBorder ? (ty === 0 || ty === 1) :
+                            activeTool?.onWater ? t.terrain === 'water' :
+                            activeTool?.onMountain ? t.terrain === 'mountain' :
+                            (t.terrain !== 'water' && t.terrain !== 'mountain')
+                        ));
+                    const highlightColor = isBulldoze
+                        ? 'rgba(239, 68, 68, 0.45)'
+                        : (isWaterTool && valid
+                            ? 'rgba(56, 189, 248, 0.5)'
+                            : (valid ? 'rgba(74, 222, 128, 0.45)' : 'rgba(239, 68, 68, 0.45)'));
+                    drawIsoTile(tx, ty, highlightColor, '#ffffff');
+                }
+            }
+
+            // Dünya Sınır Hattı ve Tren Yolu
+            drawBorderLine(minX, maxX);
+            drawRailwayAndTrain();
+
+            // 3. Ağaçlar ve Binalar (İzometrik Derinlik Sırasıyla)
+            for (let sum = minX + minY; sum <= maxX + maxY; sum++) {
+                for (let x = minX; x <= maxX; x++) {
+                    const y = sum - x;
+                    if (y < minY || y > maxY) continue;
+                    const tile = getTile(x, y);
+                    if (tile.tree && !tile.building) drawTree(x, y);
+                    if (tile.building && !tile.isSubTile) drawBuilding(tile, isNight);
+                }
+            }
+
+            // 4. Yayalar
+            state.pedestrians.forEach(p => {
+                const pos = gridToScreen(p.gx + p.offset, p.gy + p.offset);
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(pos.x, pos.y - 3 * z, 2 * z, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // 5. Arabalar, Otobüsler ve Uluslararası İhracat TIR'ları
+            const dirs = [{ dx: 1, dy: 0 }, { dx: 0, dy: 1 }, { dx: -1, dy: 0 }, { dx: 0, dy: -1 }];
+            state.cars.forEach(car => {
+                const ix = car.gx + dirs[car.dir].dx * car.progress;
+                const iy = car.gy + dirs[car.dir].dy * car.progress;
+                const pos = gridToScreen(ix, iy);
+                const onBridge = getTile(Math.round(ix), Math.round(iy)).building === 'bridge';
+                const liftY = onBridge ? 7 * z : 0;
+
+                if (car.isTruck) {
+                    // Uluslararası TIR Dorsesi + Çekici
+                    ctx.fillStyle = car.trailerColor || '#ef4444';
+                    ctx.beginPath();
+                    ctx.ellipse(pos.x - dirs[car.dir].dx * 3 * z, pos.y - (4 + liftY / z) * z - dirs[car.dir].dy * 1.5 * z, 6.5 * z, 3.8 * z, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = '#0f172a';
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.arc(pos.x + dirs[car.dir].dx * 3 * z, pos.y - (3.5 + liftY / z) * z + dirs[car.dir].dy * 1.5 * z, 3.2 * z, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    ctx.fillStyle = car.color;
+                    ctx.beginPath();
+                    ctx.ellipse(pos.x, pos.y - 2 * z - liftY, (car.isBus ? 5.5 : 3.5) * z, (car.isBus ? 3.2 : 2.2) * z, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = '#0f172a';
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                }
+            });
+
+            // 6. Uçaklar & Helikopterler
+            state.aircrafts.forEach(ac => {
+                if (ac.renderX === undefined) return;
+                const pos = gridToScreen(ac.renderX, ac.renderY);
+                ctx.font = `${Math.max(16, Math.floor((ac.isPlane ? 24 : 18) * z))}px Inter`;
+                ctx.textAlign = 'center';
+                ctx.fillText(ac.isPlane ? '✈️' : '🚁', pos.x, pos.y - 55 * z);
+            });
+
+            // 7. Gece / Gün Batımı Atmosfer Filtresi
+            if (isNight) {
+                ctx.fillStyle = 'rgba(7, 13, 32, 0.42)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            } else if (isSunset) {
+                ctx.fillStyle = 'rgba(234, 88, 12, 0.16)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+
+            // 8. Hava Durumu (Yağmur / Kar)
+            if (state.currentWeather === 'rain' || state.currentWeather === 'snow') {
+                ctx.strokeStyle = state.currentWeather === 'rain' ? 'rgba(125, 211, 252, 0.55)' : 'rgba(255, 255, 255, 0.8)';
+                ctx.lineWidth = state.currentWeather === 'rain' ? 1.2 : 2.5;
+                for (let i = 0; i < 65; i++) {
+                    const rx = (Date.now() * 0.3 + i * 97) % canvas.width;
+                    const ry = (Date.now() * (state.currentWeather === 'rain' ? 0.8 : 0.25) + i * 61) % canvas.height;
+                    ctx.beginPath();
+                    ctx.moveTo(rx, ry);
+                    ctx.lineTo(rx - (state.currentWeather === 'rain' ? 4 : 1), ry + (state.currentWeather === 'rain' ? 10 : 3));
+                    ctx.stroke();
+                }
+            }
+
+            // 9. Havai Fişekler
+            state.fireworks.forEach(fw => {
+                ctx.fillStyle = fw.color;
+                ctx.globalAlpha = Math.max(0, fw.life);
+                ctx.beginPath();
+                ctx.arc(fw.x, fw.y, 3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            });
+
+            // 10. Bulutlar
+            state.clouds.forEach(c => {
+                ctx.fillStyle = isNight ? 'rgba(148, 163, 184, 0.08)' : 'rgba(255, 255, 255, 0.18)';
+                ctx.beginPath();
+                ctx.arc(c.x, c.y, 38 * c.scale, 0, Math.PI * 2);
+                ctx.arc(c.x + 28 * c.scale, c.y - 8 * c.scale, 30 * c.scale, 0, Math.PI * 2);
+                ctx.arc(c.x + 52 * c.scale, c.y + 4 * c.scale, 26 * c.scale, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            ctx.restore();
+            renderMinimap();
+        }
+
+        function renderMinimap() {
+            if (!mctx) return;
+            const centerGrid = screenToGrid(canvas.width / 2, canvas.height / 2);
+            const coordEl = document.getElementById('radar-coords');
+            if (coordEl) coordEl.textContent = `${centerGrid.x}, ${centerGrid.y}`;
+
+            mctx.fillStyle = '#0f172a';
+            mctx.fillRect(0, 0, 136, 104);
+
+            const range = 22;
+            const cellW = 136 / (range * 2);
+            const cellH = 104 / (range * 2);
+
+            for (let dy = -range; dy < range; dy++) {
+                for (let dx = -range; dx < range; dx++) {
+                    const gx = centerGrid.x + dx;
+                    const gy = centerGrid.y + dy;
+                    const t = getTile(gx, gy);
+
+                    if (gy === 0) mctx.fillStyle = '#ef4444';
+                    else if (t.building === 'road' || t.building === 'bridge') mctx.fillStyle = '#94a3b8';
+                    else if (t.building) mctx.fillStyle = '#facc15';
+                    else if (t.terrain === 'water') mctx.fillStyle = '#0284c7';
+                    else if (t.terrain === 'mountain') mctx.fillStyle = '#64748b';
+                    else if (t.terrain === 'sand') mctx.fillStyle = '#fcd34d';
+                    else mctx.fillStyle = '#15803d';
+
+                    mctx.fillRect((dx + range) * cellW, (dy + range) * cellH, Math.ceil(cellW), Math.ceil(cellH));
+                }
+            }
+        }
+
+        // --- UI & MENÜ KONTROLLERİ ---
+        function selectCategory(cat) {
+            state.selectedCategory = cat;
+            document.querySelectorAll('.cat-tab').forEach(btn => {
+                btn.className = 'cat-tab px-2.5 py-1 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800 transition shrink-0';
+            });
+            const activeTab = document.getElementById(`cat-${cat}`);
+            if (activeTab) activeTab.className = 'cat-tab px-2.5 py-1 rounded-xl text-xs font-bold bg-blue-600 text-white transition shrink-0';
+
+            const bar = document.getElementById('building-bar');
+            bar.innerHTML = '';
+
+            const items = CATEGORIES[cat] || [];
+            items.forEach(id => {
+                const item = BUILDINGS[id] || TOOL_ITEMS[id];
+                if (!item) return;
+
+                const btn = document.createElement('button');
+                btn.id = `tool-${item.id}`;
+                btn.onclick = () => selectTool(item.id);
+                btn.className = `tool-btn shrink-0 px-3 py-2 rounded-xl border border-slate-700/80 bg-slate-800/80 flex flex-col items-center min-w-[76px] ${state.selectedTool === item.id ? 'active' : ''}`;
+
+                const sizeBadge = (item.w && item.h) ? `<span class="text-[9px] text-sky-300 font-bold">${item.w * item.h} Kare</span>` : '';
+                btn.innerHTML = `
+                    <span class="text-xl leading-none">${item.icon}</span>
+                    <span class="text-[11px] font-bold text-white mt-1 whitespace-nowrap">${item.name}</span>
+                    ${sizeBadge}
+                    <span class="text-[10px] font-semibold text-amber-400 mt-0.5">${item.cost > 0 ? item.cost + ' ₺' : 'Ücretsiz'}</span>
+                `;
+                bar.appendChild(btn);
+            });
+        }
+
+        function selectTool(toolId) {
+            state.selectedTool = toolId;
+            state.movingTile = null;
+            document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+            const activeBtn = document.getElementById(`tool-${toolId}`);
+            if (activeBtn) activeBtn.classList.add('active');
+        }
+
+        function setGameSpeed(speed) {
+            state.gameSpeed = speed;
+            ['pause', 'play', 'fast'].forEach(k => {
+                const b = document.getElementById(`btn-${k}`);
+                if (b) b.className = 'px-2 py-1 rounded-lg text-xs font-bold text-slate-300 hover:bg-slate-700 transition';
+            });
+            const activeKey = speed === 0 ? 'pause' : (speed === 1 ? 'play' : 'fast');
+            const activeBtn = document.getElementById(`btn-${activeKey}`);
+            if (activeBtn) activeBtn.className = 'px-2 py-1 rounded-lg text-xs font-bold bg-blue-600 text-white shadow transition';
+        }
+
+        function showToast(msg, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const colors = {
+                info: 'border-sky-400 text-slate-100',
+                success: 'border-emerald-400 text-emerald-200',
+                error: 'border-rose-500 text-rose-200'
+            };
+            toast.className = `glass-panel px-4 py-2 rounded-2xl text-xs font-semibold border-l-4 ${colors[type] || colors.info} shadow-xl transition-all`;
+            toast.textContent = msg;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3400);
+        }
+
+        // --- İNCELEME KARTI ---
+        function openInspector(gx, gy) {
+            const tile = getTile(gx, gy);
+            if (!tile.building) return;
+            const info = BUILDINGS[tile.building];
+            state.inspectedCoord = { x: gx, y: gy };
+
+            document.getElementById('insp-icon').textContent = info.icon;
+            document.getElementById('insp-title').textContent = info.name;
+            document.getElementById('insp-level').textContent = `Seviye ${tile.level} / 3`;
+            document.getElementById('insp-desc').textContent = info.desc;
+
+            const statsEl = document.getElementById('insp-stats');
+            statsEl.innerHTML = `
+                <div class="bg-slate-800/80 p-1.5 rounded-lg">💰 Gelir: <strong class="text-amber-300">${info.income} ₺</strong></div>
+                <div class="bg-slate-800/80 p-1.5 rounded-lg">👥 Nüfus: <strong class="text-sky-300">+${info.pop}</strong></div>
+                <div class="bg-slate-800/80 p-1.5 rounded-lg">⚡ Enerji: <strong class="text-yellow-300">${info.power}</strong></div>
+                <div class="bg-slate-800/80 p-1.5 rounded-lg">😊 Mutluluk: <strong class="text-emerald-300">${info.happiness >= 0 ? '+' : ''}${info.happiness}</strong></div>
+            `;
+
+            const upBtn = document.getElementById('insp-upgrade-btn');
+            const upCost = Math.floor(info.cost * 0.75 * tile.level);
+            if (tile.building === 'road' || tile.building === 'bridge' || tile.level >= 3) {
+                upBtn.textContent = tile.level >= 3 ? 'Maksimum Seviye' : 'Yükseltilemez';
+                upBtn.disabled = true;
+                upBtn.classList.add('opacity-50');
+            } else {
+                upBtn.textContent = `⬆️ Yükselt (${upCost} ₺)`;
+                upBtn.disabled = false;
+                upBtn.classList.remove('opacity-50');
+            }
+
+            document.getElementById('tile-inspector').classList.remove('hidden');
+        }
+
+        function closeInspector() {
+            state.inspectedCoord = null;
+            document.getElementById('tile-inspector').classList.add('hidden');
+        }
+
+        function upgradeInspectedBuilding() {
+            if (state.inspectedCoord) upgradeBuildingAt(state.inspectedCoord.x, state.inspectedCoord.y);
+        }
+
+        function demolishInspectedBuilding() {
+            if (state.inspectedCoord) demolishBuildingAt(state.inspectedCoord.x, state.inspectedCoord.y);
+        }
+
+        // --- HAVAİ FİŞEK FESTİVALİ ---
+        function launchFireworksShow() {
+            if (state.money < 500) {
+                AudioEngine.play('error');
+                showToast('Festival düzenlemek için 500 ₺ gerekiyor!', 'error');
+                return;
+            }
+            state.money -= 500;
+            AudioEngine.play('upgrade');
+            for (let b = 0; b < 5; b++) {
+                setTimeout(() => {
+                    spawnFireworkBurst(
+                        canvas.width * (0.25 + Math.random() * 0.5),
+                        canvas.height * (0.2 + Math.random() * 0.35)
+                    );
+                }, b * 320);
+            }
+            showToast('🎆 Şehir festivali başladı! Halkın mutluluğu arttı!', 'success');
+            updateHUD();
+        }
+
+        function spawnFireworkBurst(cx, cy) {
+            const colors = ['#facc15', '#38bdf8', '#f472b6', '#4ade80', '#fb923c'];
+            const col = colors[Math.floor(Math.random() * colors.length)];
+            for (let i = 0; i < 36; i++) {
+                const ang = (Math.PI * 2 * i) / 36;
+                const spd = 1.5 + Math.random() * 3.2;
+                state.fireworks.push({
+                    x: cx, y: cy,
+                    vx: Math.cos(ang) * spd,
+                    vy: Math.sin(ang) * spd,
+                    color: col,
+                    life: 1.0
+                });
+            }
+        }
+
+        // --- MODALLAR (AYARLAR, EKONOMİ, GÖREVLER, REHBER) ---
+        function openSettingsModal() {
+            document.getElementById('setting-city-name').value = settings.cityName;
+            document.getElementById('setting-sound').checked = settings.sound;
+            document.getElementById('setting-grid').checked = settings.showGrid;
+            document.getElementById('setting-time-mode').value = settings.timeMode;
+            document.getElementById('setting-weather').value = settings.weather;
+            document.getElementById('setting-biome').value = settings.biome;
+            document.getElementById('setting-difficulty').value = settings.difficulty;
+            document.getElementById('settings-modal').classList.remove('hidden');
+        }
+        function closeSettingsModal() { document.getElementById('settings-modal').classList.add('hidden'); }
+
+        function applyCityName() {
+            const val = document.getElementById('setting-city-name').value.trim();
+            if (val) {
+                settings.cityName = val;
+                updateHUD();
+                showToast(`🏙️ Şehir adı "${val}" olarak güncellendi!`, 'success');
+            }
+        }
+
+        function toggleSetting(key, val) {
+            settings[key] = val;
+            if (key === 'weather' && val !== 'auto') state.currentWeather = val;
+            recalculateCityStats();
+        }
+
+        function changeBiome(biome) {
+            settings.biome = biome;
+            initWorld();
+            showToast('🌍 Yeni harita teması oluşturuldu!', 'success');
+        }
+
+        function saveGameToLocal() {
+            try {
+                const serializedTiles = [];
+                forEachLoadedTile(t => {
+                    if (t.building || t.terrain !== 'grass' || t.tree) {
+                        serializedTiles.push(t);
+                    }
+                });
+                const payload = {
+                    settings,
+                    money: state.money,
+                    taxRate: state.taxRate,
+                    month: state.month,
+                    year: state.year,
+                    completedQuests: state.completedQuests,
+                    tiles: serializedTiles
+                };
+                localStorage.setItem('metropol_city_save_v1', JSON.stringify(payload));
+                AudioEngine.play('coin');
+                showToast('💾 Şehriniz başarıyla tarayıcıya kaydedildi!', 'success');
+            } catch (e) {
+                showToast('Kayıt sırasında bir hata oluştu.', 'error');
+            }
+        }
+
+        function loadGameFromLocal() {
+            try {
+                const raw = localStorage.getItem('metropol_city_save_v1');
+                if (!raw) {
+                    showToast('Kayıtlı bir şehir bulunamadı!', 'error');
+                    return;
+                }
+                const data = JSON.parse(raw);
+                Object.assign(settings, data.settings || {});
+                state.money = data.money ?? 25000;
+                state.taxRate = data.taxRate ?? 10;
+                state.month = data.month ?? 0;
+                state.year = data.year ?? 2026;
+                state.completedQuests = data.completedQuests || [];
+                state.tiles.clear();
+                (data.tiles || []).forEach(t => state.tiles.set(`${t.x},${t.y}`, t));
+                recalculateCityStats();
+                spawnInitialCars();
+                AudioEngine.play('upgrade');
+                showToast('📂 Kayıtlı şehriniz yüklendi!', 'success');
+                closeSettingsModal();
+            } catch (e) {
+                showToast('Kayıt dosyası yüklenemedi.', 'error');
+            }
+        }
+
+        function resetCityConfirm() {
+            state.money = 25000;
+            state.month = 0;
+            state.year = 2026;
+            state.completedQuests = [];
+            initWorld();
+            closeSettingsModal();
+            showToast('🔄 Şehir sıfırdan yeniden kuruldu!', 'info');
+        }
+
+        function openEconomyModal() {
+            recalculateCityStats();
+            document.getElementById('tax-slider').value = state.taxRate;
+            document.getElementById('tax-rate-label').textContent = `%${state.taxRate}`;
+            document.getElementById('eco-gross').textContent = `+${state.grossIncome} ₺`;
+            document.getElementById('eco-maint').textContent = `-${state.maintCost} ₺`;
+            document.getElementById('eco-net').textContent = `${state.netIncome >= 0 ? '+' : ''}${state.netIncome} ₺`;
+            document.getElementById('economy-modal').classList.remove('hidden');
+        }
+        function closeEconomyModal() { document.getElementById('economy-modal').classList.add('hidden'); }
+
+        function updateTaxRate(val) {
+            state.taxRate = parseInt(val, 10);
+            document.getElementById('tax-rate-label').textContent = `%${state.taxRate}`;
+            recalculateCityStats();
+            document.getElementById('eco-gross').textContent = `+${state.grossIncome} ₺`;
+            document.getElementById('eco-maint').textContent = `-${state.maintCost} ₺`;
+            document.getElementById('eco-net').textContent = `${state.netIncome >= 0 ? '+' : ''}${state.netIncome} ₺`;
+        }
+
+        function takeLoan() {
+            state.money += 10000;
+            AudioEngine.play('coin');
+            updateHUD();
+            showToast('🏦 +10.000 ₺ kalkınma kredisi bütçenize eklendi!', 'success');
+        }
+
+        function openQuestsModal() {
+            const list = document.getElementById('quests-list');
+            list.innerHTML = '';
+            QUESTS.forEach(q => {
+                const done = state.completedQuests.includes(q.id);
+                const ready = !done && q.check(state);
+
+                const card = document.createElement('div');
+                card.className = `p-3 rounded-2xl border ${done ? 'bg-emerald-950/40 border-emerald-700/50' : 'bg-slate-800/70 border-slate-700/60'} flex items-center justify-between gap-3`;
+                card.innerHTML = `
+                    <div>
+                        <h4 class="text-xs font-bold text-white">${done ? '✅' : '🎯'} ${q.title}</h4>
+                        <p class="text-[11px] text-slate-300 mt-0.5">${q.desc}</p>
+                        <span class="text-[10px] font-bold text-amber-400">Ödül: +${q.reward} ₺</span>
+                    </div>
+                    ${done
+                        ? '<span class="text-xs font-bold text-emerald-400">Tamamlandı</span>'
+                        : (ready
+                            ? `<button onclick="claimQuest('${q.id}')" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs shrink-0 animate-pulse-soft">Ödülü Al</button>`
+                            : '<span class="text-[11px] text-slate-400 shrink-0">Devam Ediyor</span>')
+                    }
+                `;
+                list.appendChild(card);
+            });
+            document.getElementById('quests-modal').classList.remove('hidden');
+        }
+        function closeQuestsModal() { document.getElementById('quests-modal').classList.add('hidden'); }
+
+        function claimQuest(id) {
+            const q = QUESTS.find(item => item.id === id);
+            if (!q || state.completedQuests.includes(id) || !q.check(state)) return;
+            state.completedQuests.push(id);
+            state.money += q.reward;
+            AudioEngine.play('upgrade');
+            showToast(`🏆 "${q.title}" görevi tamamlandı! +${q.reward} ₺ kazandınız!`, 'success');
+            updateHUD();
+            openQuestsModal();
+        }
+
+        function toggleHelpModal(show) {
+            document.getElementById('help-modal').classList.toggle('hidden', !show);
+        }
+
+        // --- FARE & DOKUNMATİK KONTROLLER ---
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        canvas.addEventListener('mousedown', e => {
+            camera.isDragging = true;
+            camera.lastX = e.clientX;
+            camera.lastY = e.clientY;
+            camera.dragDistance = 0;
+        });
+
+        window.addEventListener('mousemove', e => {
+            hoveredTile = screenToGrid(e.clientX, e.clientY);
+            if (!camera.isDragging) return;
+            const dx = e.clientX - camera.lastX;
+            const dy = e.clientY - camera.lastY;
+            camera.dragDistance += Math.hypot(dx, dy);
+            camera.x += dx;
+            camera.y += dy;
+            camera.lastX = e.clientX;
+            camera.lastY = e.clientY;
+        });
+
+        window.addEventListener('mouseup', e => {
+            if (camera.isDragging && camera.dragDistance < 6 && e.target === canvas) {
+                const clicked = screenToGrid(e.clientX, e.clientY);
+                handleTileClick(clicked.x, clicked.y);
+            }
+            camera.isDragging = false;
+        });
+
+        canvas.addEventListener('wheel', e => {
+            e.preventDefault();
+            const zoomFactor = e.deltaY < 0 ? 1.1 : 0.9;
+            const newZoom = Math.max(0.45, Math.min(2.2, camera.zoom * zoomFactor));
+            camera.x = e.clientX - (e.clientX - camera.x) * (newZoom / camera.zoom);
+            camera.y = e.clientY - (e.clientY - camera.y) * (newZoom / camera.zoom);
+            camera.zoom = newZoom;
+        }, { passive: false });
+
+        // Dokunmatik Desteği
+        canvas.addEventListener('touchstart', e => {
+            if (e.touches.length === 1) {
+                camera.isDragging = true;
+                camera.lastX = e.touches[0].clientX;
+                camera.lastY = e.touches[0].clientY;
+                camera.dragDistance = 0;
+                hoveredTile = screenToGrid(camera.lastX, camera.lastY);
+            }
+        }, { passive: true });
+
+        canvas.addEventListener('touchmove', e => {
+            if (e.touches.length === 1 && camera.isDragging) {
+                const tx = e.touches[0].clientX;
+                const ty = e.touches[0].clientY;
+                const dx = tx - camera.lastX;
+                const dy = ty - camera.lastY;
+                camera.dragDistance += Math.hypot(dx, dy);
+                camera.x += dx;
+                camera.y += dy;
+                camera.lastX = tx;
+                camera.lastY = ty;
+                hoveredTile = screenToGrid(tx, ty);
+            }
+        }, { passive: true });
+
+        canvas.addEventListener('touchend', e => {
+            if (camera.isDragging && camera.dragDistance < 10) {
+                handleTileClick(hoveredTile.x, hoveredTile.y);
+            }
+            camera.isDragging = false;
+        });
+
+        // Mini Harita Tıklama ile Işınlanma
+        if (minimapCanvas) {
+            minimapCanvas.addEventListener('click', e => {
+                const rect = minimapCanvas.getBoundingClientRect();
+                const mx = e.clientX - rect.left;
+                const my = e.clientY - rect.top;
+                const centerGrid = screenToGrid(canvas.width / 2, canvas.height / 2);
+                const range = 22;
+                const targetX = Math.round(centerGrid.x + (mx / 136 - 0.5) * range * 2);
+                const targetY = Math.round(centerGrid.y + (my / 104 - 0.5) * range * 2);
+                const raw = isoToRaw(targetX, targetY);
+                camera.x = canvas.width / 2 - raw.x * camera.zoom;
+                camera.y = canvas.height / 2 - raw.y * camera.zoom;
+            });
+        }
+
+        // --- ANA OYUN DÖNGÜSÜ ---
+        let lastTickTime = 0;
+        function gameLoop(timestamp) {
+            if (state.gameSpeed > 0) {
+                updateSimulation();
+
+                // Gece/Gündüz döngüsü ilerlemesi
+                if (settings.timeMode === 'auto') {
+                    state.timeOfDay = (state.timeOfDay + 0.00025 * state.gameSpeed) % 1;
+                }
+
+                // Aylık Ekonomi Döngüsü (5 saniye = 1 oyun ayı)
+                if (timestamp - lastTickTime > (5000 / state.gameSpeed)) {
+                    lastTickTime = timestamp;
+                    advanceMonth();
+                    updateBorderTrucks();
+                }
+            }
+
+            render();
+            requestAnimationFrame(gameLoop);
+        }
+
+        window.onload = function () {
+            resizeCanvas();
+            selectCategory('infra');
+            selectTool('road');
+            initWorld();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
