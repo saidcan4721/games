@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
 <title>Metropol — İzometrik Şehir Kurma Oyunu</title>
 <style>
@@ -219,6 +219,53 @@ canvas.chart{width:100%;height:120px;display:block}
   .stats{order:3;width:100%}
   .city-name{max-width:120px}
 }
+/* ---------- Telefon: kompakt düzen + çentik güvenli alanları ---------- */
+.hud-top{top:calc(10px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));right:calc(10px + env(safe-area-inset-right))}
+.dock{bottom:calc(10px + env(safe-area-inset-bottom))}
+@media (max-height:560px),(max-width:700px){
+  .hud-top{top:calc(6px + env(safe-area-inset-top));left:calc(6px + env(safe-area-inset-left));right:calc(6px + env(safe-area-inset-right));gap:5px}
+  .brand{padding:4px 6px 4px 4px;gap:6px;border-radius:14px}
+  .logo{width:30px;height:30px;font-size:15px;border-radius:9px}
+  .city-name{font-size:12px;max-width:105px}
+  .date{font-size:10px}
+  .seg{padding:2px}.seg button{min-width:25px;height:24px;font-size:10px}
+  .stats{padding:3px;border-radius:14px}
+  .stat{padding:3px 6px 3px 4px;gap:6px}
+  .stat .ico{width:24px;height:24px;font-size:13px;border-radius:8px}
+  .stat .val{font-size:12px}.stat .sub{font-size:9.5px}
+  .stat .lbl{display:none}.bar{width:50px;margin-top:3px}
+  .actions{padding:3px;border-radius:14px}.icon-btn{width:31px;height:31px;font-size:14px;border-radius:9px}
+  .dock{bottom:calc(5px + env(safe-area-inset-bottom));gap:4px}
+  .tabs{padding:3px;border-radius:12px}.tab{height:27px;padding:0 9px;font-size:11px;gap:5px}
+  .tab kbd,.card .hk{display:none}
+  .cards{padding:4px;gap:4px;border-radius:14px}
+  .card{width:68px;padding:6px 3px 5px;border-radius:11px}
+  .card .em{font-size:19px}.card .nm{font-size:9.5px;min-height:22px}.card .cs{font-size:9.5px}
+  .inspector{top:calc(48px + env(safe-area-inset-top));right:calc(6px + env(safe-area-inset-right));width:262px;padding:11px;max-height:calc(100vh - 60px);overflow-y:auto;z-index:25}
+  .insp-ico{width:38px;height:38px;font-size:20px}.insp-desc{font-size:11px;margin:7px 0}
+  .kv{padding:5px 8px}.kv .v{font-size:12px}
+  .toasts{top:calc(48px + env(safe-area-inset-top))}
+  .toast{padding:8px 11px;font-size:11.5px}
+  .modal{padding:8px}.sheet{padding:15px;border-radius:18px;max-height:94vh}
+}
+/* Yatay telefon: HUD tek satır */
+@media (max-height:560px){ .feed,.minimap{display:none} }
+@media (max-width:700px){
+  .stats{justify-content:space-between;overflow-x:auto;scrollbar-width:none}
+  .stats::-webkit-scrollbar{display:none}
+  .stat .ico{display:none}
+  .stat{padding:3px 6px;flex:0 0 auto}
+}
+@media (max-height:560px) and (min-width:560px){
+  .hud-top{flex-wrap:nowrap}
+  .stats{order:0;width:auto;flex:0 1 auto;min-width:0}
+  .stat .ico{display:none}
+  .stat{padding:3px 7px}
+  .city-name{max-width:92px}
+  .date span:last-child{display:none}
+}
+.touch-keys{display:none}
+@media (pointer:coarse){ .touch-keys{display:grid} .mouse-keys{display:none} }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -343,6 +390,7 @@ canvas.chart{width:100%;height:120px;display:block}
       <div class="opt-row"><div><div class="t">Ses efektleri</div><div class="d">İnşaat, bildirim ve olay sesleri</div></div><label class="switch"><input type="checkbox" id="set-sound"><span></span></label></div>
       <div class="opt-row"><div style="flex:1"><div class="t">Ses düzeyi</div><input type="range" id="set-volume" min="0" max="1" step="0.05"></div></div>
       <div class="opt-row"><div><div class="t">Izgara çizgileri</div><div class="d">Zemin karelerini göster <kbd>G</kbd></div></div><label class="switch"><input type="checkbox" id="set-grid"><span></span></label></div>
+      <div class="opt-row"><div><div class="t">Titreşim</div><div class="d">Dokunmatik cihazlarda inşaat geri bildirimi</div></div><label class="switch"><input type="checkbox" id="set-haptics"><span></span></label></div>
       <div class="opt-row"><div><div class="t">Otomatik kayıt</div><div class="d">Her 6 ayda bir ve sekme kapanırken</div></div><label class="switch"><input type="checkbox" id="set-autosave"><span></span></label></div>
     </div>
     <div class="box cols">
@@ -419,7 +467,14 @@ canvas.chart{width:100%;height:120px;display:block}
     </div>
     <div class="box" style="margin-top:12px">
       <h3>Kontroller</h3>
-      <div class="keys">
+      <div class="keys touch-keys">
+        <kbd>Dokun</kbd><span>İnşa et / seç</span>
+        <kbd>Tek parmak sürükle</kbd><span>Haritayı kaydır (yol, yıkım ve ağaç aracıyla: alan çiz)</span>
+        <kbd>İki parmak</kbd><span>Yakınlaştır / uzaklaştır ve kaydır</span>
+        <kbd>Alttaki sekmeler</kbd><span>Yapı kategorisi seç</span>
+        <kbd>Geri tuşu</kbd><span>Pencereyi kapat / işlemi iptal et</span>
+      </div>
+      <div class="keys mouse-keys">
         <kbd>Sol tık</kbd><span>İnşa et / seç</span>
         <kbd>Sağ / orta sürükle</kbd><span>Haritayı kaydır (dokunmatikte iki parmak)</span>
         <kbd>Tekerlek</kbd><span>Yakınlaştır / uzaklaştır</span>
@@ -498,9 +553,19 @@ function mixHex(a, b, t) {
 
 // ---------- Ayarlar ----------
 const settings = {
-  cityName: 'Yeni Yıldız Şehri', sound: true, volume: 0.6, showGrid: true, autosave: true,
+  cityName: 'Yeni Yıldız Şehri', sound: true, volume: 0.6, showGrid: true, autosave: true, haptics: true,
   timeMode: 'auto', weather: 'auto', biome: 'valley', difficulty: 'normal'
 };
+
+// ---------- Android köprüsü (uygulama içinde çalışırken) ----------
+const Native = window.AndroidBridge || null;
+function buzz(pattern) {
+  if (!settings.haptics) return;
+  try {
+    if (Native && Native.vibrate) Native.vibrate(Array.isArray(pattern) ? pattern.join(',') : String(pattern));
+    else if (navigator.vibrate && matchMedia('(pointer:coarse)').matches && navigator.userActivation?.hasBeenActive) navigator.vibrate(pattern);
+  } catch (e) { /* titreşim opsiyonel */ }
+}
 
 // ---------- Ses motoru (Web Audio sentezi) ----------
 const Sound = {
@@ -535,6 +600,8 @@ const Sound = {
     s.connect(f); f.connect(g); g.connect(this.master); s.start(t); s.stop(t + dur);
   },
   play(name) {
+    const hz = { build: 12, road: 6, demolish: 30, error: [20, 40, 20], upgrade: 18, quest: [15, 60, 25] }[name];
+    if (hz) buzz(hz);
     if (!settings.sound) return;
     try {
       this.init();
@@ -572,8 +639,8 @@ const BUILDINGS = {
     desc: 'Yollarda toplu taşıma otobüsleri çalıştırır.' },
   heliport: { name: 'Helikopter Pisti', cat: 'infra', icon: '🚁', cost: 1100, w: 5, h: 2, pop: 0, income: 95, power: -8, water: -4, happiness: 6, needsRoad: true, ht: 18,
     desc: '10 karelik (5×2) heliport. Şehir semalarında helikopter trafiği başlatır.' },
-  port: { name: 'İskele & Liman', cat: 'infra', icon: '⚓', cost: 650, pop: 0, income: 55, power: -6, water: 0, happiness: 6, onWater: true, ht: 24,
-    desc: 'Suda ticaret tekneleri çalıştırır ve turizm geliri sağlar.' },
+  port: { name: 'İskele & Liman', cat: 'infra', icon: '⚓', cost: 650, w: 2, h: 1, pop: 0, income: 55, power: -6, water: 0, happiness: 6, onWater: true, ht: 24,
+    desc: '2 karelik (2×1) iskele. Su üzerine kurulur; ticaret tekneleri çalıştırır ve turizm geliri sağlar.' },
   airport: { name: 'Havalimanı', cat: 'infra', icon: '🛫', cost: 4500, w: 6, h: 5, pop: 0, income: 420, power: -35, water: -20, happiness: 18, needsRoad: true, ht: 30,
     desc: '30 karelik (6×5) uluslararası havalimanı. Yolcu uçakları şehrin üzerinde tur atar.' },
   // Konut & ticaret
@@ -1036,7 +1103,7 @@ function syncAircraft() {
       const [w, h] = footprint(t.building);
       next.push(old || { hx: t.x, hy: t.y, cx: t.x + (w - 1) / 2, cy: t.y + (h - 1) / 2, plane: t.building === 'airport', a: Math.random() * 6.28 });
     }
-    if (t.building === 'port') nb.push(boats.find(b => b.x === t.x && b.y === t.y) || { x: t.x, y: t.y, a: Math.random() * 6.28 });
+    if (t.building === 'port') nb.push(boats.find(b => b.x === t.x && b.y === t.y) || { x: t.x, y: t.y, cx: t.x + .5, a: Math.random() * 6.28 });
   }
   aircraft = next; boats = nb;
 }
@@ -1411,13 +1478,28 @@ const DRAW = {
     box(X + .15, Y + .66, .5, .16, 0, 5, '#facc15');
   },
   port(t, X, Y, lv) {
-    quad(X + .1, Y + .15, X + .95, Y + .85, -WATER_Z + 4, '#a16207');
-    for (const [dx, dy] of [[.12, .17], [.92, .17], [.92, .83], [.12, .83]]) box(X + dx - .02, Y + dy - .02, .04, .04, -WATER_Z, 4, '#713f12');
-    box(X + .2, Y + .25, .18, .18, 0, 5, '#ef4444'); box(X + .2, Y + .45, .18, .18, 0, 5, '#2563eb'); box(X + .2, Y + .25, .18, .18, 5, 5, '#16a34a');
-    box(X + .66, Y + .4, .08, .08, 0, 24 + lv * 3, '#f59e0b');
-    const a = P(X + .7, Y + .44, 24 + lv * 3), b = P(X + .2, Y + .44, 26 + lv * 3);
-    ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    // Ahşap iskele platformu ve kazıklar
+    quad(X + .06, Y + .15, X + 1.94, Y + .85, -WATER_Z + 4, '#a16207');
+    ctx.strokeStyle = 'rgba(66,32,6,.45)'; ctx.lineWidth = .6; ctx.beginPath();
+    for (let i = 1; i < 12; i++) { const p = P(X + .06 + i * .157, Y + .15, -WATER_Z + 4), q = P(X + .06 + i * .157, Y + .85, -WATER_Z + 4); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); }
+    ctx.stroke();
+    for (const dx of [.08, .7, 1.3, 1.92]) for (const dy of [.17, .83]) box(X + dx - .02, Y + dy - .02, .04, .04, -WATER_Z, 4, '#713f12');
+    // Depo binası
+    box(X + .15, Y + .22, .55, .5, 0, 10 + lv * 2, '#cbd5e1', '#94a3b8');
+    windows(X + .15, Y + .22, .55, .5, 1, 9 + lv * 2, 1, 3, t.x + t.y, .6, false, 2);
+    // Konteyner yığını
+    const C = ['#ef4444', '#2563eb', '#16a34a', '#f59e0b'];
+    for (let i = 0; i < 2 + lv; i++) box(X + .85 + (i % 3) * .2, Y + .25 + ((i / 3) | 0) * .22, .18, .18, 0, 5, C[(i + t.v) % 4]);
+    if (lv >= 2) box(X + .85, Y + .25, .18, .18, 5, 5, C[(t.v + 1) % 4]);
+    // Vinç
+    const ch = 26 + lv * 3;
+    box(X + 1.62, Y + .4, .08, .08, 0, ch, '#f59e0b');
+    const a = P(X + 1.66, Y + .44, ch), b = P(X + 1.0, Y + .44, ch + 2), c = P(X + 1.66, Y + .9, ch - 2);
+    ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(c[0], c[1]); ctx.lineTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    const hook = P(X + 1.15, Y + .44, ch - 10 + Math.sin(simTime) * 3);
+    ctx.strokeStyle = '#334155'; ctx.lineWidth = .7; ctx.beginPath(); ctx.moveTo(lerp(a[0], b[0], .77), lerp(a[1], b[1], .77)); ctx.lineTo(hook[0], hook[1]); ctx.stroke();
     glow(a[0], a[1], 10, 'red', .9);
+    glow(...P(X + .1, Y + .85, 6), 12, 'warm', .9); glow(...P(X + 1.9, Y + .85, 6), 12, 'warm', .9);
   },
   airport(t, X, Y, lv) {
     box(X + .02, Y + .02, 5.96, 4.96, 0, 1.5, '#6b7280', '#525b67');
@@ -1774,7 +1856,7 @@ function drawTrainCar(i) {
   if (i === 0 && N > .05) { const f = P(RAIL_X, y + .5, 5); glow(f[0], f[1], 16, 'white', 1); }
 }
 function drawBoat(b) {
-  const x = b.x + Math.cos(b.a) * .9, y = b.y + Math.sin(b.a) * .9;
+  const x = (b.cx ?? b.x) + Math.cos(b.a) * 1.4, y = b.y + Math.sin(b.a) * 1.1;
   const t = tiles.get(K(Math.round(x), Math.round(y)));
   if (!t || t.terrain !== 'water') return;
   const [sx, sy] = P(x, y, -WATER_Z + 1);
@@ -2395,7 +2477,7 @@ let confirmCb = null;
 function confirmBox(title, text, cb) { $('cf-title').textContent = title; $('cf-text').textContent = text; confirmCb = cb; openModal('m-confirm'); }
 function openSettings() {
   $('set-name').value = settings.cityName; $('set-sound').checked = settings.sound; $('set-volume').value = settings.volume;
-  $('set-grid').checked = settings.showGrid; $('set-autosave').checked = settings.autosave;
+  $('set-grid').checked = settings.showGrid; $('set-autosave').checked = settings.autosave; $('set-haptics').checked = settings.haptics;
   $('set-time').value = settings.timeMode; $('set-weather').value = settings.weather; $('set-diff').value = settings.difficulty; $('set-biome').value = settings.biome;
   openModal('m-settings');
 }
@@ -2434,6 +2516,26 @@ function deserialize(data) {
     Object.assign(t, o, { dirty: true, built: -9, level: o.level || 1 });
     if (t.building && !t.sub) buildings.set(K(t.x, t.y), t);
   }
+  // Eski kayıt uyumu: boyutu değişen yapıların (ör. 1 kareden 2 kareye geçen liman) ayak izini tamamla
+  for (const m of [...buildings.values()]) {
+    const [w, h] = footprint(m.building);
+    let ok = true;
+    for (let dy = 0; dy < h && ok; dy++) for (let dx = 0; dx < w; dx++) {
+      if (!dx && !dy) continue;
+      const t = getTile(m.x + dx, m.y + dy);
+      if (t.building === m.building && t.sub && t.mx === m.x && t.my === m.y) continue;
+      if (!t.building && (BUILDINGS[m.building].onWater ? t.terrain === 'water' : t.terrain !== 'water')) {
+        Object.assign(t, { building: m.building, level: m.level, sub: true, mx: m.x, my: m.y, tree: false, dirty: true });
+      } else { ok = false; break; }
+    }
+    if (!ok) {
+      for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) {
+        const t = getTile(m.x + dx, m.y + dy);
+        if (t === m || (t.sub && t.mx === m.x && t.my === m.y)) Object.assign(t, { building: null, sub: false, level: 1, mx: t.x, my: t.y, dirty: true });
+      }
+      buildings.delete(K(m.x, m.y));
+    }
+  }
   recalc();
   state.population = Math.min(s.population ?? state.popCap, state.popCap);
   state.notified = new Set(QUESTS.filter(questReady).map(q => q.id));
@@ -2456,6 +2558,12 @@ function loadGame(silent) {
   } catch (e) { toast('Kayıt okunamadı', 'error'); return false; }
 }
 function exportSave() {
+  const name = `${settings.cityName.replace(/[^\wığüşöçİĞÜŞÖÇ-]+/g, '_')}_${state.year}.json`;
+  if (Native && Native.saveFile) {
+    const where = Native.saveFile(name, JSON.stringify(serialize()));
+    toast(where ? `⬇️ Kaydedildi: ${where}` : 'Dosya kaydedilemedi', where ? 'success' : 'error');
+    return;
+  }
   const blob = new Blob([JSON.stringify(serialize())], { type: 'application/json' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
   a.download = `${settings.cityName.replace(/[^\wığüşöçİĞÜŞÖÇ-]+/g, '_')}_${state.year}.json`;
@@ -2593,6 +2701,17 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
 addEventListener('blur', () => keys.clear());
+// Android geri tuşu: true dönerse olay oyunda tüketildi
+window.handleBack = function () {
+  if (document.querySelector('.modal.open')) { closeModals(); return true; }
+  if (input.mode === 'drag') { input.mode = null; input.dragA = input.dragB = null; return true; }
+  if (state.moving) { state.moving = null; toast('Taşıma iptal edildi', 'info'); return true; }
+  if (state.inspected) { closeInspector(); return true; }
+  if (settings.autosave) saveGame(true);
+  return false;
+};
+// Uygulama arka plana alınınca kaydet (Android köprüsü çağırır)
+window.onAppPause = function () { if (settings.autosave) saveGame(true); };
 function setLayer(l) { state.layer = l; document.querySelectorAll('[data-layer]').forEach(b => b.classList.toggle('on', b.dataset.layer === l)); }
 
 // Tıklama eylemleri (data-action)
@@ -2638,12 +2757,31 @@ document.addEventListener('click', e => {
   const cl = e.target.closest('[data-claim]'); if (cl) { claimQuest(cl.dataset.claim); return; }
   if (e.target.closest('[data-close]') || e.target.classList.contains('modal')) closeModals();
 });
+// Dokunmatik güvenlik ağı: yoğun anlarda (yavaş telefon) tarayıcı kısa dokunuşu "uzun basma" sanıp
+// click üretmeyebilir. Bu durumda dokunulan arayüz öğesine click'i biz gönderiyoruz.
+const touchTap = { el: null, x: 0, y: 0, lp: false };
+document.addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'touch' || e.target === canvas) { touchTap.el = null; return; }
+  Object.assign(touchTap, { el: e.target, x: e.clientX, y: e.clientY, lp: false });
+}, true);
+document.addEventListener('contextmenu', e => {
+  if (touchTap.el) { touchTap.lp = true; e.preventDefault(); }
+}, true);
+document.addEventListener('pointerup', e => {
+  const t = { ...touchTap }; touchTap.el = null;
+  if (!t.el || !t.lp || e.pointerType !== 'touch') return;
+  if (Math.hypot(e.clientX - t.x, e.clientY - t.y) > 14) return;
+  const el = t.el.closest('button,label,input,a') || t.el;
+  if (el.tagName === 'SELECT' || (el.tagName === 'INPUT' && el.type === 'range')) return;
+  el.click();
+}, true);
 $('cf-yes').addEventListener('click', () => { closeModals(); if (confirmCb) confirmCb(); confirmCb = null; });
 $('eco-tax').addEventListener('input', e => { state.taxRate = +e.target.value; refreshEconomy(); updateHUD(); });
 $('set-sound').addEventListener('change', e => settings.sound = e.target.checked);
 $('set-volume').addEventListener('input', e => { settings.volume = +e.target.value; Sound.play('click'); });
 $('set-grid').addEventListener('change', e => settings.showGrid = e.target.checked);
 $('set-autosave').addEventListener('change', e => settings.autosave = e.target.checked);
+$('set-haptics').addEventListener('change', e => { settings.haptics = e.target.checked; buzz(15); });
 $('set-time').addEventListener('change', e => { settings.timeMode = e.target.value; updateHUD(); });
 $('set-weather').addEventListener('change', e => { settings.weather = e.target.value; if (e.target.value !== 'auto') state.weather = e.target.value; updateHUD(); });
 $('set-diff').addEventListener('change', e => { settings.difficulty = e.target.value; recalc(); updateHUD(); });
