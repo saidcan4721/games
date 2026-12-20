@@ -101,7 +101,7 @@
     </div>
 
     <!-- ROZET VİTRİNİ MODALI -->
-    <div id="badgeModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div id="badgeModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4" onclick="if (event.target === this) closeBadgeModal()">
         <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl pop-in border-4 border-indigo-100">
             <div class="flex items-center justify-between mb-4">
                 <h2 class="text-2xl font-bold text-indigo-900 flex items-center gap-2">
@@ -113,6 +113,16 @@
             </div>
             <div id="badgeList" class="grid grid-cols-2 gap-3">
                 <!-- Rozetler JS ile doldurulacak -->
+            </div>
+            <div class="mt-5 pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                <span class="text-[11px] text-slate-500">
+                    <i class="fa-solid fa-cloud-arrow-up mr-1 text-emerald-500"></i> İlerleme bu tarayıcıda otomatik kaydedilir.
+                </span>
+                <div id="resetArea">
+                    <button onclick="showResetConfirm()" class="text-xs font-semibold text-rose-600 hover:text-rose-700 underline">
+                        İlerlemeyi Sıfırla
+                    </button>
+                </div>
             </div>
         </div>
     </div>
@@ -161,7 +171,7 @@
                         <i class="fa-solid fa-ruler-combined"></i>
                     </div>
                     <span class="text-xs font-bold text-sky-600 uppercase tracking-wider">1. Ünite • Sayfa 3-18</span>
-                    <h4 class="text-lg font-bold text-slate-800 mt-1 mb-2">Geometrik Çizimler & Açı Ölçme</h4>
+                    <h4 class="text-lg font-bold text-slate-800 mt-1 mb-2">Geometrik Çizimler &amp; Açı Ölçme</h4>
                     <p class="text-xs text-slate-500 mb-4">Karagöz-Hacivat diyalogu, etkileşimli açıölçer ve sembol alıştırmaları.</p>
                     <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
                         <div id="unit1ProgressBar" class="bg-emerald-500 h-2.5 rounded-full transition-all duration-500" style="width: 0%;"></div>
@@ -231,8 +241,8 @@
                     <div class="w-12 h-12 rounded-2xl bg-slate-200 text-slate-500 flex items-center justify-center text-2xl mb-4">
                         <i class="fa-solid fa-scale-balanced"></i>
                     </div>
-                    <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">6 & 7. Ünite • Sayfa 63-82</span>
-                    <h4 class="text-lg font-bold text-slate-600 mt-1 mb-2">Cebirsel Düşünme & Olasılık</h4>
+                    <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">6 &amp; 7. Ünite • Sayfa 63-82</span>
+                    <h4 class="text-lg font-bold text-slate-600 mt-1 mb-2">Cebirsel Düşünme &amp; Olasılık</h4>
                     <p class="text-xs text-slate-400">Eşit kollu terazi, 112 Acil Durum, TEKNOFEST ve Üç Bilge kesesi.</p>
                 </div>
             </div>
@@ -251,13 +261,13 @@
                         <i class="fa-solid fa-magnifying-glass mr-1"></i> 1. Araştırıyorum
                     </button>
                     <button onclick="switchUnit1Tab('dialogue')" id="tab-dialogue" class="unit1-tab bubble-btn bg-slate-100 text-slate-400 cursor-not-allowed px-3.5 py-2 rounded-xl text-sm font-semibold">
-                        <i id="lock-dialogue" class="fa-solid fa-lock mr-1"></i> 2. Oyun Zamanı
+                        <i class="fa-solid fa-lock mr-1"></i> 2. Oyun Zamanı
                     </button>
                     <button onclick="switchUnit1Tab('protractor')" id="tab-protractor" class="unit1-tab bubble-btn bg-slate-100 text-slate-400 cursor-not-allowed px-3.5 py-2 rounded-xl text-sm font-semibold">
-                        <i id="lock-protractor" class="fa-solid fa-lock mr-1"></i> 3. Açıölçer
+                        <i class="fa-solid fa-lock mr-1"></i> 3. Açıölçer
                     </button>
                     <button onclick="switchUnit1Tab('quiz')" id="tab-quiz" class="unit1-tab bubble-btn bg-slate-100 text-slate-400 cursor-not-allowed px-3.5 py-2 rounded-xl text-sm font-semibold">
-                        <i id="lock-quiz" class="fa-solid fa-lock mr-1"></i> 4. Okula Hazırlık
+                        <i class="fa-solid fa-lock mr-1"></i> 4. Okula Hazırlık
                     </button>
                 </div>
             </div>
@@ -323,7 +333,7 @@
                 <!-- Etkileşimli Zaman Çizelgesi (2 Ayrı Kronolojik Çizgi) -->
                 <div class="space-y-4 mb-6">
                     <!-- 1. Zaman Çizgisi: Dönemler ve Çağlar -->
-                    <div class="bg-slate-50 border-2 border-amber-200 rounded-2xl p-4 sm:p-5">
+                    <div id="timelineBox1" class="bg-slate-50 border-2 border-amber-200 rounded-2xl p-4 sm:p-5">
                         <div class="flex items-center justify-between text-xs font-bold text-amber-800 mb-3">
                             <span><i class="fa-solid fa-landmark mr-1"></i> 1. Zaman Çizgisi: Dönemler ve Çağlar</span>
                             <span id="eraBadge1" class="bg-amber-100 text-amber-900 px-3 py-1 rounded-full font-game">MÖ 3000 – 18. Yy ve Sonrası</span>
@@ -337,7 +347,7 @@
                     </div>
 
                     <!-- 2. Zaman Çizgisi: Öne Çıkan Bilim İnsanları -->
-                    <div class="bg-slate-50 border-2 border-sky-200 rounded-2xl p-4 sm:p-5">
+                    <div id="timelineBox2" class="bg-slate-50 border-2 border-sky-200 rounded-2xl p-4 sm:p-5">
                         <div class="flex items-center justify-between text-xs font-bold text-sky-800 mb-3">
                             <span><i class="fa-solid fa-user-graduate mr-1"></i> 2. Zaman Çizgisi: Bilim İnsanları</span>
                             <span id="eraBadge2" class="bg-sky-100 text-sky-900 px-3 py-1 rounded-full font-game">MÖ 624 – 1856</span>
@@ -352,25 +362,25 @@
                 </div>
 
                 <!-- Seçili Dönem / Bilim İnsanı Detay Kartı -->
-                <div id="timelineDetailCard" class="bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-amber-200 rounded-3xl p-6 sm:p-8 mb-6 transition-all duration-300 shadow-sm">
+                <div id="timelineDetailCard" class="bg-gradient-to-br from-amber-50 to-white border-2 border-amber-200 rounded-3xl p-6 sm:p-8 mb-6 transition-all duration-300 shadow-sm">
                     <div class="flex flex-col sm:flex-row items-center sm:items-start gap-5">
                         <div id="timelineIconBox" class="w-20 h-20 rounded-2xl bg-amber-500 text-white flex items-center justify-center text-4xl shadow-md shrink-0">
                             <i class="fa-solid fa-monument"></i>
                         </div>
                         <div class="text-center sm:text-left flex-1">
                             <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-2">
-                                <span id="timelineYear" class="text-xs font-bold bg-amber-200 text-amber-900 px-3 py-1 rounded-full">M.Ö. 3000</span>
+                                <span id="timelineYear" class="text-xs font-bold bg-amber-200 text-amber-900 px-3 py-1 rounded-full">MÖ 3000-MÖ 1500</span>
                                 <span id="timelineStatus" class="text-xs font-bold bg-emerald-100 text-emerald-700 px-3 py-1 rounded-full">
                                     <i class="fa-solid fa-check mr-1"></i> İncelendi
                                 </span>
                             </div>
-                            <h4 id="timelineTitle" class="text-2xl font-bold text-slate-800 mb-2">Eski Mısır & Mezopotamya</h4>
+                            <h4 id="timelineTitle" class="text-2xl font-bold text-slate-800 mb-2">ESKİ MEDENİYETLER</h4>
                             <p id="timelineDesc" class="text-sm sm:text-base text-slate-700 leading-relaxed mb-3">
-                                "Geometri" kelimesi Yunanca "yer ölçümü" demektir. Nil Nehri taştığında bozulan tarla sınırlarını yeniden ölçmek için ipler, üçgenler ve temel alan hesapları kullanıldı.
+                                Ölçme, yapılar, arazi ölçümü ve astronomi çalışmaları yapıldı.
                             </p>
                             <div class="inline-flex items-center gap-2 bg-white/80 border border-slate-200 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600">
                                 <i class="fa-solid fa-star text-amber-500"></i>
-                                <span id="timelineFact">Önemli Katkı: Arazi ölçümü ve piramit mimarisi.</span>
+                                <span id="timelineFact">Dönem: Eski Medeniyetler (MÖ 3000-MÖ 1500)</span>
                             </div>
                         </div>
                     </div>
@@ -396,18 +406,18 @@
                 <!-- Önceki / Sonraki ve Devam Butonu -->
                 <div class="flex flex-col sm:flex-row items-center justify-between gap-4 bg-slate-50 border border-slate-200 rounded-2xl p-4">
                     <div class="flex items-center gap-3">
-                        <button onclick="moveTimeline(-1)" class="bubble-btn bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-bold px-3.5 py-2 rounded-xl text-sm">
+                        <button onclick="moveTimeline(-1)" class="bubble-btn bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-bold px-3.5 py-2 rounded-xl text-sm" title="Önceki durak">
                             <i class="fa-solid fa-chevron-left"></i>
                         </button>
                         <p class="text-sm text-slate-600 font-medium">
                             Keşfedilen: <strong id="researchCountText" class="text-indigo-700">1 / 13</strong> Durak
                         </p>
-                        <button onclick="moveTimeline(1)" class="bubble-btn bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-bold px-3.5 py-2 rounded-xl text-sm">
+                        <button onclick="moveTimeline(1)" class="bubble-btn bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-bold px-3.5 py-2 rounded-xl text-sm" title="Sonraki durak">
                             <i class="fa-solid fa-chevron-right"></i>
                         </button>
                     </div>
                     <button onclick="completeResearch()" id="completeResearchBtn" class="bubble-btn bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-3 rounded-xl text-sm">
-                        Araştırmayı Tamamla & Oyun Zamanına Geç <i class="fa-solid fa-arrow-right ml-1"></i>
+                        Araştırmayı Tamamla &amp; Oyun Zamanına Geç <i class="fa-solid fa-arrow-right ml-1"></i>
                     </button>
                 </div>
             </div>
@@ -416,15 +426,21 @@
             <div id="content-dialogue" class="hidden bg-white rounded-3xl shadow-md border border-slate-200 overflow-hidden">
                 <!-- Sahne Üstü (Karakterler) -->
                 <div class="bg-gradient-to-b from-amber-100 to-orange-50 p-6 sm:p-8 flex items-end justify-around border-b-4 border-amber-300 relative">
-                    <div class="text-center transition-all duration-300" id="char-hacivat">
-                        <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-emerald-600 border-4 border-white shadow-lg flex items-center justify-center text-white text-4xl mx-auto">
-                            <i class="fa-solid fa-user-tie"></i>
+                    <div class="text-center transition-all duration-300 flex flex-col items-center" id="char-hacivat">
+                        <div class="h-36 sm:h-48 flex items-end justify-center mx-auto">
+                            <img src="hacivat.png?v=2" alt="Hacivat" class="h-full w-auto object-contain -scale-x-100 drop-shadow-md" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                            <div class="hidden w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-emerald-600 border-4 border-white shadow-lg items-center justify-center text-white text-4xl">
+                                <i class="fa-solid fa-user-tie"></i>
+                            </div>
                         </div>
                         <span class="inline-block mt-2 bg-emerald-700 text-white text-xs font-bold px-3 py-1 rounded-full shadow">Hacivat</span>
                     </div>
-                    <div class="text-center transition-all duration-300 opacity-60 scale-95" id="char-karagoz">
-                        <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-rose-600 border-4 border-white shadow-lg flex items-center justify-center text-white text-4xl mx-auto">
-                            <i class="fa-solid fa-face-laugh-beam"></i>
+                    <div class="text-center transition-all duration-300 opacity-60 scale-95 flex flex-col items-center" id="char-karagoz">
+                        <div class="h-36 sm:h-48 flex items-end justify-center mx-auto">
+                            <img src="karagoz.png?v=3" alt="Karagöz" class="h-full w-auto object-contain -scale-x-100 drop-shadow-md" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                            <div class="hidden w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-rose-600 border-4 border-white shadow-lg items-center justify-center text-white text-4xl">
+                                <i class="fa-solid fa-face-laugh-beam"></i>
+                            </div>
                         </div>
                         <span class="inline-block mt-2 bg-rose-700 text-white text-xs font-bold px-3 py-1 rounded-full shadow">Karagöz</span>
                     </div>
@@ -434,14 +450,12 @@
                 <div class="p-6 sm:p-8">
                     <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-5 min-h-[120px] flex flex-col justify-center">
                         <p id="dialogueSpeaker" class="text-xs font-bold uppercase tracking-wider text-emerald-600 mb-1">Hacivat</p>
-                        <p id="dialogueText" class="text-base sm:text-lg text-slate-800 font-medium leading-relaxed">
-                            "Hoş geldin Karagözüm! Bugün seninle geometrinin üç temel kahramanını tanıyacağız: Nokta, Doğru, Doğru Parçası ve Işın!"
-                        </p>
+                        <div id="dialogueText" class="text-base sm:text-lg text-slate-800 font-medium leading-relaxed"></div>
                     </div>
                     <!-- Kontroller -->
                     <div class="flex items-center justify-between mt-5">
                         <span class="text-xs font-bold text-slate-400">
-                            Sahne <span id="dialogueStep">1</span> / <span id="dialogueTotal">4</span>
+                            Sahne <span id="dialogueStep">1</span> / <span id="dialogueTotal">17</span>
                         </span>
                         <div class="flex gap-2">
                             <button onclick="prevDialogue()" class="bubble-btn bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2.5 rounded-xl text-sm font-bold">
@@ -455,7 +469,7 @@
                 </div>
             </div>
 
-            <!-- SEKME 2: ETKİLEŞİMLİ AÇIÖLÇER (İLETKİ) -->
+            <!-- SEKME 3: ETKİLEŞİMLİ AÇIÖLÇER (İLETKİ) -->
             <div id="content-protractor" class="hidden bg-white rounded-3xl shadow-md border border-slate-200 p-6 sm:p-8">
                 <div class="text-center max-w-xl mx-auto mb-6">
                     <h3 class="text-xl font-bold text-indigo-900">İnteraktif Açıölçer Laboratuvarı</h3>
@@ -505,49 +519,71 @@
                         <button onclick="checkTargetAngle()" class="flex-1 bubble-btn bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3 rounded-2xl">
                             <i class="fa-solid fa-check mr-1"></i> Kontrol Et
                         </button>
-                        <button onclick="newTargetAngle()" class="bubble-btn bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold px-5 py-3 rounded-2xl">
+                        <button onclick="newTargetAngle()" class="bubble-btn bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold px-5 py-3 rounded-2xl" title="Yeni hedef açı">
                             <i class="fa-solid fa-rotate"></i>
                         </button>
                     </div>
                 </div>
             </div>
 
-            <!-- SEKME 3: ALIŞTIRMA ARENASI (SEMBOL KLAVYESİ) -->
+            <!-- SEKME 4: OKULA HAZIRLIK / SEMBOL KLAVYESİ -->
             <div id="content-quiz" class="hidden bg-white rounded-3xl shadow-md border border-slate-200 p-6 sm:p-8">
                 <div class="max-w-xl mx-auto">
-                    <div class="flex items-center justify-between mb-4">
-                        <span class="text-xs font-bold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full">Soru <span id="quizIndex">1</span> / 2</span>
-                        <span class="text-xs font-bold text-amber-600"><i class="fa-solid fa-coins mr-1"></i> +30 Altın</span>
+                    <div id="quizActiveArea">
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="text-xs font-bold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full">
+                                Soru <span id="quizIndex">1</span> / <span id="quizTotal">5</span>
+                            </span>
+                            <span class="text-xs font-bold text-amber-600"><i class="fa-solid fa-coins mr-1"></i> +30 Altın</span>
+                        </div>
+
+                        <div id="quizQuestionBox" class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-5 mb-5">
+                            <p id="quizPrompt" class="text-base sm:text-lg font-semibold text-slate-800"></p>
+                            <div id="quizVisual" class="mt-3 flex justify-center"></div>
+                        </div>
+
+                        <!-- Cevap Alanı -->
+                        <div class="mb-4">
+                            <input type="text" id="quizInput" readonly placeholder="Sembolleri kullanarak yaz..." class="w-full text-center text-2xl font-game font-bold tracking-widest bg-white border-2 border-indigo-300 rounded-2xl py-3 px-4 focus:outline-none text-indigo-900">
+                        </div>
+
+                        <!-- Özel Matematik Klavyesi -->
+                        <div class="grid grid-cols-5 gap-2 mb-5">
+                            <button onclick="appendSymbol('[')" class="bubble-btn bg-indigo-100 hover:bg-indigo-200 text-indigo-900 font-bold py-2.5 rounded-xl text-lg">[</button>
+                            <button onclick="appendSymbol(']')" class="bubble-btn bg-indigo-100 hover:bg-indigo-200 text-indigo-900 font-bold py-2.5 rounded-xl text-lg">]</button>
+                            <button onclick="appendSymbol('A')" class="bubble-btn bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-2.5 rounded-xl text-lg">A</button>
+                            <button onclick="appendSymbol('B')" class="bubble-btn bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-2.5 rounded-xl text-lg">B</button>
+                            <button onclick="clearSymbol()" class="bubble-btn bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold py-2.5 rounded-xl text-lg" title="Sil"><i class="fa-solid fa-delete-left"></i></button>
+                            <button onclick="appendSymbol('°')" class="bubble-btn bg-indigo-100 hover:bg-indigo-200 text-indigo-900 font-bold py-2.5 rounded-xl text-lg">°</button>
+                            <button onclick="appendSymbol('⊥')" class="bubble-btn bg-indigo-100 hover:bg-indigo-200 text-indigo-900 font-bold py-2.5 rounded-xl text-lg">⊥</button>
+                            <button onclick="appendSymbol('//')" class="bubble-btn bg-indigo-100 hover:bg-indigo-200 text-indigo-900 font-bold py-2.5 rounded-xl text-lg">//</button>
+                            <button onclick="appendSymbol('C')" class="bubble-btn bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-2.5 rounded-xl text-lg">C</button>
+                            <button onclick="appendSymbol('D')" class="bubble-btn bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-2.5 rounded-xl text-lg">D</button>
+                        </div>
+
+                        <button onclick="checkQuizAnswer()" class="w-full bubble-btn bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 rounded-2xl text-base">
+                            Cevabı Kontrol Et <i class="fa-solid fa-paper-plane ml-1"></i>
+                        </button>
                     </div>
 
-                    <div id="quizQuestionBox" class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-5 mb-5">
-                        <p id="quizPrompt" class="text-base sm:text-lg font-semibold text-slate-800">
-                            İki ucu sınırlı olan <strong>AB doğru parçasının</strong> sembolle gösterimini aşağıdaki özel tuşları kullanarak yaz:
+                    <!-- Tamamlandı Ekranı -->
+                    <div id="quizCompleteArea" class="hidden text-center py-6">
+                        <div class="w-20 h-20 mx-auto mb-4 rounded-full bg-amber-100 text-amber-500 flex items-center justify-center text-4xl shadow-inner">
+                            <i class="fa-solid fa-crown"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold text-indigo-900 mb-2">Tebrikler, 1. Ünite Tamamlandı!</h3>
+                        <p class="text-sm text-slate-600 mb-6">
+                            Nokta, doğru, ışın, doğru parçası, paralellik ve diklik sembollerinin tümünü başarıyla kullandın.
                         </p>
+                        <div class="flex flex-wrap justify-center gap-3">
+                            <button onclick="restartQuiz()" class="bubble-btn bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-5 py-3 rounded-2xl text-sm">
+                                <i class="fa-solid fa-rotate-right mr-1"></i> Soruları Tekrar Çöz
+                            </button>
+                            <button onclick="showView('map')" class="bubble-btn bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-6 py-3 rounded-2xl text-sm">
+                                <i class="fa-solid fa-map mr-1"></i> Haritaya Dön
+                            </button>
+                        </div>
                     </div>
-
-                    <!-- Cevap Alanı -->
-                    <div class="mb-4">
-                        <input type="text" id="quizInput" readonly placeholder="Sembolleri kullanarak yaz..." class="w-full text-center text-2xl font-game font-bold tracking-widest bg-white border-2 border-indigo-300 rounded-2xl py-3 px-4 focus:outline-none text-indigo-900">
-                    </div>
-
-                    <!-- Özel Matematik Klavyesi -->
-                    <div class="grid grid-cols-5 gap-2 mb-5">
-                        <button onclick="appendSymbol('[')" class="bubble-btn bg-indigo-100 hover:bg-indigo-200 text-indigo-900 font-bold py-2.5 rounded-xl text-lg">[</button>
-                        <button onclick="appendSymbol(']')" class="bubble-btn bg-indigo-100 hover:bg-indigo-200 text-indigo-900 font-bold py-2.5 rounded-xl text-lg">]</button>
-                        <button onclick="appendSymbol('A')" class="bubble-btn bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-2.5 rounded-xl text-lg">A</button>
-                        <button onclick="appendSymbol('B')" class="bubble-btn bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-2.5 rounded-xl text-lg">B</button>
-                        <button onclick="clearSymbol()" class="bubble-btn bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold py-2.5 rounded-xl text-lg"><i class="fa-solid fa-delete-left"></i></button>
-                        <button onclick="appendSymbol('°')" class="bubble-btn bg-indigo-100 hover:bg-indigo-200 text-indigo-900 font-bold py-2.5 rounded-xl text-lg">°</button>
-                        <button onclick="appendSymbol('⊥')" class="bubble-btn bg-indigo-100 hover:bg-indigo-200 text-indigo-900 font-bold py-2.5 rounded-xl text-lg">⊥</button>
-                        <button onclick="appendSymbol('//')" class="bubble-btn bg-indigo-100 hover:bg-indigo-200 text-indigo-900 font-bold py-2.5 rounded-xl text-lg">//</button>
-                        <button onclick="appendSymbol('C')" class="bubble-btn bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-2.5 rounded-xl text-lg">C</button>
-                        <button onclick="appendSymbol('D')" class="bubble-btn bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-2.5 rounded-xl text-lg">D</button>
-                    </div>
-
-                    <button onclick="checkQuizAnswer()" class="w-full bubble-btn bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 rounded-2xl text-base">
-                        Cevabı Kontrol Et <i class="fa-solid fa-paper-plane ml-1"></i>
-                    </button>
                 </div>
             </div>
         </section>
@@ -555,24 +591,148 @@
     </main>
 
     <script>
-        // ================= DURUM YÖNETİMİ (STATE) =================
-        let state = {
-            score: 0,
-            researchRead: new Array(13).fill(false),
-            completedTasks: {
-                research: false,
-                dialogue: false,
-                protractor: false,
-                quiz: false
+        // ================= SABİT RENK HARİTASI (Tailwind CDN için güvenli) =================
+        const colorStyles = {
+            amber: {
+                iconBox: 'bg-amber-500',
+                card: 'bg-gradient-to-br from-amber-50 to-white border-2 border-amber-200',
+                year: 'bg-amber-200 text-amber-900'
             },
-            badges: [
-                { id: 'research', title: 'Tarih Araştırmacısı', desc: 'Zaman çizelgesindeki tüm bilim insanlarını incele.', icon: 'fa-hourglass-half', earned: false },
-                { id: 'story', title: 'Sahne Ustası', desc: 'Karagöz-Hacivat diyalogunu tamamla.', icon: 'fa-masks-theater', earned: false },
-                { id: 'angle', title: 'Açı Kâşifi', desc: 'Açıölçer görevinde hedef açıyı yakala.', icon: 'fa-compass', earned: false },
-                { id: 'symbol', title: 'Sembol Ustası', desc: 'Okula Hazırlık alıştırmalarını tamamla.', icon: 'fa-pen-nib', earned: false },
-                { id: 'unit1', title: 'Geometri Kahramanı', desc: '1. Üniteyi %100 tamamla.', icon: 'fa-crown', earned: false }
-            ]
+            orange: {
+                iconBox: 'bg-orange-500',
+                card: 'bg-gradient-to-br from-orange-50 to-white border-2 border-orange-200',
+                year: 'bg-orange-200 text-orange-900'
+            },
+            sky: {
+                iconBox: 'bg-sky-500',
+                card: 'bg-gradient-to-br from-sky-50 to-white border-2 border-sky-200',
+                year: 'bg-sky-200 text-sky-900'
+            },
+            emerald: {
+                iconBox: 'bg-emerald-500',
+                card: 'bg-gradient-to-br from-emerald-50 to-white border-2 border-emerald-200',
+                year: 'bg-emerald-200 text-emerald-900'
+            },
+            rose: {
+                iconBox: 'bg-rose-500',
+                card: 'bg-gradient-to-br from-rose-50 to-white border-2 border-rose-200',
+                year: 'bg-rose-200 text-rose-900'
+            },
+            indigo: {
+                iconBox: 'bg-indigo-500',
+                card: 'bg-gradient-to-br from-indigo-50 to-white border-2 border-indigo-200',
+                year: 'bg-indigo-200 text-indigo-900'
+            },
+            teal: {
+                iconBox: 'bg-teal-500',
+                card: 'bg-gradient-to-br from-teal-50 to-white border-2 border-teal-200',
+                year: 'bg-teal-200 text-teal-900'
+            },
+            cyan: {
+                iconBox: 'bg-cyan-500',
+                card: 'bg-gradient-to-br from-cyan-50 to-white border-2 border-cyan-200',
+                year: 'bg-cyan-200 text-cyan-900'
+            },
+            violet: {
+                iconBox: 'bg-violet-500',
+                card: 'bg-gradient-to-br from-violet-50 to-white border-2 border-violet-200',
+                year: 'bg-violet-200 text-violet-900'
+            },
+            fuchsia: {
+                iconBox: 'bg-fuchsia-500',
+                card: 'bg-gradient-to-br from-fuchsia-50 to-white border-2 border-fuchsia-200',
+                year: 'bg-fuchsia-200 text-fuchsia-900'
+            },
+            blue: {
+                iconBox: 'bg-blue-500',
+                card: 'bg-gradient-to-br from-blue-50 to-white border-2 border-blue-200',
+                year: 'bg-blue-200 text-blue-900'
+            }
         };
+
+        // ================= DURUM YÖNETİMİ (STATE + localStorage) =================
+        const STORAGE_KEY = 'mat5_game_state_v1';
+        const TOTAL_TIMELINE_STOPS = 13;
+
+        function createDefaultState() {
+            return {
+                score: 0,
+                researchRead: new Array(TOTAL_TIMELINE_STOPS).fill(false),
+                currentDialogue: 0,
+                currentQuiz: 0,
+                quizSolved: [],
+                completedTasks: {
+                    research: false,
+                    dialogue: false,
+                    protractor: false,
+                    quiz: false
+                },
+                badges: [
+                    { id: 'research', title: 'Tarih Araştırmacısı', desc: 'Zaman çizelgesindeki tüm dönem ve bilim insanlarını incele.', icon: 'fa-hourglass-half', earned: false },
+                    { id: 'story', title: 'Sahne Ustası', desc: 'Karagöz-Hacivat diyalogunu tamamla.', icon: 'fa-masks-theater', earned: false },
+                    { id: 'angle', title: 'Açı Kâşifi', desc: 'Açıölçer görevinde hedef açıyı yakala.', icon: 'fa-compass', earned: false },
+                    { id: 'symbol', title: 'Sembol Ustası', desc: 'Okula Hazırlık alıştırmalarını tamamla.', icon: 'fa-pen-nib', earned: false },
+                    { id: 'unit1', title: 'Geometri Kahramanı', desc: '1. Üniteyi %100 tamamla.', icon: 'fa-crown', earned: false }
+                ]
+            };
+        }
+
+        function loadState() {
+            const base = createDefaultState();
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return base;
+                const saved = JSON.parse(raw);
+                if (!saved || typeof saved !== 'object') return base;
+
+                if (typeof saved.score === 'number') base.score = saved.score;
+                if (Array.isArray(saved.researchRead) && saved.researchRead.length === TOTAL_TIMELINE_STOPS) {
+                    base.researchRead = saved.researchRead.map(Boolean);
+                }
+                if (typeof saved.currentDialogue === 'number') base.currentDialogue = saved.currentDialogue;
+                if (typeof saved.currentQuiz === 'number') base.currentQuiz = saved.currentQuiz;
+                if (Array.isArray(saved.quizSolved)) base.quizSolved = saved.quizSolved;
+                if (saved.completedTasks && typeof saved.completedTasks === 'object') {
+                    Object.keys(base.completedTasks).forEach(k => {
+                        base.completedTasks[k] = Boolean(saved.completedTasks[k]);
+                    });
+                }
+                if (Array.isArray(saved.badges)) {
+                    const earnedMap = {};
+                    saved.badges.forEach(b => {
+                        if (b && b.id) earnedMap[b.id] = Boolean(b.earned);
+                    });
+                    base.badges.forEach(b => {
+                        if (earnedMap[b.id]) b.earned = true;
+                    });
+                }
+            } catch (err) {
+                console.warn('Kayıtlı ilerleme okunamadı:', err);
+            }
+            return base;
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    score: state.score,
+                    researchRead: state.researchRead,
+                    currentDialogue: currentDialogue,
+                    currentQuiz: currentQuiz,
+                    quizSolved: state.quizSolved,
+                    completedTasks: state.completedTasks,
+                    badges: state.badges.map(b => ({ id: b.id, earned: b.earned }))
+                }));
+            } catch (err) {
+                console.warn('İlerleme kaydedilemedi:', err);
+            }
+        }
+
+        let state = loadState();
+        let currentTimelineIndex = 0;
+        let currentDialogue = state.currentDialogue || 0;
+        let currentQuiz = state.currentQuiz || 0;
+        let toastTimer = null;
 
         // ================= GÖRÜNÜM & SEKME YÖNETİMİ =================
         function showView(viewName) {
@@ -592,7 +752,6 @@
         }
 
         function switchUnit1Tab(tabName) {
-            // Sıralı ilerleme kilidi kontrolü
             const order = ['research', 'dialogue', 'protractor', 'quiz'];
             const labels = {
                 research: '1. Araştırıyorum',
@@ -640,7 +799,7 @@
             });
         }
 
-        // ================= 0. ARAŞTIRIYORUM (TARİHSEL ZAMAN ÇİZELGESİ) =================
+        // ================= 1. ARAŞTIRIYORUM (TARİHSEL ZAMAN ÇİZELGESİ) =================
         const timelineData = [
             // 1. Zaman Çizgisi: Dönemler (Kronolojik)
             {
@@ -650,7 +809,7 @@
                 desc: 'Ölçme, yapılar, arazi ölçümü ve astronomi çalışmaları yapıldı.',
                 fact: 'Dönem: Eski Medeniyetler (MÖ 3000-MÖ 1500)',
                 icon: 'fa-monument',
-                image: 'image_92ead0.png',
+                image: 'eski-medeniyetler.jpg',
                 color: 'amber'
             },
             {
@@ -660,6 +819,7 @@
                 desc: 'Pisagor, Thales ve Öklid geometrinin temellerini attı.',
                 fact: 'Dönem: Antik Yunan (MÖ 600-MÖ 300)',
                 icon: 'fa-landmark',
+                image: 'antik-yunan.png',
                 color: 'orange'
             },
             {
@@ -669,6 +829,7 @@
                 desc: 'Öklid, “Elementler” eserinde geometrinin ilk sistematik halini yazdı.',
                 fact: 'Dönem: Öklid (MÖ 300)',
                 icon: 'fa-book-open',
+                image: 'oklid-mo300.png',
                 color: 'sky'
             },
             {
@@ -678,6 +839,7 @@
                 desc: 'Harezmi, İbn-i Heysem ve Ömer Hayyam gibi bilim insanları geometriye önemli katkılar yaptı.',
                 fact: 'Dönem: İslam Dünyası (8.-13. Yüzyıl)',
                 icon: 'fa-mosque',
+                image: 'islam-dunyasi.png',
                 color: 'emerald'
             },
             {
@@ -687,6 +849,7 @@
                 desc: 'Geometri, sanat ve mimari ile birleşti. Descartes analitik geometriyi geliştirdi.',
                 fact: 'Dönem: Rönesans (15.-17. Yüzyıl)',
                 icon: 'fa-palette',
+                image: 'ronesans.png',
                 color: 'rose'
             },
             {
@@ -696,6 +859,7 @@
                 desc: 'Geometri, cebir ve teknoloji ile birleşti. Bilgisayar destekli çizim ve uygulamalar yaygınlaştı.',
                 fact: 'Dönem: Modern Dönem (18. YY ve Sonrası)',
                 icon: 'fa-laptop-code',
+                image: 'modern-donem.png',
                 color: 'indigo'
             },
             // 2. Zaman Çizgisi: Bilim İnsanları (Kronolojik)
@@ -706,6 +870,8 @@
                 desc: 'Geometrik ispatların başlangıcına katkı sağladı.',
                 fact: 'Bilim İnsanı: Thales (MÖ 624-546)',
                 icon: 'fa-sun',
+                image: 'thales.png',
+                shape: 'circle',
                 color: 'teal'
             },
             {
@@ -713,17 +879,21 @@
                 short: 'Pisagor',
                 title: 'PİSAGOR',
                 desc: 'Pisagor Teoremi ile geometriye önemli katkı yaptı.',
-                fact: 'Bilim İnsanı: Pisagor (MÖ 570-495) • AÇI',
+                fact: 'Bilim İnsanı: Pisagor (MÖ 570-495)',
                 icon: 'fa-shapes',
+                image: 'pisagor.png',
+                shape: 'circle',
                 color: 'cyan'
             },
             {
                 year: 'MÖ 325-265',
                 short: 'Öklid',
                 title: 'ÖKLİD',
-                desc: '”Elementler” eseriyle geometrinin temelini sistemleştirdi.',
+                desc: '“Elementler” eseriyle geometrinin temelini sistemleştirdi.',
                 fact: 'Bilim İnsanı: Öklid (MÖ 325-265)',
                 icon: 'fa-book-open',
+                image: 'oklid-bilim.png',
+                shape: 'circle',
                 color: 'sky'
             },
             {
@@ -733,6 +903,8 @@
                 desc: 'Geometrik hesaplar ve cebir alanında önemli eserler verdi.',
                 fact: 'Bilim İnsanı: El-Harezmi (780-850)',
                 icon: 'fa-square-root-variable',
+                image: 'el-harezmi.png',
+                shape: 'circle',
                 color: 'emerald'
             },
             {
@@ -742,6 +914,8 @@
                 desc: 'Optik ve geometri alanında deneysel çalışmalar yaptı.',
                 fact: 'Bilim İnsanı: İbn-i Heysem (965-1040)',
                 icon: 'fa-eye',
+                image: 'ibni-heysem.png',
+                shape: 'circle',
                 color: 'violet'
             },
             {
@@ -751,19 +925,22 @@
                 desc: 'Analitik geometriyi geliştirdi.',
                 fact: 'Bilim İnsanı: Descartes (1596-1650)',
                 icon: 'fa-chart-line',
+                image: 'descartes.png',
+                shape: 'circle',
                 color: 'fuchsia'
             },
             {
                 year: '1792-1856',
-                short: 'Lobachesky',
-                title: 'LOBACHESKY',
+                short: 'Lobaçevski',
+                title: 'LOBAÇEVSKİ (Lobachevsky)',
                 desc: 'Öklid dışı geometrinin temellerini attı.',
-                fact: 'Bilim İnsanı: Lobachesky (1792-1856)',
+                fact: 'Bilim İnsanı: Nikolay Lobaçevski (1792-1856)',
                 icon: 'fa-globe',
+                image: 'lobacevski.png',
+                shape: 'circle',
                 color: 'blue'
             }
         ];
-        let currentTimelineIndex = 0;
 
         function initTimeline() {
             const dots1 = document.getElementById('timelineDots1');
@@ -774,6 +951,7 @@
                     <span class="w-4 h-4 rounded-full border-2 border-white shadow transition-all ${i === 0 ? 'bg-amber-600 scale-125' : 'bg-slate-300 group-hover:bg-amber-400'}"></span>
                     <span class="text-[10px] font-bold mt-1 text-slate-600 group-hover:text-amber-700">${item.short}</span>
                     <span class="hidden sm:block text-[9px] text-slate-400">${item.year}</span>
+                    ${item.image ? `<span class="w-12 h-8 rounded-lg overflow-hidden border border-amber-300 shadow-sm mt-1 block"><img src="${item.image}" alt="${item.title}" class="w-full h-full object-cover scale-[1.06]" onerror="this.parentElement.style.display='none';"></span>` : ''}
                 </button>
             `).join('');
 
@@ -784,6 +962,7 @@
                     <span class="w-4 h-4 rounded-full border-2 border-white shadow transition-all bg-slate-300 group-hover:bg-sky-400"></span>
                     <span class="text-[10px] font-bold mt-1 text-slate-600 group-hover:text-sky-700">${item.short}</span>
                     <span class="hidden sm:block text-[9px] text-slate-400">${item.year}</span>
+                    ${item.image ? `<span class="w-11 h-11 rounded-full overflow-hidden border border-sky-300 bg-white shadow-sm mt-1 block"><img src="${item.image}" alt="${item.title}" class="w-full h-full object-contain scale-[1.12]" onerror="this.parentElement.style.display='none';"></span>` : ''}
                 </button>
                 `;
             }).join('');
@@ -791,10 +970,23 @@
             selectTimelineStop(0, false);
         }
 
+        function updateResearchButton() {
+            const count = state.researchRead.filter(Boolean).length;
+            const btn = document.getElementById('completeResearchBtn');
+            if (!btn) return;
+
+            if (count >= timelineData.length || state.completedTasks.research) {
+                btn.className = 'bubble-btn bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-6 py-3 rounded-xl text-sm';
+                btn.innerHTML = 'Oyun Zamanına Geç <i class="fa-solid fa-arrow-right ml-1"></i>';
+            } else {
+                btn.className = 'bubble-btn bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-3 rounded-xl text-sm';
+                btn.innerHTML = `Araştırmayı Tamamla (${count}/${timelineData.length}) <i class="fa-solid fa-arrow-right ml-1"></i>`;
+            }
+        }
+
         function selectTimelineStop(index, awardPoints = true) {
             currentTimelineIndex = Math.max(0, Math.min(timelineData.length - 1, index));
 
-            // İlgili zaman çizgisinin kaydırıcısını güncelle
             if (currentTimelineIndex <= 5) {
                 document.getElementById('timelineSlider1').value = currentTimelineIndex;
             } else {
@@ -802,24 +994,54 @@
             }
 
             const item = timelineData[currentTimelineIndex];
+            const style = colorStyles[item.color] || colorStyles.amber;
 
-            // Detay kartını güncelle
             document.getElementById('timelineYear').textContent = item.year;
+            document.getElementById('timelineYear').className = `text-xs font-bold px-3 py-1 rounded-full ${style.year}`;
             document.getElementById('timelineTitle').textContent = item.title;
             document.getElementById('timelineDesc').textContent = item.desc;
             document.getElementById('timelineFact').textContent = item.fact;
 
             const iconBox = document.getElementById('timelineIconBox');
             if (item.image) {
-                iconBox.innerHTML = `<img src="${item.image}" alt="${item.title}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><i class="fa-solid ${item.icon} hidden items-center justify-center w-full h-full"></i>`;
-                iconBox.className = `w-28 h-24 sm:w-36 sm:h-28 rounded-2xl bg-${item.color}-500 text-white flex items-center justify-center text-4xl shadow-md shrink-0 overflow-hidden border-2 border-white`;
+                if (item.shape === 'circle') {
+                    iconBox.innerHTML = `<img src="${item.image}" alt="${item.title}" class="w-full h-full object-contain scale-[1.12]" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><i class="fa-solid ${item.icon} hidden items-center justify-center w-full h-full"></i>`;
+                    iconBox.className = `w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-white text-slate-700 flex items-center justify-center text-4xl shadow-md shrink-0 overflow-hidden border-2 border-white`;
+                } else {
+                    iconBox.innerHTML = `<img src="${item.image}" alt="${item.title}" class="w-full h-full object-cover scale-[1.06]" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><i class="fa-solid ${item.icon} hidden items-center justify-center w-full h-full"></i>`;
+                    iconBox.className = `w-28 h-24 sm:w-36 sm:h-28 rounded-2xl ${style.iconBox} text-white flex items-center justify-center text-4xl shadow-md shrink-0 overflow-hidden border-2 border-white`;
+                }
             } else {
                 iconBox.innerHTML = `<i class="fa-solid ${item.icon}"></i>`;
-                iconBox.className = `w-20 h-20 rounded-2xl bg-${item.color}-500 text-white flex items-center justify-center text-4xl shadow-md shrink-0`;
+                iconBox.className = `w-20 h-20 rounded-2xl ${style.iconBox} text-white flex items-center justify-center text-4xl shadow-md shrink-0`;
             }
 
             const card = document.getElementById('timelineDetailCard');
-            card.className = `bg-gradient-to-br from-${item.color}-50 to-white border-2 border-${item.color}-200 rounded-3xl p-6 sm:p-8 mb-6 transition-all duration-300 shadow-sm`;
+            card.className = `${style.card} rounded-3xl p-6 sm:p-8 transition-all duration-300 shadow-sm`;
+            const targetBox = document.getElementById(currentTimelineIndex <= 5 ? 'timelineBox1' : 'timelineBox2');
+            if (targetBox) {
+                targetBox.after(card);
+            }
+
+            // İlk kez inceleniyorsa işaretle ve puan ver
+            const isFirstRead = !state.researchRead[currentTimelineIndex];
+            if (isFirstRead) {
+                state.researchRead[currentTimelineIndex] = true;
+                if (awardPoints) {
+                    addScore(5);
+                    showToast(`${item.short} keşfedildi! +5 Altın kazandın.`, '📜');
+                }
+                saveState();
+            }
+
+            const statusBadge = document.getElementById('timelineStatus');
+            if (awardPoints && isFirstRead) {
+                statusBadge.className = 'text-xs font-bold bg-amber-100 text-amber-800 px-3 py-1 rounded-full';
+                statusBadge.innerHTML = '<i class="fa-solid fa-sparkles mr-1"></i> Yeni Keşfedildi (+5)';
+            } else {
+                statusBadge.className = 'text-xs font-bold bg-emerald-100 text-emerald-700 px-3 py-1 rounded-full';
+                statusBadge.innerHTML = '<i class="fa-solid fa-check mr-1"></i> İncelendi';
+            }
 
             // Noktaları güncelle
             timelineData.forEach((_, i) => {
@@ -836,16 +1058,9 @@
                 }
             });
 
-            // İlk kez inceleniyorsa puan ver
-            if (!state.researchRead[currentTimelineIndex]) {
-                state.researchRead[currentTimelineIndex] = true;
-                if (awardPoints) {
-                    addScore(5);
-                    showToast(`${item.short} keşfedildi! +5 Altın kazandın.`, '📜');
-                }
-            }
             const count = state.researchRead.filter(Boolean).length;
             document.getElementById('researchCountText').textContent = `${count} / ${timelineData.length}`;
+            updateResearchButton();
         }
 
         function moveTimeline(step) {
@@ -855,20 +1070,23 @@
         function completeResearch() {
             const count = state.researchRead.filter(Boolean).length;
             if (count < timelineData.length) {
-                showToast(`Önce tüm zaman çizelgesini (${count}/${timelineData.length}) kaydırıp incele!`, '🔍');
+                const unreadIdx = state.researchRead.findIndex(r => !r);
+                showToast(`Önce tüm durakları (${count}/${timelineData.length}) incele! Sıradaki durağa geçiliyor.`, '🔍');
+                if (unreadIdx !== -1) selectTimelineStop(unreadIdx);
                 return;
             }
             if (!state.completedTasks.research) {
                 state.completedTasks.research = true;
                 earnBadge('research');
                 updateProgress();
+                saveState();
                 showToast('Tarihsel yolculuk tamamlandı! Şimdi Oyun Zamanı!', '🎉');
             }
             switchUnit1Tab('dialogue');
         }
 
         function showLockedMsg(name) {
-            showToast(`🔒 "${name}" sonraki adımda eklenecek!`, '⏳');
+            showToast(`"${name}" sonraki adımda eklenecek!`, '⏳');
         }
 
         // ================= TOAST & PUAN / ROZET =================
@@ -877,7 +1095,8 @@
             document.getElementById('toastMessage').textContent = message;
             document.getElementById('toastIcon').textContent = icon;
             toast.classList.remove('hidden');
-            setTimeout(() => {
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
                 toast.classList.add('hidden');
             }, 3000);
         }
@@ -885,6 +1104,7 @@
         function addScore(points) {
             state.score += points;
             document.getElementById('scoreDisplay').textContent = state.score;
+            saveState();
         }
 
         function earnBadge(badgeId) {
@@ -892,6 +1112,7 @@
             if (badge && !badge.earned) {
                 badge.earned = true;
                 updateBadgeUI();
+                saveState();
                 showToast(`Yeni Rozet Kazandın: ${badge.title}!`, '🏆');
             }
         }
@@ -925,6 +1146,7 @@
                     <p class="text-[11px] text-slate-500 mt-1">${b.desc}</p>
                 </div>
             `).join('');
+            restoreResetButton();
             document.getElementById('badgeModal').classList.remove('hidden');
             document.getElementById('badgeModal').classList.add('flex');
         }
@@ -934,7 +1156,40 @@
             document.getElementById('badgeModal').classList.remove('flex');
         }
 
-        // ================= 1. KARAGÖZ-HACİVAT DİYALOG MOTORU =================
+        function showResetConfirm() {
+            document.getElementById('resetArea').innerHTML = `
+                <span class="text-xs font-semibold text-rose-700 mr-2">Emin misin?</span>
+                <button onclick="resetProgress()" class="text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1 rounded-lg mr-1">Evet, sıfırla</button>
+                <button onclick="restoreResetButton()" class="text-xs font-semibold bg-slate-200 hover:bg-slate-300 text-slate-700 px-2.5 py-1 rounded-lg">Vazgeç</button>
+            `;
+        }
+
+        function restoreResetButton() {
+            document.getElementById('resetArea').innerHTML = `
+                <button onclick="showResetConfirm()" class="text-xs font-semibold text-rose-600 hover:text-rose-700 underline">
+                    İlerlemeyi Sıfırla
+                </button>
+            `;
+        }
+
+        function resetProgress() {
+            localStorage.removeItem(STORAGE_KEY);
+            state = createDefaultState();
+            currentDialogue = 0;
+            currentQuiz = 0;
+            currentTimelineIndex = 0;
+            document.getElementById('scoreDisplay').textContent = 0;
+            initTimeline();
+            renderDialogue();
+            renderQuiz();
+            updateBadgeUI();
+            updateProgress();
+            switchUnit1Tab('research');
+            closeBadgeModal();
+            showToast('İlerleme sıfırlandı. Yeni macera başlıyor!', '🔄');
+        }
+
+        // ================= 2. KARAGÖZ-HACİVAT DİYALOG MOTORU =================
         const dialogues = [
             {
                 speaker: 'Karagöz',
@@ -997,32 +1252,28 @@
                         </thead>
                         <tbody>
                             <tr>
-                                <td class="border border-slate-300 p-2">
-                                    <svg viewBox="0 0 120 35" class="w-28 h-8 mx-auto">
-                                        <line x1="20" y1="22" x2="105" y2="22" stroke="#dc2626" stroke-width="2"/>
-                                        <polygon points="108,22 100,18 100,26" fill="#dc2626"/>
-                                        <circle cx="20" cy="22" r="3" fill="#1e3a8a"/>
-                                        <circle cx="88" cy="22" r="3" fill="#1e3a8a"/>
-                                        <text x="16" y="14" font-size="11" font-weight="bold" fill="#1e293b">E</text>
-                                        <text x="84" y="14" font-size="11" font-weight="bold" fill="#1e293b">F</text>
+                                <td class="border border-slate-300 p-2" rowspan="3">
+                                    <svg viewBox="0 0 120 38" class="w-28 h-9 mx-auto">
+                                        <line x1="15" y1="24" x2="105" y2="24" stroke="#dc2626" stroke-width="2"/>
+                                        <polygon points="10,24 18,20 18,28" fill="#dc2626"/>
+                                        <polygon points="110,24 102,20 102,28" fill="#dc2626"/>
+                                        <circle cx="36" cy="24" r="3" fill="#1e3a8a"/>
+                                        <circle cx="84" cy="24" r="3" fill="#1e3a8a"/>
+                                        <text x="32" y="15" font-size="11" font-weight="bold" fill="#1e293b">E</text>
+                                        <text x="80" y="15" font-size="11" font-weight="bold" fill="#1e293b">F</text>
+                                        <text x="106" y="13" font-size="10" font-style="italic" font-weight="bold" fill="#dc2626">d</text>
                                     </svg>
                                 </td>
-                                <td class="border border-slate-300 p-2 font-bold">[EF</td>
-                                <td class="border border-slate-300 p-2">EF ışını</td>
+                                <td class="border border-slate-300 p-2 font-bold">EF</td>
+                                <td class="border border-slate-300 p-2">EF doğrusu</td>
                             </tr>
                             <tr>
-                                <td class="border border-slate-300 p-2">
-                                    <svg viewBox="0 0 120 35" class="w-28 h-8 mx-auto">
-                                        <line x1="15" y1="22" x2="100" y2="22" stroke="#dc2626" stroke-width="2"/>
-                                        <polygon points="12,22 20,18 20,26" fill="#dc2626"/>
-                                        <circle cx="32" cy="22" r="3" fill="#1e3a8a"/>
-                                        <circle cx="100" cy="22" r="3" fill="#1e3a8a"/>
-                                        <text x="28" y="14" font-size="11" font-weight="bold" fill="#1e293b">E</text>
-                                        <text x="96" y="14" font-size="11" font-weight="bold" fill="#1e293b">F</text>
-                                    </svg>
-                                </td>
-                                <td class="border border-slate-300 p-2 font-bold">EF]</td>
-                                <td class="border border-slate-300 p-2">EF ışını</td>
+                                <td class="border border-slate-300 p-2 font-bold">FE</td>
+                                <td class="border border-slate-300 p-2">FE doğrusu</td>
+                            </tr>
+                            <tr>
+                                <td class="border border-slate-300 p-2 font-bold">d</td>
+                                <td class="border border-slate-300 p-2">d doğrusu</td>
                             </tr>
                         </tbody>
                     </table>`
@@ -1081,7 +1332,7 @@
             },
             {
                 speaker: 'Hacivat',
-                text: 'Önemli olan bir ucun sabit, diğer ucun sonsuza gitmesidir. Her iki uçtan hangisinin sonsuza gittiği önemli değil. Fakat (yukarıdaki örnekte gösterildiği gibi) önemli olan husus şu: Işını sembolle gösterirken sabit olan ucu “[” sembolle kapatmalıyız ki, hangi ucun kapalı olduğu bilinsin. Yoksa bu sembolü kullanmazsak herkes ışını, doğru modeli ile karıştırır.'
+                text: 'Önemli olan bir ucun sabit, diğer ucun sonsuza gitmesidir. Her iki uçtan hangisinin sonsuza gittiği önemli değil. Fakat (yukarıdaki örnekte gösterildiği gibi) önemli olan husus şu: Işını sembolle gösterirken sabit olan ucu “[” veya “]” sembolüyle kapatmalıyız ki, hangi ucun kapalı olduğu bilinsin. Yoksa bu sembolü kullanmazsak herkes ışını, doğru modeli ile karıştırır.'
             },
             {
                 speaker: 'Karagöz',
@@ -1130,12 +1381,12 @@
             },
             {
                 speaker: 'Karagöz',
-                text: 'Hacivat, her iki ucu da kapalı olduğu için “[” ve “]” sembolle kapatılmış.'
+                text: 'Hacivat, her iki ucu da kapalı olduğu için “[” ve “]” sembolleriyle kapatılmış.'
             }
         ];
-        let currentDialogue = 0;
 
         function renderDialogue() {
+            currentDialogue = Math.max(0, Math.min(dialogues.length - 1, currentDialogue));
             const d = dialogues[currentDialogue];
             const isHacivat = d.speaker === 'Hacivat';
             document.getElementById('dialogueSpeaker').textContent = d.speaker;
@@ -1159,12 +1410,14 @@
             if (currentDialogue < dialogues.length - 1) {
                 currentDialogue++;
                 renderDialogue();
+                saveState();
             } else {
                 if (!state.completedTasks.dialogue) {
                     state.completedTasks.dialogue = true;
                     addScore(20);
                     earnBadge('story');
                     updateProgress();
+                    saveState();
                     showToast('Diyalog tamamlandı! +20 Altın kazandın.', '🎭');
                 }
                 switchUnit1Tab('protractor');
@@ -1175,10 +1428,11 @@
             if (currentDialogue > 0) {
                 currentDialogue--;
                 renderDialogue();
+                saveState();
             }
         }
 
-        // ================= 2. ETKİLEŞİMLİ AÇIÖLÇER =================
+        // ================= 3. ETKİLEŞİMLİ AÇIÖLÇER =================
         let targetAngle = 60;
 
         function initProtractorTicks() {
@@ -1205,7 +1459,6 @@
             document.getElementById('dynamicRay').setAttribute('x2', x);
             document.getElementById('dynamicRay').setAttribute('y2', y);
 
-            // Açı yayı
             const arcR = 45;
             const ax = cx + arcR * Math.cos(rad);
             const ay = cy - arcR * Math.sin(rad);
@@ -1229,7 +1482,7 @@
         }
 
         function newTargetAngle() {
-            const angles = [30, 45, 60, 90, 120, 135, 150];
+            const angles = [30, 45, 60, 90, 120, 135, 150].filter(a => a !== targetAngle);
             targetAngle = angles[Math.floor(Math.random() * angles.length)];
             const type = targetAngle < 90 ? 'Dar Açı' : targetAngle === 90 ? 'Dik Açı' : 'Geniş Açı';
             document.getElementById('targetAngleText').textContent = `${targetAngle}° (${type}) oluştur!`;
@@ -1242,6 +1495,7 @@
                     state.completedTasks.protractor = true;
                     earnBadge('angle');
                     updateProgress();
+                    saveState();
                 }
                 addScore(20);
                 showToast(`Harika! Tam ${targetAngle}° ölçtün. +20 Altın!`, '📐');
@@ -1251,16 +1505,104 @@
             }
         }
 
-        // ================= 3. ALIŞTIRMA ARENASI =================
+        // ================= 4. OKULA HAZIRLIK / SEMBOL KLAVYESİ =================
         const quizQuestions = [
-            { prompt: 'İki ucu sınırlı olan <strong>AB doğru parçasının</strong> sembolle gösterimini yaz:', answer: '[AB]' },
-            { prompt: '<strong>AB</strong> ve <strong>CD</strong> doğrularının <strong>paralellik</strong> sembolüyle gösterimini yaz:', answer: 'AB//CD' }
+            {
+                id: 'segment',
+                prompt: 'İki ucu sınırlı olan <strong>AB doğru parçasının</strong> sembolle gösterimini yaz:',
+                answers: ['[AB]', '[BA]'],
+                hint: 'İki ucu da kapalı olduğu için köşeli parantez [...] kullanılır.',
+                svg: `<svg viewBox="0 0 160 40" class="w-40 h-10">
+                        <line x1="30" y1="24" x2="130" y2="24" stroke="#4f46e5" stroke-width="3"/>
+                        <circle cx="30" cy="24" r="4" fill="#1e293b"/>
+                        <circle cx="130" cy="24" r="4" fill="#1e293b"/>
+                        <text x="24" y="14" font-size="13" font-weight="bold" fill="#1e293b">A</text>
+                        <text x="125" y="14" font-size="13" font-weight="bold" fill="#1e293b">B</text>
+                      </svg>`
+            },
+            {
+                id: 'ray',
+                prompt: '<strong>A</strong> noktası sabit, <strong>B</strong> yönünde sonsuza giden <strong>AB ışınının</strong> sembolle gösterimini yaz:',
+                answers: ['[AB', 'BA]'],
+                hint: 'Sabit olan A ucunu köşeli parantezle kapat, B yönünü açık bırak.',
+                svg: `<svg viewBox="0 0 160 40" class="w-40 h-10">
+                        <line x1="30" y1="24" x2="135" y2="24" stroke="#dc2626" stroke-width="3"/>
+                        <polygon points="142,24 131,18 131,30" fill="#dc2626"/>
+                        <circle cx="30" cy="24" r="4" fill="#1e293b"/>
+                        <circle cx="110" cy="24" r="4" fill="#1e293b"/>
+                        <text x="24" y="14" font-size="13" font-weight="bold" fill="#1e293b">A</text>
+                        <text x="105" y="14" font-size="13" font-weight="bold" fill="#1e293b">B</text>
+                      </svg>`
+            },
+            {
+                id: 'line',
+                prompt: 'Her iki yönde sonsuza giden <strong>AB doğrusunun</strong> sembolle gösterimini yaz:',
+                answers: ['AB', 'BA'],
+                hint: 'Doğru modelinde uçlarda köşeli parantez kullanılmaz.',
+                svg: `<svg viewBox="0 0 160 40" class="w-40 h-10">
+                        <line x1="22" y1="24" x2="138" y2="24" stroke="#0284c7" stroke-width="3"/>
+                        <polygon points="14,24 25,18 25,30" fill="#0284c7"/>
+                        <polygon points="146,24 135,18 135,30" fill="#0284c7"/>
+                        <circle cx="48" cy="24" r="4" fill="#1e293b"/>
+                        <circle cx="112" cy="24" r="4" fill="#1e293b"/>
+                        <text x="43" y="14" font-size="13" font-weight="bold" fill="#1e293b">A</text>
+                        <text x="107" y="14" font-size="13" font-weight="bold" fill="#1e293b">B</text>
+                      </svg>`
+            },
+            {
+                id: 'parallel',
+                prompt: 'Hiç kesişmeyen <strong>AB</strong> ve <strong>CD</strong> doğrularının <strong>paralellik</strong> sembolüyle gösterimini yaz:',
+                answers: ['AB//CD', 'CD//AB', 'BA//CD', 'AB//DC', 'BA//DC', 'CD//BA', 'DC//AB', 'DC//BA'],
+                hint: 'Paralellik sembolü // iki doğrunun arasına yazılır.',
+                svg: `<svg viewBox="0 0 160 56" class="w-40 h-14">
+                        <line x1="20" y1="18" x2="140" y2="18" stroke="#059669" stroke-width="2.5"/>
+                        <polygon points="14,18 23,13 23,23" fill="#059669"/>
+                        <polygon points="146,18 137,13 137,23" fill="#059669"/>
+                        <text x="44" y="12" font-size="11" font-weight="bold" fill="#1e293b">A</text>
+                        <text x="108" y="12" font-size="11" font-weight="bold" fill="#1e293b">B</text>
+                        <line x1="20" y1="42" x2="140" y2="42" stroke="#059669" stroke-width="2.5"/>
+                        <polygon points="14,42 23,37 23,47" fill="#059669"/>
+                        <polygon points="146,42 137,37 137,47" fill="#059669"/>
+                        <text x="44" y="54" font-size="11" font-weight="bold" fill="#1e293b">C</text>
+                        <text x="108" y="54" font-size="11" font-weight="bold" fill="#1e293b">D</text>
+                      </svg>`
+            },
+            {
+                id: 'perpendicular',
+                prompt: 'Birbirini <strong>90° dik</strong> kesen <strong>AB</strong> ve <strong>CD</strong> doğrularının sembolle gösterimini yaz:',
+                answers: ['AB⊥CD', 'CD⊥AB', 'BA⊥CD', 'AB⊥DC', 'BA⊥DC', 'CD⊥BA', 'DC⊥AB', 'DC⊥BA'],
+                hint: 'Diklik sembolü ⊥ iki doğrunun arasına yazılır.',
+                svg: `<svg viewBox="0 0 160 66" class="w-40 h-16">
+                        <line x1="20" y1="36" x2="140" y2="36" stroke="#7c3aed" stroke-width="2.5"/>
+                        <line x1="80" y1="8" x2="80" y2="58" stroke="#7c3aed" stroke-width="2.5"/>
+                        <rect x="80" y="26" width="10" height="10" fill="none" stroke="#7c3aed" stroke-width="1.5"/>
+                        <circle cx="84" cy="31" r="1.5" fill="#7c3aed"/>
+                        <text x="24" y="30" font-size="11" font-weight="bold" fill="#1e293b">A</text>
+                        <text x="128" y="30" font-size="11" font-weight="bold" fill="#1e293b">B</text>
+                        <text x="64" y="14" font-size="11" font-weight="bold" fill="#1e293b">C</text>
+                        <text x="64" y="58" font-size="11" font-weight="bold" fill="#1e293b">D</text>
+                      </svg>`
+            }
         ];
-        let currentQuiz = 0;
 
         function renderQuiz() {
+            const activeArea = document.getElementById('quizActiveArea');
+            const completeArea = document.getElementById('quizCompleteArea');
+
+            if (currentQuiz >= quizQuestions.length) {
+                activeArea.classList.add('hidden');
+                completeArea.classList.remove('hidden');
+                return;
+            }
+
+            activeArea.classList.remove('hidden');
+            completeArea.classList.add('hidden');
+
+            const q = quizQuestions[currentQuiz];
             document.getElementById('quizIndex').textContent = currentQuiz + 1;
-            document.getElementById('quizPrompt').innerHTML = quizQuestions[currentQuiz].prompt;
+            document.getElementById('quizTotal').textContent = quizQuestions.length;
+            document.getElementById('quizPrompt').innerHTML = q.prompt;
+            document.getElementById('quizVisual').innerHTML = q.svg || '';
             document.getElementById('quizInput').value = '';
         }
 
@@ -1274,15 +1616,25 @@
         }
 
         function checkQuizAnswer() {
+            const q = quizQuestions[currentQuiz];
             const val = document.getElementById('quizInput').value.trim();
-            const correct = quizQuestions[currentQuiz].answer;
-            if (val === correct) {
-                addScore(30);
-                showToast('Doğru cevap! +30 Altın kazandın.', '✅');
-                if (currentQuiz < quizQuestions.length - 1) {
-                    currentQuiz++;
-                    renderQuiz();
+
+            if (!val) {
+                showToast('Önce aşağıdaki tuşlarla cevabını yaz!', '✍️');
+                return;
+            }
+
+            if (q.answers.includes(val)) {
+                if (!state.quizSolved.includes(q.id)) {
+                    state.quizSolved.push(q.id);
+                    addScore(30);
+                    showToast('Doğru cevap! +30 Altın kazandın.', '✅');
                 } else {
+                    showToast('Harika, yine doğru!', '✅');
+                }
+
+                currentQuiz++;
+                if (currentQuiz >= quizQuestions.length) {
                     if (!state.completedTasks.quiz) {
                         state.completedTasks.quiz = true;
                         earnBadge('symbol');
@@ -1290,19 +1642,29 @@
                     }
                     showToast('Tebrikler! 1. Ünite prototipini tamamladın!', '🎉');
                 }
+                saveState();
+                renderQuiz();
             } else {
-                showToast(`Tekrar dene! İpucu: Doğru gösterim ${correct.length} karakterlidir.`, '🤔');
+                showToast(`Tekrar dene! İpucu: ${q.hint}`, '🤔');
             }
+        }
+
+        function restartQuiz() {
+            currentQuiz = 0;
+            saveState();
+            renderQuiz();
         }
 
         // ================= BAŞLANGIÇ =================
         window.onload = function () {
+            document.getElementById('scoreDisplay').textContent = state.score;
             initTimeline();
             initProtractorTicks();
             updateProtractor(45);
             renderDialogue();
             renderQuiz();
             updateBadgeUI();
+            updateProgress();
             updateTabLocks('research');
         };
     </script>
