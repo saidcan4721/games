@@ -453,11 +453,19 @@
                         <div id="dialogueText" class="text-base sm:text-lg text-slate-800 font-medium leading-relaxed"></div>
                     </div>
                     <!-- Kontroller -->
-                    <div class="flex items-center justify-between mt-5">
-                        <span class="text-xs font-bold text-slate-400">
-                            Sahne <span id="dialogueStep">1</span> / <span id="dialogueTotal">17</span>
-                        </span>
-                        <div class="flex gap-2">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mt-5">
+                        <div class="flex items-center gap-3">
+                            <span class="text-xs font-bold text-slate-500 whitespace-nowrap">
+                                Sahne <span id="dialogueStep">1</span> / <span id="dialogueTotal">17</span>
+                            </span>
+                            <div class="w-24 sm:w-36 h-2 bg-slate-200 rounded-full overflow-hidden">
+                                <div id="dialogueProgressBar" class="h-full bg-sky-500 rounded-full transition-all duration-300" style="width: 6%;"></div>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="restartDialogue()" class="bubble-btn bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-300 px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-1.5" title="İlk sahneye dön">
+                                <i class="fa-solid fa-rotate-left"></i> Başa Dön
+                            </button>
                             <button onclick="prevDialogue()" class="bubble-btn bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2.5 rounded-xl text-sm font-bold">
                                 <i class="fa-solid fa-arrow-left mr-1"></i> Geri
                             </button>
@@ -1394,6 +1402,10 @@
             document.getElementById('dialogueText').innerHTML = d.text.replace(/\n/g, '<br>') + (d.extra || '');
             document.getElementById('dialogueStep').textContent = currentDialogue + 1;
             document.getElementById('dialogueTotal').textContent = dialogues.length;
+            const dBar = document.getElementById('dialogueProgressBar');
+            if (dBar) {
+                dBar.style.width = `${Math.round(((currentDialogue + 1) / dialogues.length) * 100)}%`;
+            }
 
             document.getElementById('char-hacivat').classList.toggle('opacity-60', !isHacivat);
             document.getElementById('char-hacivat').classList.toggle('scale-95', !isHacivat);
@@ -1430,6 +1442,13 @@
                 renderDialogue();
                 saveState();
             }
+        }
+
+        function restartDialogue() {
+            currentDialogue = 0;
+            renderDialogue();
+            saveState();
+            showToast('Diyalog başa alındı!', '🔄');
         }
 
         // ================= 3. ETKİLEŞİMLİ AÇIÖLÇER =================
