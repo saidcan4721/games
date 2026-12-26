@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Robo-Kod: Bilişim & Robotik Kodlama Portalı</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-main, #0f172a);
+            background-image: radial-gradient(var(--bg-dot, #1e293b) 1px, transparent 1px);
+            background-size: 20px 20px;
+            color: #f8fafc;
+            transition: background-color 0.3s ease;
+        }
+        /* Tema Değişkenleri */
+        body.theme-default { --bg-main: #0f172a; --bg-dot: #1e293b; }
+        body.theme-forest  { --bg-main: #022c22; --bg-dot: #064e3b; }
+        body.theme-sunset  { --bg-main: #431407; --bg-dot: #7c2d12; }
+        body.theme-neon    { --bg-main: #1e1b4b; --bg-dot: #312e81; }
+        body.theme-gold    { --bg-main: #292524; --bg-dot: #78350f; }
+        body.theme-matrix  { --bg-main: #052e16; --bg-dot: #14532d; }
+
+        /* Konfeti Animasyonu */
+        @keyframes confetti-fall {
+            0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+        .confetti-piece {
+            position: fixed; top: 0; width: 10px; height: 10px; z-index: 100;
+            pointer-events: none; animation: confetti-fall 2.6s linear forwards;
+        }
+        .robot-container {
+            transition: transform 0.25s ease;
+        }
+    </style>
+</head>
+<body class="theme-default min-h-screen flex flex-col">
+
+    <!-- ÜST MENÜ (NAVBAR) -->
+    <header class="sticky top-0 z-40 bg-slate-900/90 backdrop-blur border-b border-slate-700/80 px-4 py-3">
+        <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <button onclick="showView('home')" class="flex items-center gap-2.5 text-left group">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center shadow-lg group-hover:scale-105 transition">
+                    <i class="fa-solid fa-robot text-white text-lg"></i>
+                </div>
+                <div>
+                    <div class="text-base sm:text-lg font-extrabold tracking-tight text-white leading-none">Robo-Kod</div>
+                    <div class="text-[10px] sm:text-xs text-cyan-400 font-semibold">Bilişim & Robotik Portalı</div>
+                </div>
+            </button>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- Puan Göstergesi -->
+                <div class="px-3 py-1.5 rounded-xl bg-slate-800 border border-amber-500/40 flex items-center gap-1.5 text-xs sm:text-sm font-bold text-amber-400">
+                    <i class="fa-solid fa-coins"></i>
+                    <span id="global-score-display">0</span> Puan
+                </div>
+                <button onclick="showView('home')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 border border-slate-700">
+                    <i class="fa-solid fa-house"></i> <span class="hidden sm:inline">Ana Sayfa</span>
+                </button>
+                <button onclick="openMarketModal()" class="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 shadow">
+                    <i class="fa-solid fa-store"></i> <span class="hidden sm:inline">Market</span>
+                </button>
+                <button onclick="openBadgesModal()" class="px-3 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 shadow" title="Başarı Rozetleri">
+                    <i class="fa-solid fa-award"></i> <span class="hidden sm:inline">Rozetler</span>
+                </button>
+                <button onclick="toggleFullScreen()" class="px-2.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs sm:text-sm font-semibold transition shadow" title="Tam Ekran">
+                    <i class="fa-solid fa-expand"></i>
+                </button>
+                <button onclick="openSettingsModal()" class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 shadow">
+                    <i class="fa-solid fa-gear"></i> <span class="hidden sm:inline">Ayarlar</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ANA İÇERİK -->
+    <div class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 sm:py-8">
+
+        <!-- 1. ANA SAYFA (PORTAL) -->
+        <main id="view-home" class="flex flex-col gap-8">
+            <div class="text-center max-w-2xl mx-auto">
+                <span class="inline-block px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-bold mb-3">
+                    Etkileşimli Eğitim & Oyun Platformu
+                </span>
+                <h1 class="text-3xl sm:text-5xl font-extrabold text-white tracking-tight mb-3">
+                    Geleceği <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-purple-400">Kodlayarak</span> Öğren!
+                </h1>
+                <p class="text-slate-300 text-sm sm:text-base">
+                    Bilişim Teknolojileri ve Robotik Kodlama derslerini tamamla, mini sınavlardan +5 puan topla, marketten tema al ve 20 seviyeli robot oyununu aç!
+                </p>
+            </div>
+
+            <!-- İlerleme Çubuğu ve İstatistikler -->
+            <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-4 sm:p-5 max-w-2xl mx-auto w-full shadow-lg">
+                <div class="flex items-center justify-between text-xs sm:text-sm font-bold mb-2">
+                    <span class="text-slate-200"><i class="fa-solid fa-trophy text-amber-400 mr-1.5"></i>Genel İlerleme (Oyun Kilidi)</span>
+                    <span id="progress-text" class="text-cyan-400">0 / 12 Tamamlandı</span>
+                </div>
+                <div class="w-full h-3.5 bg-slate-950 rounded-full overflow-hidden border border-slate-700">
+                    <div id="progress-bar" class="h-full bg-gradient-to-r from-cyan-500 to-emerald-500 transition-all duration-500" style="width: 0%;"></div>
+                </div>
+                <div class="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-slate-700/70 text-center">
+                    <div class="bg-slate-900/60 rounded-xl p-2">
+                        <div class="text-[10px] text-slate-400">Toplanan Çip</div>
+                        <div id="stat-coins" class="text-sm font-bold text-amber-400">0</div>
+                    </div>
+                    <div class="bg-slate-900/60 rounded-xl p-2">
+                        <div class="text-[10px] text-slate-400">Toplam Adım</div>
+                        <div id="stat-steps" class="text-sm font-bold text-cyan-400">0</div>
+                    </div>
+                    <div class="bg-slate-900/60 rounded-xl p-2">
+                        <div class="text-[10px] text-slate-400">Açılan Rozet</div>
+                        <div id="stat-badges" class="text-sm font-bold text-purple-400">0 / 6</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3 Ana Kart -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Robotik Dersleri -->
+                <button onclick="showView('robotik')" class="text-left bg-slate-800/90 hover:bg-slate-800 border-2 border-purple-500/40 hover:border-purple-400 rounded-3xl p-6 transition shadow-xl flex flex-col justify-between gap-4 group">
+                    <div>
+                        <div class="w-14 h-14 rounded-2xl bg-purple-600/20 border border-purple-500/40 flex items-center justify-center text-purple-400 text-2xl mb-4 group-hover:scale-110 transition">
+                            <i class="fa-solid fa-microchip"></i>
+                        </div>
+                        <h2 class="text-xl font-bold text-white mb-1">Robotik Dersleri</h2>
+                        <p class="text-xs sm:text-sm text-slate-300">4 Tema, 4 Mini Sınav ve 1 Büyük Final Sınavı ile robotik dünyasını keşfet.</p>
+                    </div>
+                    <div class="text-xs font-bold text-purple-400 flex items-center gap-1.5">
+                        Derslere Gir <i class="fa-solid fa-arrow-right"></i>
+                    </div>
+                </button>
+
+                <!-- Bilişim Dersleri -->
+                <button onclick="showView('bilisim')" class="text-left bg-slate-800/90 hover:bg-slate-800 border-2 border-cyan-500/40 hover:border-cyan-400 rounded-3xl p-6 transition shadow-xl flex flex-col justify-between gap-4 group">
+                    <div>
+                        <div class="w-14 h-14 rounded-2xl bg-cyan-600/20 border border-cyan-500/40 flex items-center justify-center text-cyan-400 text-2xl mb-4 group-hover:scale-110 transition">
+                            <i class="fa-solid fa-laptop-code"></i>
+                        </div>
+                        <h2 class="text-xl font-bold text-white mb-1">Bilişim Dersleri</h2>
+                        <p class="text-xs sm:text-sm text-slate-300">6 Tema, 6 Mini Sınav ve 1 Büyük Final Sınavı ile bilişim temellerini öğren.</p>
+                    </div>
+                    <div class="text-xs font-bold text-cyan-400 flex items-center gap-1.5">
+                        Derslere Gir <i class="fa-solid fa-arrow-right"></i>
+                    </div>
+                </button>
+
+                <!-- Kodlama Oyunu (Kilitli/Açık) -->
+                <button id="game-card" onclick="tryOpenGame()" class="relative overflow-hidden text-left bg-slate-800/90 hover:bg-slate-800 border-2 border-slate-600 rounded-3xl p-6 transition shadow-xl flex flex-col justify-between gap-4 group">
+                    <div>
+                        <div class="w-14 h-14 rounded-2xl bg-emerald-600/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 text-2xl mb-4 group-hover:scale-110 transition">
+                            <i class="fa-solid fa-gamepad"></i>
+                        </div>
+                        <h2 class="text-xl font-bold text-white mb-1">Kodlama Oyunu (20 Seviye)</h2>
+                        <p class="text-xs sm:text-sm text-slate-300">Blok komutlarla robotu yönlendir, çipleri topla ve kendi haritanı tasarla!</p>
+                    </div>
+                    <div class="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
+                        Oyunu Başlat <i class="fa-solid fa-play"></i>
+                    </div>
+                    <!-- Kilit Ekranı -->
+                    <div id="game-lock-overlay" class="absolute inset-0 bg-slate-950/80 backdrop-blur-[2px] flex flex-col items-center justify-center p-4 text-center">
+                        <i class="fa-solid fa-lock text-3xl text-amber-400 mb-2"></i>
+                        <div class="text-sm font-bold text-white">Oyun Kilitli</div>
+                        <div id="game-lock-reason" class="text-xs text-slate-300 mt-1">12 sınav kaldı. (%100 bitir!)</div>
+                    </div>
+                </button>
+            </div>
+        </main>
+
+        <!-- 2. ROBOTİK DERSLERİ -->
+        <main id="view-robotik" class="hidden flex-col gap-6">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-white"><i class="fa-solid fa-microchip text-purple-400 mr-2"></i>Robotik Kodlama Dersleri</h2>
+                    <p class="text-xs sm:text-sm text-slate-400 mt-1">4 temayı incele ve mini sınavları %100 bitirerek Büyük Sınavı aç!</p>
+                </div>
+                <button onclick="showView('home')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold border border-slate-600">
+                    <i class="fa-solid fa-arrow-left mr-1"></i> Geri Dön
+                </button>
+            </div>
+            <div id="robotik-themes-container" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+            <div id="robotik-big-exam-container" class="mt-2"></div>
+        </main>
+
+        <!-- 3. BİLİŞİM DERSLERİ -->
+        <main id="view-bilisim" class="hidden flex-col gap-6">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-white"><i class="fa-solid fa-laptop-code text-cyan-400 mr-2"></i>Bilişim Teknolojileri Dersleri</h2>
+                    <p class="text-xs sm:text-sm text-slate-400 mt-1">6 temayı incele ve mini sınavları %100 bitirerek Büyük Sınavı aç!</p>
+                </div>
+                <button onclick="showView('home')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold border border-slate-600">
+                    <i class="fa-solid fa-arrow-left mr-1"></i> Geri Dön
+                </button>
+            </div>
+            <!-- Hızlı Arama Çubuğu -->
+            <div class="relative">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400 text-xs"></i>
+                <input type="text" id="bilisim-search" oninput="renderThemes()" placeholder="Bilişim konularında ara..." class="w-full bg-slate-900/80 border border-slate-700 rounded-xl pl-9 pr-4 py-2 text-xs text-white focus:outline-none focus:border-cyan-500">
+            </div>
+            <div id="bilisim-themes-container" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+            <div id="bilisim-big-exam-container" class="mt-2"></div>
+        </main>
+
+        <!-- 4. ROBOTİK KODLAMA OYUNU -->
+        <main id="view-game" class="hidden flex-col gap-6">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-2xl font-extrabold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-gamepad text-emerald-400"></i> Robo-Kod Oyunu
+                        <span id="level-display" class="text-sm font-bold bg-slate-800 px-3 py-1 rounded-xl border border-slate-700 text-cyan-400">1 / 20</span>
+                    </h2>
+                    <p id="hint-text" class="text-xs text-amber-300 mt-1"></p>
+                </div>
+                <button onclick="showView('home')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold border border-slate-600">
+                    <i class="fa-solid fa-arrow-left mr-1"></i> Ana Sayfa
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- Oyun Tahtası -->
+                <div class="lg:col-span-7 flex flex-col items-center gap-3">
+                    <!-- Seviye & Araçlar -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-800/80 px-3 py-2 rounded-2xl border border-slate-700 w-full max-w-[440px]">
+                        <div class="flex items-center gap-1">
+                            <button onclick="changeLevel(-1)" class="px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold"><i class="fa-solid fa-chevron-left"></i></button>
+                            <select id="level-selector" onchange="jumpToLevel(this.value)" class="bg-slate-900 border border-slate-600 rounded-lg px-2 py-1 text-xs text-cyan-400 font-bold"></select>
+                            <button onclick="changeLevel(1)" class="px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold"><i class="fa-solid fa-chevron-right"></i></button>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span id="compass-display" class="text-[11px] font-bold text-amber-400 bg-slate-900 px-2 py-1 rounded-lg border border-slate-700">Yön: Doğu</span>
+                            <button onclick="generateRandomMap()" class="px-2.5 py-1 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold" title="Rastgele Harita">
+                                <i class="fa-solid fa-shuffle"></i>
+                            </button>
+                            <button onclick="showSmartHint()" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold" title="Akıllı İpucu">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 5x5 Izgara -->
+                    <div id="game-grid" class="grid grid-cols-5 gap-2 bg-slate-900/90 p-3 rounded-3xl border-2 border-slate-700 shadow-2xl w-full max-w-[440px] aspect-square"></div>
+
+                    <!-- Harita Düzenleme -->
+                    <div class="flex flex-wrap items-center justify-center gap-2 bg-slate-800/80 px-4 py-2 rounded-2xl border border-slate-700 w-full max-w-[440px]">
+                        <span class="text-[11px] font-semibold text-slate-300 mr-1">Harita Aracı:</span>
+                        <button onclick="setEditTool('wall')" id="tool-wall" class="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold"><i class="fa-solid fa-triangle-exclamation text-rose-400 mr-1"></i>Engel</button>
+                        <button onclick="setEditTool('coin')" id="tool-coin" class="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold"><i class="fa-solid fa-microchip text-amber-400 mr-1"></i>Çip</button>
+                        <button onclick="setEditTool('none')" id="tool-none" class="px-3 py-1.5 rounded-xl bg-cyan-600 text-white text-xs font-bold">Kapalı</button>
+                    </div>
+                </div>
+
+                <!-- Komut Paneli -->
+                <div class="lg:col-span-5 bg-slate-800/90 border border-slate-700 rounded-3xl p-5 flex flex-col gap-4 shadow-xl">
+                    <div>
+                        <h3 class="text-sm font-bold text-white mb-2">Komut Blokları</h3>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button onclick="addCommand('MOVE')" class="py-3 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs flex flex-col items-center gap-1 shadow transition">
+                                <i class="fa-solid fa-arrow-up text-base"></i> İleri Git
+                            </button>
+                            <button onclick="addCommand('LEFT')" class="py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex flex-col items-center gap-1 shadow transition">
+                                <i class="fa-solid fa-rotate-left text-base"></i> Sola Dön
+                            </button>
+                            <button onclick="addCommand('RIGHT')" class="py-3 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs flex flex-col items-center gap-1 shadow transition">
+                                <i class="fa-solid fa-rotate-right text-base"></i> Sağa Dön
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between mt-1">
+                        <span class="text-xs font-semibold text-slate-300">Komut Sırası (<span id="cmd-count">0</span>)</span>
+                        <div class="flex items-center gap-2">
+                            <button onclick="undoCommand()" class="text-xs text-amber-400 hover:text-amber-300 font-bold"><i class="fa-solid fa-delete-left"></i> Geri Al</button>
+                            <button onclick="clearCommands()" class="text-xs text-rose-400 hover:text-rose-300 font-bold">Temizle</button>
+                        </div>
+                    </div>
+
+                    <div id="command-queue" class="bg-slate-950/90 border border-slate-700 rounded-2xl p-3 min-h-[120px] flex flex-wrap content-start gap-2"></div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="runCommands()" class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg transition">
+                            <i class="fa-solid fa-play"></i> Çalıştır
+                        </button>
+                        <button onclick="initLevel()" class="py-3 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm flex items-center justify-center gap-2 transition">
+                            <i class="fa-solid fa-rotate-right"></i> Sıfırla
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- BİLGİ MESAJI MODALI -->
+    <div id="modal-overlay" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-slate-800 border-2 border-cyan-500/50 rounded-3xl p-6 sm:p-8 max-w-sm w-full text-center shadow-2xl">
+            <i id="modal-icon" class="fa-solid fa-circle-info text-4xl text-cyan-400 mb-3"></i>
+            <h3 id="modal-title" class="text-xl font-bold text-white mb-2">Bilgi</h3>
+            <p id="modal-desc" class="text-slate-300 text-sm mb-5"></p>
+            <button onclick="closeModal()" class="w-full py-3 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-sm transition">
+                Tamam
+            </button>
+        </div>
+    </div>
+
+    <!-- QUİZ MODALI -->
+    <div id="quiz-modal-overlay" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-slate-800 border-2 border-purple-500/50 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl flex flex-col gap-4">
+            <div class="flex items-center justify-between">
+                <h3 id="quiz-title" class="text-lg font-bold text-white">Mini Sınav</h3>
+                <button onclick="closeQuizModal()" class="text-slate-400 hover:text-white text-lg"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="flex items-center justify-between text-xs text-slate-400 border-b border-slate-700 pb-2">
+                <span id="quiz-progress">Soru 1 / 2</span>
+                <div class="flex items-center gap-2">
+                    <button id="joker-btn" onclick="useJoker()" class="px-2 py-0.5 rounded-lg bg-amber-600/30 border border-amber-500/50 text-amber-300 font-bold hover:bg-amber-600/50 transition">%50 Joker</button>
+                    <span class="text-amber-400 font-semibold">Her doğru +5 Puan!</span>
+                </div>
+            </div>
+            <p id="quiz-question" class="text-white text-sm sm:text-base font-medium leading-relaxed"></p>
+            <div id="quiz-options" class="flex flex-col gap-2"></div>
+        </div>
+    </div>
+
+    <!-- MARKET MODALI -->
+    <div id="market-modal-overlay" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-slate-800 border-2 border-amber-500/50 rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl flex flex-col gap-4">
+            <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+                <h3 class="text-xl font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-store text-amber-400"></i> Tema Marketi
+                </h3>
+                <div class="flex items-center gap-3">
+                    <span class="text-xs font-bold text-amber-400 bg-slate-900 px-3 py-1 rounded-xl border border-amber-500/40">
+                        <span id="market-score-display">0</span> Puan
+                    </span>
+                    <button onclick="closeMarketModal()" class="text-slate-400 hover:text-white text-xl"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+            </div>
+            <div id="market-items-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[340px] overflow-y-auto pr-1"></div>
+        </div>
+    </div>
+
+    <!-- AYARLAR MODALI -->
+    <div id="settings-modal-overlay" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-slate-800 border-2 border-slate-600 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl flex flex-col gap-4">
+            <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+                <h3 class="text-xl font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-gear text-slate-300"></i> Ayarlar
+                </h3>
+                <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-white text-xl"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="flex items-center justify-between bg-slate-900/70 p-4 rounded-2xl border border-slate-700">
+                <div>
+                    <div class="text-sm font-bold text-white">Ses Efektleri</div>
+                    <div class="text-xs text-slate-400">Tıklama ve oyun sesleri</div>
+                </div>
+                <button id="sound-toggle-btn" onclick="toggleSound()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Açık</button>
+            </div>
+            <div class="flex items-center justify-between bg-slate-900/70 p-4 rounded-2xl border border-slate-700">
+                <div>
+                    <div class="text-sm font-bold text-white">Robot Görünümü</div>
+                    <div class="text-xs text-slate-400">Oyun içi karakter simgesi</div>
+                </div>
+                <select id="robot-skin-select" onchange="changeRobotSkin(this.value)" class="bg-slate-800 border border-slate-600 rounded-xl px-2 py-1.5 text-xs text-white font-bold">
+                    <option value="fa-robot">Klasik Robot</option>
+                    <option value="fa-user-astronaut">Astronot</option>
+                    <option value="fa-microchip">Çip</option>
+                    <option value="fa-bolt">Şimşek</option>
+                </select>
+            </div>
+            <div class="flex items-center justify-between bg-slate-900/70 p-4 rounded-2xl border border-slate-700">
+                <div>
+                    <div class="text-sm font-bold text-white">Robot Hızı</div>
+                    <div class="text-xs text-slate-400">Hareket animasyon hızı</div>
+                </div>
+                <select onchange="moveDelay = parseInt(this.value, 10)" class="bg-slate-800 border border-slate-600 rounded-xl px-2 py-1.5 text-xs text-white font-bold">
+                    <option value="550">Yavaş</option>
+                    <option value="320" selected>Normal</option>
+                    <option value="150">Hızlı</option>
+                </select>
+            </div>
+            <button onclick="resetAllProgress()" class="w-full py-2.5 rounded-xl bg-rose-600/20 hover:bg-rose-600/40 border border-rose-500/40 text-rose-300 font-bold text-xs transition">
+                <i class="fa-solid fa-trash mr-1"></i> Tüm İlerlemeyi Sıfırla
+            </button>
+        </div>
+    </div>
+
+    <!-- ROZETLER MODALI -->
+    <div id="badges-modal-overlay" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-slate-800 border-2 border-purple-500/50 rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl flex flex-col gap-4">
+            <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+                <h3 class="text-xl font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-award text-purple-400"></i> Başarı Rozetleri
+                </h3>
+                <button onclick="closeBadgesModal()" class="text-slate-400 hover:text-white text-xl"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="badges-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[320px] overflow-y-auto pr-1"></div>
+            <button onclick="closeBadgesModal()" class="w-full py-3 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-sm transition">
+                Kapat
+            </button>
+        </div>
+    </div>
+
+    <!-- TOAST BİLDİRİM ALANI -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        // --- Ses Efektleri (Web Audio API) ---
+        let soundEnabled = true;
+        let audioCtx = null;
+        function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                const now = audioCtx.currentTime;
+                if (type === 'click') { osc.frequency.setValueAtTime(520, now); gain.gain.setValueAtTime(0.05, now); osc.start(now); osc.stop(now + 0.06); }
+                if (type === 'move')  { osc.frequency.setValueAtTime(340, now); gain.gain.setValueAtTime(0.06, now); osc.start(now); osc.stop(now + 0.08); }
+                if (type === 'coin')  { osc.frequency.setValueAtTime(880, now); osc.frequency.exponentialRampToValueAtTime(1320, now + 0.12); gain.gain.setValueAtTime(0.08, now); osc.start(now); osc.stop(now + 0.15); }
+                if (type === 'win')   { osc.frequency.setValueAtTime(523, now); osc.frequency.setValueAtTime(659, now + 0.1); osc.frequency.setValueAtTime(784, now + 0.2); gain.gain.setValueAtTime(0.08, now); osc.start(now); osc.stop(now + 0.35); }
+                if (type === 'crash') { osc.type = 'sawtooth'; osc.frequency.setValueAtTime(150, now); gain.gain.setValueAtTime(0.08, now); osc.start(now); osc.stop(now + 0.2); }
+            } catch (e) {}
+        }
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('sound-toggle-btn');
+            btn.textContent = soundEnabled ? 'Açık' : 'Kapalı';
+            btn.className = `px-4 py-2 rounded-xl text-white text-xs font-bold ${soundEnabled ? 'bg-emerald-600' : 'bg-rose-600'}`;
+        }
+
+        // --- Ders Müfredatı ---
+        const ROBOTIK_THEMES = [
+            { id: 'r1', title: '1. Tema: Robotik Sistemlere Giriş', topics: ['Robotik Kavramı', 'Günlük Hayatta Robotik', 'Robotik Sistemlerde Etik', 'Algoritmik Düşünme'] },
+            { id: 'r2', title: '2. Tema: Geliştirme Ortamları & Bileşenler', topics: ['Çevrim İçi Kodlama (mBlock, Scratch)', 'Veri Türleri ve Değişkenler', 'Mikrodenetleyiciler (Arduino)', 'Sensörler ve Motorlar'] },
+            { id: 'r3', title: '3. Tema: Robotik Devre Tasarımı', topics: ['Benzetim (Tinkercad)', 'Devre Modeli Geliştirme', 'Kodlama, Test ve Hata Ayıklama'] },
+            { id: 'r4', title: '4. Tema: Farklı Düzeylerde Uygulamalar', topics: ['Uygulama ve Proje Geliştirme', 'Fiziksel ve Sanal Robotik Projeler'] }
+        ];
+        const BILISIM_THEMES = [
+            { id: 'b1', title: '1. Tema: Bilişim Teknolojilerinin Yeri', topics: ['Sınıflandırma', 'Dijital Sağlık & Ergonomi', 'Dijital Vatandaşlık', 'Yapay Zekâya Giriş', 'Donanım & İşletim Sistemleri', 'Dosya & Klasör Yönetimi'] },
+            { id: 'b2', title: '2. Tema: Dijital Ürün Tasarımı', topics: ['Görsel Düzenleme', 'Kelime İşlemci', 'Sunum Programları'] },
+            { id: 'b3', title: '3. Tema: Bilgisayar Ağları ve İletişim', topics: ['Ağ Bileşenleri (Modem, Router)', 'LAN / WAN Bağlantıları', 'Bilgi Kaynakları ve Arama'] },
+            { id: 'b4', title: '4. Tema: Bilişim Etiği ve Siber Güvenlik', topics: ['Etik ve Telif Hakları', 'Gizlilik ve Siber Güvenlik'] },
+            { id: 'b5', title: '5. Tema: Yapay Zekâ', topics: ['Yapay Zekâ Uygulamaları', 'Yapay Zekâda Etik ve Güvenlik'] },
+            { id: 'b6', title: '6. Tema: Yazılım Tasarımı ve Programlama', topics: ['Algoritmik Düşünme', 'Test & Hata Ayıklama', 'Sabit, Değişken, Operatör', 'Blok Tabanlı Programlama'] }
+        ];
+
+        // --- Sınav Soruları ---
+        const QUIZZES = {
+            r1: { title: 'Robotik 1. Tema Mini Sınavı', questions: [
+                { q: 'Bir problemi çözmek için izlenen adım adım yola ne denir?', opts: ['Algoritma', 'Donanım', 'Ekran'], ans: 0 },
+                { q: 'Robotların tarım, sağlık ve sanayide kullanılması hangisini artırır?', opts: ['Verimliliği', 'Hata Payını', 'Yavaşlığı'], ans: 0 }
+            ]},
+            r2: { title: 'Robotik 2. Tema Mini Sınavı', questions: [
+                { q: 'Çevreden ışık veya mesafe gibi verileri algılayan parça nedir?', opts: ['Sensör (Algılayıcı)', 'Pil', 'Kablo'], ans: 0 },
+                { q: 'Hangisi blok tabanlı bir kodlama ortamıdır?', opts: ['Scratch / mBlock', 'Not Defteri', 'Hesap Makinesi'], ans: 0 }
+            ]},
+            r3: { title: 'Robotik 3. Tema Mini Sınavı', questions: [
+                { q: 'Sanal olarak robotik devre kurmamızı sağlayan araç hangisidir?', opts: ['Tinkercad', 'Paint', 'Word'], ans: 0 },
+                { q: 'Kodlardaki hataları bulup düzeltme işlemine ne denir?', opts: ['Hata Ayıklama (Debugging)', 'Kapatma', 'Silme'], ans: 0 }
+            ]},
+            r4: { title: 'Robotik 4. Tema Mini Sınavı', questions: [
+                { q: 'Yazılım ve donanımın birleşerek bir problemi çözmesine ne denir?', opts: ['Robotik Proje', 'Metin Belgesi', 'Sunum'], ans: 0 },
+                { q: 'Bir proje geliştirirken ilk adım ne olmalıdır?', opts: ['Problemi Belirlemek', 'Rastgele Kablo Takmak', 'Kapatmak'], ans: 0 }
+            ]},
+            rbig: { title: 'Robotik Kodlama Büyük Sınavı (Final)', questions: [
+                { q: '1) Mesafeyi ölçmek için hangi sensör kullanılır?', opts: ['Ultrasonik Sensör', 'Buzzer', 'LED'], ans: 0 },
+                { q: '2) Program içinde değeri değişebilen veri tutucuya ne denir?', opts: ['Değişken', 'Sabit', 'Monitör'], ans: 0 },
+                { q: '3) Tinkercad ne amaçla kullanılır?', opts: ['Devre Simülasyonu', 'Müzik Dinleme', 'Fotoğraf Çekme'], ans: 0 },
+                { q: '4) Bir işlemi belirli sayıda tekrarlamak için ne kullanılır?', opts: ['Döngü', 'Durdur', 'Yazdır'], ans: 0 },
+                { q: '5) Robotik sistemlerde güvenlik ve kurallara uymak nedir?', opts: ['Robotik Etik', 'Oyun', 'Hata'], ans: 0 }
+            ]},
+            b1: { title: 'Bilişim 1. Tema Mini Sınavı', questions: [
+                { q: 'Bilgisayarın elle tutulabilen fiziksel parçalarına ne denir?', opts: ['Donanım', 'Yazılım', 'İnternet'], ans: 0 },
+                { q: 'Doğru oturma pozisyonu ve sağlıklı teknoloji kullanımı hangisidir?', opts: ['Ergonomi', 'Virüs', 'Parola'], ans: 0 }
+            ]},
+            b2: { title: 'Bilişim 2. Tema Mini Sınavı', questions: [
+                { q: 'Metin belgesi hazırlamak için hangi program kullanılır?', opts: ['Kelime İşlemci', 'Tarayıcı', 'Antivirüs'], ans: 0 },
+                { q: 'Slayt hazırlamak için hangisi kullanılır?', opts: ['Sunum Programı', 'Hesap Makinesi', 'Klasör'], ans: 0 }
+            ]},
+            b3: { title: 'Bilişim 3. Tema Mini Sınavı', questions: [
+                { q: 'Aynı odadaki bilgisayarların kurduğu ağa ne denir?', opts: ['LAN (Yerel Alan Ağı)', 'WAN', 'USB'], ans: 0 },
+                { q: 'Evlerde internete bağlanmayı sağlayan cihaz hangisidir?', opts: ['Modem', 'Klavye', 'Yazıcı'], ans: 0 }
+            ]},
+            b4: { title: 'Bilişim 4. Tema Mini Sınavı', questions: [
+                { q: 'İnternette bıraktığımız tüm izlere ne denir?', opts: ['Dijital Ayak İzi', 'Donanım', 'Dosya'], ans: 0 },
+                { q: 'Hangisi güçlü bir parola örneğidir?', opts: ['R0b0!2026*', '123456', 'adimsoyadim'], ans: 0 }
+            ]},
+            b5: { title: 'Bilişim 5. Tema Mini Sınavı', questions: [
+                { q: 'İnsan zekâsını taklit eden sistemlere ne denir?', opts: ['Yapay Zekâ', 'Fare', 'Kablo'], ans: 0 },
+                { q: 'Yapay zekâ kullanırken hangisine dikkat etmeliyiz?', opts: ['Gizlilik ve Etik', 'Şifre Paylaşmaya', 'Bilgisayarı Kırmaya'], ans: 0 }
+            ]},
+            b6: { title: 'Bilişim 6. Tema Mini Sınavı', questions: [
+                { q: 'Algoritmaların şekillerle gösterilmesine ne denir?', opts: ['Akış Şeması', 'Tablo', 'Dosya'], ans: 0 },
+                { q: 'Karar yapıları hangi kelimeyle ifade edilir?', opts: ['Eğer (If)', 'Sil', 'Yazdır'], ans: 0 }
+            ]},
+            bbig: { title: 'Bilişim Teknolojileri Büyük Sınavı (Final)', questions: [
+                { q: '1) Hangi donanım yerel ağı (LAN) internete bağlar?', opts: ['Modem / Router', 'Fare', 'Ekran'], ans: 0 },
+                { q: '2) Başkalarının emeğine saygı duyup izinsiz kullanmamak nedir?', opts: ['Telif Hakkı', 'Siber Zorbalık', 'Virüs'], ans: 0 },
+                { q: '3) Şekillerle çizilen algoritma gösterimine ne denir?', opts: ['Akış Şeması', 'Dosya Uzantısı', 'RAM'], ans: 0 },
+                { q: '4) Hangisi kişisel verileri korumak için doğrudur?', opts: ['Güçlü Parola', 'Şifreyi Yazmak', 'Her Linke Tıklamak'], ans: 0 },
+                { q: '5) Yapay zekâ sistemleri verileri işleyerek ne yapar?', opts: ['Öğrenir ve Tahmin Eder', 'Sadece Çıktı Alır', 'Hiçbir Şey'], ans: 0 }
+            ]}
+        };
+
+        // --- Genel Durum ---
+        let completedQuizzes = new Set();
+        let activeQuizId = null, activeQuizQIdx = 0, activeQuizCorrect = 0;
+        let score = 0, totalCoinsCollected = 0, totalStepsTaken = 0;
+        let robotSkin = 'fa-robot', jokerUsed = false;
+        let ownedThemes = new Set(['theme-default']), activeTheme = 'theme-default';
+
+        // --- LocalStorage ---
+        function saveProgress() {
+            try {
+                localStorage.setItem('robokod_save_v1', JSON.stringify({
+                    score, completedQuizzes: Array.from(completedQuizzes),
+                    ownedThemes: Array.from(ownedThemes), activeTheme,
+                    totalCoinsCollected, totalStepsTaken, robotSkin
+                }));
+            } catch (e) {}
+        }
+        function loadProgress() {
+            try {
+                const raw = localStorage.getItem('robokod_save_v1');
+                if (!raw) return;
+                const d = JSON.parse(raw);
+                score = d.score || 0;
+                completedQuizzes = new Set(d.completedQuizzes || []);
+                ownedThemes = new Set(d.ownedThemes || ['theme-default']);
+                activeTheme = d.activeTheme || 'theme-default';
+                totalCoinsCollected = d.totalCoinsCollected || 0;
+                totalStepsTaken = d.totalStepsTaken || 0;
+                robotSkin = d.robotSkin || 'fa-robot';
+                const sel = document.getElementById('robot-skin-select');
+                if (sel) sel.value = robotSkin;
+            } catch (e) {}
+        }
+
+        // --- Toast & Konfeti & Tam Ekran ---
+        function showToast(msg, color = 'bg-cyan-600') {
+            const c = document.getElementById('toast-container');
+            if (!c) return;
+            const t = document.createElement('div');
+            t.className = `${color} text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-lg transition opacity-100`;
+            t.textContent = msg;
+            c.appendChild(t);
+            setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 2500);
+        }
+        function triggerConfetti() {
+            const colors = ['#facc15', '#22c55e', '#38bdf8', '#a855f7', '#f43f5e'];
+            for (let i = 0; i < 35; i++) {
+                const p = document.createElement('div');
+                p.className = 'confetti-piece rounded-sm';
+                p.style.left = Math.random() * 100 + 'vw';
+                p.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                p.style.animationDuration = (1.5 + Math.random() * 1.5) + 's';
+                document.body.appendChild(p);
+                setTimeout(() => p.remove(), 3000);
+            }
+        }
+        function toggleFullScreen() {
+            try {
+                if (!document.fullscreenElement) {
+                    const req = document.documentElement.requestFullscreen?.();
+                    if (req && typeof req.catch === 'function') {
+                        req.catch(() => showToast('Bu önizleme penceresinde tam ekran modu kısıtlı.', 'bg-amber-600'));
+                    }
+                } else {
+                    const exit = document.exitFullscreen?.();
+                    if (exit && typeof exit.catch === 'function') {
+                        exit.catch(() => {});
+                    }
+                }
+            } catch (e) {
+                showToast('Bu önizleme penceresinde tam ekran modu kısıtlı.', 'bg-amber-600');
+            }
+        }
+
+        // --- 20 Seviyeli Robotik Oyun ---
+        const GRID_SIZE = 5;
+        const LEVELS = Array.from({ length: 20 }, (_, i) => ({
+            start: { x: 0, y: 0, dir: 1 },
+            goal: { x: 4, y: 4 },
+            walls: i === 0 ? [] : [`${(i % 3) + 1},1`, `2,${(i % 2) + 2}`, ...(i > 5 ? [`3,2`] : [])],
+            coins: [`1,${(i % 3)}`, `3,${(i % 2) + 1}`],
+            hint: `Seviye ${i + 1}: Çipleri topla ve yeşil bayrağa ulaş!`
+        }));
+
+        let currentLevelIdx = 0, robotState = { x: 0, y: 0, dir: 1 };
+        let activeWalls = new Set(), activeCoins = new Set();
+        let commands = [], isRunning = false, moveDelay = 320, editTool = 'none';
+
+        function setEditTool(tool) {
+            editTool = tool;
+            ['wall', 'coin', 'none'].forEach(t => {
+                const b = document.getElementById('tool-' + t);
+                if (b) b.className = t === tool ? 'px-3 py-1.5 rounded-xl bg-cyan-600 text-white text-xs font-bold' : 'px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold';
+            });
+        }
+        function initLevel() {
+            const level = LEVELS[currentLevelIdx];
+            robotState = { ...level.start };
+            activeWalls = new Set(level.walls);
+            activeCoins = new Set(level.coins);
+            commands = [];
+            const sel = document.getElementById('level-selector');
+            if (sel && sel.options.length === 0) {
+                LEVELS.forEach((_, idx) => {
+                    const opt = document.createElement('option');
+                    opt.value = idx; opt.textContent = `Seviye ${idx + 1}`;
+                    sel.appendChild(opt);
+                });
+            }
+            if (sel) sel.value = currentLevelIdx;
+            document.getElementById('level-display').textContent = `${currentLevelIdx + 1} / ${LEVELS.length}`;
+            document.getElementById('hint-text').textContent = level.hint;
+            updateScoreUI(); renderGrid(); renderQueue(-1);
+        }
+        function changeLevel(delta) {
+            if (isRunning) return;
+            const next = currentLevelIdx + delta;
+            if (next >= 0 && next < LEVELS.length) { currentLevelIdx = next; playSound('click'); initLevel(); }
+        }
+        function jumpToLevel(val) {
+            if (isRunning) return;
+            currentLevelIdx = parseInt(val, 10) || 0; playSound('click'); initLevel();
+        }
+        function generateRandomMap() {
+            if (isRunning) return;
+            const level = LEVELS[currentLevelIdx];
+            activeWalls.clear(); activeCoins.clear();
+            for (let i = 0; i < 4; i++) {
+                const wx = Math.floor(Math.random() * GRID_SIZE), wy = Math.floor(Math.random() * GRID_SIZE);
+                if ((wx === level.start.x && wy === level.start.y) || (wx === level.goal.x && wy === level.goal.y)) continue;
+                activeWalls.add(`${wx},${wy}`);
+            }
+            for (let i = 0; i < 2; i++) {
+                const cx = Math.floor(Math.random() * GRID_SIZE), cy = Math.floor(Math.random() * GRID_SIZE);
+                if (!activeWalls.has(`${cx},${cy}`) && !(cx === level.start.x && cy === level.start.y) && !(cx === level.goal.x && cy === level.goal.y)) activeCoins.add(`${cx},${cy}`);
+            }
+            playSound('click'); renderGrid(); showToast('Rastgele harita oluşturuldu!', 'bg-purple-600');
+        }
+        function showSmartHint() {
+            const level = LEVELS[currentLevelIdx];
+            const dx = level.goal.x - robotState.x, dy = level.goal.y - robotState.y;
+            let msg = 'Hedefe ulaştın!';
+            if (Math.abs(dx) >= Math.abs(dy)) msg = dx > 0 ? 'Hedef Doğu (Sağ) yönünde!' : 'Hedef Batı (Sol) yönünde!';
+            else msg = dy > 0 ? 'Hedef Güney (Aşağı) yönünde!' : 'Hedef Kuzey (Yukarı) yönünde!';
+            showToast('İpucu: ' + msg, 'bg-amber-600');
+        }
+        function renderGrid() {
+            const grid = document.getElementById('game-grid');
+            if (!grid) return;
+            grid.innerHTML = '';
+            const level = LEVELS[currentLevelIdx];
+            const dirNames = ['Kuzey (Yukarı)', 'Doğu (Sağ)', 'Güney (Aşağı)', 'Batı (Sol)'];
+            document.getElementById('compass-display').textContent = `Yön: ${dirNames[robotState.dir]}`;
+            const rot = [0, 90, 180, 270][robotState.dir];
+            for (let y = 0; y < GRID_SIZE; y++) {
+                for (let x = 0; x < GRID_SIZE; x++) {
+                    const key = `${x},${y}`;
+                    const cell = document.createElement('div');
+                    cell.className = 'relative bg-slate-800/80 border border-slate-700 rounded-xl flex items-center justify-center cursor-pointer hover:border-cyan-500/50 transition';
+                    cell.onclick = () => {
+                        if (isRunning || editTool === 'none') return;
+                        if ((x === level.start.x && y === level.start.y) || (x === level.goal.x && y === level.goal.y)) return;
+                        if (editTool === 'wall') { activeWalls.has(key) ? activeWalls.delete(key) : (activeWalls.add(key), activeCoins.delete(key)); }
+                        if (editTool === 'coin') { activeCoins.has(key) ? activeCoins.delete(key) : (activeCoins.add(key), activeWalls.delete(key)); }
+                        renderGrid();
+                    };
+                    if (activeWalls.has(key)) cell.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-rose-500 text-xl sm:text-2xl"></i>';
+                    else if (x === level.goal.x && y === level.goal.y) cell.innerHTML = '<i class="fa-solid fa-flag-checkered text-emerald-400 text-2xl"></i>';
+                    else if (activeCoins.has(key)) cell.innerHTML = '<i class="fa-solid fa-microchip text-amber-400 text-xl animate-pulse"></i>';
+                    if (x === robotState.x && y === robotState.y) {
+                        const bot = document.createElement('div');
+                        bot.className = 'robot-container absolute inset-0 flex items-center justify-center text-cyan-400 text-2xl sm:text-3xl drop-shadow-lg';
+                        bot.style.transform = `rotate(${rot - 90}deg)`;
+                        bot.innerHTML = `<i class="fa-solid ${robotSkin}"></i>`;
+                        cell.appendChild(bot);
+                    }
+                    grid.appendChild(cell);
+                }
+            }
+        }
+        function addCommand(cmd) { if (isRunning) return; playSound('click'); commands.push(cmd); renderQueue(-1); }
+        function undoCommand() { if (isRunning || commands.length === 0) return; commands.pop(); playSound('click'); renderQueue(-1); }
+        function clearCommands() { if (isRunning) return; commands = []; renderQueue(-1); }
+        function renderQueue(activeIdx) {
+            const qDiv = document.getElementById('command-queue');
+            document.getElementById('cmd-count').textContent = commands.length;
+            if (commands.length === 0) { qDiv.innerHTML = '<span class="text-xs text-slate-500">Henüz komut eklenmedi...</span>'; return; }
+            qDiv.innerHTML = '';
+            const map = { MOVE: ['İleri', 'bg-cyan-600'], LEFT: ['Sol', 'bg-indigo-600'], RIGHT: ['Sağ', 'bg-purple-600'] };
+            commands.forEach((cmd, idx) => {
+                const chip = document.createElement('button');
+                chip.className = `${map[cmd][1]} text-white text-xs font-bold px-2.5 py-1.5 rounded-lg transition ${idx === activeIdx ? 'ring-2 ring-amber-400 scale-105' : ''}`;
+                chip.textContent = `${idx + 1}. ${map[cmd][0]}`;
+                chip.onclick = () => { if (!isRunning) { commands.splice(idx, 1); renderQueue(-1); } };
+                qDiv.appendChild(chip);
+            });
+        }
+        async function runCommands() {
+            if (isRunning || commands.length === 0) return;
+            isRunning = true;
+            const level = LEVELS[currentLevelIdx];
+            robotState = { ...level.start };
+            renderGrid();
+            for (let i = 0; i < commands.length; i++) {
+                renderQueue(i);
+                await new Promise(r => setTimeout(r, moveDelay));
+                const cmd = commands[i];
+                if (cmd === 'LEFT') { robotState.dir = (robotState.dir + 3) % 4; playSound('move'); }
+                else if (cmd === 'RIGHT') { robotState.dir = (robotState.dir + 1) % 4; playSound('move'); }
+                else if (cmd === 'MOVE') {
+                    const dx = [0, 1, 0, -1][robotState.dir], dy = [-1, 0, 1, 0][robotState.dir];
+                    const nx = robotState.x + dx, ny = robotState.y + dy;
+                    if (nx < 0 || nx >= GRID_SIZE || ny < 0 || ny >= GRID_SIZE || activeWalls.has(`${nx},${ny}`)) {
+                        playSound('crash'); isRunning = false; renderQueue(-1);
+                        showModal('Çarptın!', 'Robot engele veya duvara çarptı. Komutlarını kontrol edip tekrar dene!', 'fa-triangle-exclamation');
+                        return;
+                    }
+                    robotState.x = nx; robotState.y = ny; totalStepsTaken++; playSound('move');
+                    if (activeCoins.has(`${nx},${ny}`)) {
+                        activeCoins.delete(`${nx},${ny}`); score += 5; totalCoinsCollected++;
+                        updateScoreUI(); playSound('coin'); showToast('+5 Puan! Çip toplandı.', 'bg-amber-600');
+                    }
+                }
+                renderGrid();
+                if (robotState.x === level.goal.x && robotState.y === level.goal.y) {
+                    playSound('win'); triggerConfetti(); score += 10; updateScoreUI();
+                    isRunning = false; renderQueue(-1);
+                    if (currentLevelIdx < LEVELS.length - 1) {
+                        currentLevelIdx++;
+                        showModal('Seviye Tamamlandı! +10 Puan', 'Harika! Bir sonraki seviyeye geçiyorsun.', 'fa-trophy');
+                        initLevel();
+                    } else {
+                        showModal('Tebrikler!', '20 seviyenin tamamını başarıyla bitirdin!', 'fa-crown');
+                    }
+                    return;
+                }
+            }
+            isRunning = false; renderQueue(-1);
+        }
+
+        // Klavye Kısayolları
+        document.addEventListener('keydown', (e) => {
+            const gameView = document.getElementById('view-game');
+            if (!gameView || gameView.classList.contains('hidden')) return;
+            if (['w', 'W', 'ArrowUp'].includes(e.key)) { e.preventDefault(); addCommand('MOVE'); }
+            if (['a', 'A', 'ArrowLeft'].includes(e.key)) { e.preventDefault(); addCommand('LEFT'); }
+            if (['d', 'D', 'ArrowRight'].includes(e.key)) { e.preventDefault(); addCommand('RIGHT'); }
+            if (e.key === 'Enter') { e.preventDefault(); runCommands(); }
+            if (e.key === 'Backspace') { e.preventDefault(); undoCommand(); }
+        });
+
+        // --- Görünüm (View) ve Arayüz Fonksiyonları ---
+        const MARKET_THEMES = [
+            { id: 'theme-default', name: 'Klasik Gece', price: 0, color: 'bg-slate-900' },
+            { id: 'theme-forest',  name: 'Zümrüt Orman', price: 15, color: 'bg-emerald-950' },
+            { id: 'theme-sunset',  name: 'Gün Batımı', price: 20, color: 'bg-orange-950' },
+            { id: 'theme-neon',    name: 'Neon Mor', price: 25, color: 'bg-indigo-950' },
+            { id: 'theme-gold',    name: 'Altın Siber', price: 30, color: 'bg-amber-950' },
+            { id: 'theme-matrix',  name: 'Karanlık Matris', price: 35, color: 'bg-green-950' }
+        ];
+
+        const BADGES = [
+            { id: 'b_first', name: 'İlk Adım', desc: 'En az 1 sınav tamamla', icon: 'fa-seedling', check: () => completedQuizzes.size >= 1 },
+            { id: 'b_rob',   name: 'Robotik Uzmanı', desc: 'Tüm Robotik sınavlarını bitir', icon: 'fa-robot', check: () => ['r1','r2','r3','r4','rbig'].every(id => completedQuizzes.has(id)) },
+            { id: 'b_bil',   name: 'Bilişim Ustası', desc: 'Tüm Bilişim sınavlarını bitir', icon: 'fa-laptop-code', check: () => ['b1','b2','b3','b4','b5','b6','bbig'].every(id => completedQuizzes.has(id)) },
+            { id: 'b_rich',  name: 'Puan Koleksiyoneri', desc: '50 veya daha fazla puan biriktir', icon: 'fa-coins', check: () => score >= 50 },
+            { id: 'b_theme', name: 'Stil Sahibi', desc: 'Marketten yeni bir tema al', icon: 'fa-palette', check: () => ownedThemes.size > 1 },
+            { id: 'b_game',  name: 'Oyun Fatihi', desc: 'Kodlama oyununu aç ve 10 adım at', icon: 'fa-gamepad', check: () => totalStepsTaken >= 10 }
+        ];
+
+        function applyTheme(themeId) {
+            activeTheme = themeId || 'theme-default';
+            document.body.className = `${activeTheme} min-h-screen flex flex-col`;
+            saveProgress();
+        }
+
+        function updateScoreUI() {
+            const gs = document.getElementById('global-score-display');
+            const ms = document.getElementById('market-score-display');
+            const sc = document.getElementById('stat-coins');
+            const ss = document.getElementById('stat-steps');
+            const sb = document.getElementById('stat-badges');
+            if (gs) gs.textContent = score;
+            if (ms) ms.textContent = score;
+            if (sc) sc.textContent = totalCoinsCollected;
+            if (ss) ss.textContent = totalStepsTaken;
+            if (sb) sb.textContent = `${BADGES.filter(b => b.check()).length} / ${BADGES.length}`;
+            saveProgress();
+        }
+
+        function updateLockUI() {
+            const totalReq = 12; // 4 robotik + 1 rbig + 6 bilişim + 1 bbig
+            const done = completedQuizzes.size;
+            const pct = Math.min(100, Math.round((done / totalReq) * 100));
+            const pt = document.getElementById('progress-text');
+            const pb = document.getElementById('progress-bar');
+            const overlay = document.getElementById('game-lock-overlay');
+            const reason = document.getElementById('game-lock-reason');
+            if (pt) pt.textContent = `${done} / ${totalReq} Tamamlandı`;
+            if (pb) pb.style.width = `${pct}%`;
+            if (overlay) {
+                if (done >= totalReq) {
+                    overlay.classList.add('hidden');
+                } else {
+                    overlay.classList.remove('hidden');
+                    if (reason) reason.textContent = `${totalReq - done} sınav kaldı. (%100 bitir!)`;
+                }
+            }
+        }
+
+        function showView(viewName) {
+            playSound('click');
+            ['home', 'robotik', 'bilisim', 'game'].forEach(v => {
+                const el = document.getElementById('view-' + v);
+                if (el) el.classList.toggle('hidden', v !== viewName);
+            });
+            if (viewName === 'robotik' || viewName === 'bilisim') renderThemes();
+            if (viewName === 'game') initLevel();
+            if (viewName === 'home') { updateLockUI(); updateScoreUI(); }
+        }
+
+        function tryOpenGame() {
+            if (completedQuizzes.size < 12) {
+                showModal('Oyun Kilitli!', `Kodlama oyununu açmak için tüm 12 sınavı (10 Mini Sınav + 2 Büyük Sınav) %100 tamamlamalısın. Kalan: ${12 - completedQuizzes.size}`, 'fa-lock');
+                return;
+            }
+            showView('game');
+        }
+
+        function renderThemes() {
+            const rCont = document.getElementById('robotik-themes-container');
+            const rBig = document.getElementById('robotik-big-exam-container');
+            const bCont = document.getElementById('bilisim-themes-container');
+            const bBig = document.getElementById('bilisim-big-exam-container');
+            const search = (document.getElementById('bilisim-search')?.value || '').toLowerCase();
+
+            if (rCont) {
+                rCont.innerHTML = ROBOTIK_THEMES.map(t => {
+                    const done = completedQuizzes.has(t.id);
+                    return `<div class="bg-slate-800/90 border ${done ? 'border-emerald-500/60' : 'border-slate-700'} rounded-2xl p-5 flex flex-col justify-between gap-3">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-2">
+                                <h3 class="font-bold text-white text-sm sm:text-base">${t.title}</h3>
+                                ${done ? '<span class="text-xs font-bold text-emerald-400"><i class="fa-solid fa-circle-check"></i> %100</span>' : ''}
+                            </div>
+                            <ul class="text-xs text-slate-300 space-y-1 list-disc list-inside">${t.topics.map(x => `<li>${x}</li>`).join('')}</ul>
+                        </div>
+                        <button onclick="startQuiz('${t.id}')" class="w-full py-2.5 rounded-xl ${done ? 'bg-emerald-600/20 text-emerald-300 border border-emerald-500/40' : 'bg-purple-600 hover:bg-purple-500 text-white'} font-bold text-xs transition">
+                            ${done ? 'Tekrar Çöz' : 'Mini Sınavı Çöz'}
+                        </button>
+                    </div>`;
+                }).join('');
+            }
+            if (rBig) {
+                const unlocked = ['r1','r2','r3','r4'].every(id => completedQuizzes.has(id));
+                const done = completedQuizzes.has('rbig');
+                rBig.innerHTML = `<div class="bg-gradient-to-r from-purple-900/60 to-slate-800 border-2 ${unlocked ? 'border-amber-400/60' : 'border-slate-700'} rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <h3 class="text-lg font-extrabold text-white"><i class="fa-solid fa-trophy text-amber-400 mr-2"></i>Robotik Kodlama Büyük Sınavı (Final)</h3>
+                        <p class="text-xs text-slate-300 mt-1">${unlocked ? '4 mini sınavı bitirdin! Final sınavına girebilirsin.' : 'Bu sınavı açmak için yukarıdaki 4 mini sınavı %100 tamamla.'}</p>
+                    </div>
+                    <button ${unlocked ? `onclick="startQuiz('rbig')"` : 'disabled'} class="px-5 py-2.5 rounded-xl font-bold text-xs ${unlocked ? 'bg-amber-500 hover:bg-amber-400 text-slate-950' : 'bg-slate-700 text-slate-400 cursor-not-allowed'}">
+                        ${done ? 'Tekrar Çöz (%100)' : unlocked ? 'Büyük Sınavı Başlat' : 'Kilitli'}
+                    </button>
+                </div>`;
+            }
+            if (bCont) {
+                const filtered = BILISIM_THEMES.filter(t => t.title.toLowerCase().includes(search) || t.topics.some(x => x.toLowerCase().includes(search)));
+                bCont.innerHTML = filtered.map(t => {
+                    const done = completedQuizzes.has(t.id);
+                    return `<div class="bg-slate-800/90 border ${done ? 'border-emerald-500/60' : 'border-slate-700'} rounded-2xl p-5 flex flex-col justify-between gap-3">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-2">
+                                <h3 class="font-bold text-white text-sm sm:text-base">${t.title}</h3>
+                                ${done ? '<span class="text-xs font-bold text-emerald-400"><i class="fa-solid fa-circle-check"></i> %100</span>' : ''}
+                            </div>
+                            <ul class="text-xs text-slate-300 space-y-1 list-disc list-inside">${t.topics.map(x => `<li>${x}</li>`).join('')}</ul>
+                        </div>
+                        <button onclick="startQuiz('${t.id}')" class="w-full py-2.5 rounded-xl ${done ? 'bg-emerald-600/20 text-emerald-300 border border-emerald-500/40' : 'bg-cyan-600 hover:bg-cyan-500 text-white'} font-bold text-xs transition">
+                            ${done ? 'Tekrar Çöz' : 'Mini Sınavı Çöz'}
+                        </button>
+                    </div>`;
+                }).join('');
+            }
+            if (bBig) {
+                const unlocked = ['b1','b2','b3','b4','b5','b6'].every(id => completedQuizzes.has(id));
+                const done = completedQuizzes.has('bbig');
+                bBig.innerHTML = `<div class="bg-gradient-to-r from-cyan-900/60 to-slate-800 border-2 ${unlocked ? 'border-amber-400/60' : 'border-slate-700'} rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <h3 class="text-lg font-extrabold text-white"><i class="fa-solid fa-trophy text-amber-400 mr-2"></i>Bilişim Teknolojileri Büyük Sınavı (Final)</h3>
+                        <p class="text-xs text-slate-300 mt-1">${unlocked ? '6 mini sınavı bitirdin! Final sınavına girebilirsin.' : 'Bu sınavı açmak için yukarıdaki 6 mini sınavı %100 tamamla.'}</p>
+                    </div>
+                    <button ${unlocked ? `onclick="startQuiz('bbig')"` : 'disabled'} class="px-5 py-2.5 rounded-xl font-bold text-xs ${unlocked ? 'bg-amber-500 hover:bg-amber-400 text-slate-950' : 'bg-slate-700 text-slate-400 cursor-not-allowed'}">
+                        ${done ? 'Tekrar Çöz (%100)' : unlocked ? 'Büyük Sınavı Başlat' : 'Kilitli'}
+                    </button>
+                </div>`;
+            }
+        }
+
+        // --- Sınav (Quiz) ---
+        function startQuiz(quizId) {
+            activeQuizId = quizId; activeQuizQIdx = 0; activeQuizCorrect = 0; jokerUsed = false;
+            const ov = document.getElementById('quiz-modal-overlay');
+            ov.classList.remove('hidden'); ov.classList.add('flex');
+            renderQuizQuestion();
+        }
+        function renderQuizQuestion() {
+            const quiz = QUIZZES[activeQuizId];
+            const q = quiz.questions[activeQuizQIdx];
+            document.getElementById('quiz-title').textContent = quiz.title;
+            document.getElementById('quiz-progress').textContent = `Soru ${activeQuizQIdx + 1} / ${quiz.questions.length}`;
+            document.getElementById('quiz-question').textContent = q.q;
+            const jb = document.getElementById('joker-btn');
+            if (jb) jb.disabled = jokerUsed;
+            const optsDiv = document.getElementById('quiz-options');
+            optsDiv.innerHTML = '';
+            q.opts.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.id = `quiz-opt-${idx}`;
+                btn.className = 'w-full text-left px-4 py-3 rounded-xl bg-slate-900/90 hover:bg-slate-700 border border-slate-700 text-sm text-white font-medium transition';
+                btn.textContent = opt;
+                btn.onclick = () => answerQuiz(idx);
+                optsDiv.appendChild(btn);
+            });
+        }
+        function useJoker() {
+            if (jokerUsed) return;
+            const q = QUIZZES[activeQuizId].questions[activeQuizQIdx];
+            const wrongIdx = q.opts.findIndex((_, i) => i !== q.ans);
+            const btn = document.getElementById(`quiz-opt-${wrongIdx}`);
+            if (btn) { btn.disabled = true; btn.classList.add('opacity-30', 'line-through'); }
+            jokerUsed = true;
+            document.getElementById('joker-btn').disabled = true;
+            showToast('%50 Joker kullanıldı!', 'bg-amber-600');
+        }
+        function answerQuiz(idx) {
+            const quiz = QUIZZES[activeQuizId];
+            const q = quiz.questions[activeQuizQIdx];
+            if (idx === q.ans) {
+                activeQuizCorrect++; score += 5; updateScoreUI(); playSound('coin');
+                showToast('Doğru! +5 Puan', 'bg-emerald-600');
+            } else {
+                playSound('crash'); showToast('Yanlış cevap!', 'bg-rose-600');
+            }
+            activeQuizQIdx++;
+            if (activeQuizQIdx < quiz.questions.length) {
+                renderQuizQuestion();
+            } else {
+                closeQuizModal();
+                if (activeQuizCorrect === quiz.questions.length) {
+                    completedQuizzes.add(activeQuizId);
+                    updateLockUI(); renderThemes(); saveProgress();
+                    triggerConfetti(); playSound('win');
+                    showModal('Tebrikler! %100', 'Tüm soruları doğru cevaplayarak sınavı başarıyla tamamladın!', 'fa-trophy');
+                } else {
+                    showModal('Tekrar Dene', `Sınavı tamamladın (${activeQuizCorrect}/${quiz.questions.length}). Kilidi açmak için %100 doğru yapmalısın!`, 'fa-rotate-right');
+                }
+            }
+        }
+        function closeQuizModal() {
+            const ov = document.getElementById('quiz-modal-overlay');
+            ov.classList.add('hidden'); ov.classList.remove('flex');
+        }
+
+        // --- Modallar (Bilgi, Market, Ayarlar, Rozetler) ---
+        function showModal(title, desc, icon = 'fa-circle-info') {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-desc').textContent = desc;
+            document.getElementById('modal-icon').className = `fa-solid ${icon} text-4xl text-cyan-400 mb-3`;
+            const ov = document.getElementById('modal-overlay');
+            ov.classList.remove('hidden'); ov.classList.add('flex');
+        }
+        function closeModal() {
+            const ov = document.getElementById('modal-overlay');
+            ov.classList.add('hidden'); ov.classList.remove('flex');
+        }
+        function openMarketModal() {
+            updateScoreUI();
+            const c = document.getElementById('market-items-container');
+            c.innerHTML = MARKET_THEMES.map(t => {
+                const owned = ownedThemes.has(t.id), active = activeTheme === t.id;
+                return `<div class="bg-slate-900/80 border border-slate-700 rounded-2xl p-4 flex flex-col gap-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl ${t.color} border border-slate-600"></div>
+                        <div>
+                            <div class="text-sm font-bold text-white">${t.name}</div>
+                            <div class="text-xs text-amber-400 font-semibold">${t.price === 0 ? 'Ücretsiz' : t.price + ' Puan'}</div>
+                        </div>
+                    </div>
+                    <button onclick="buyOrApplyTheme('${t.id}', ${t.price})" class="w-full py-2 rounded-xl text-xs font-bold ${active ? 'bg-emerald-600 text-white' : owned ? 'bg-slate-700 hover:bg-slate-600 text-white' : 'bg-amber-600 hover:bg-amber-500 text-white'}">
+                        ${active ? 'Kullanılıyor' : owned ? 'Uygula' : 'Satın Al'}
+                    </button>
+                </div>`;
+            }).join('');
+            const ov = document.getElementById('market-modal-overlay');
+            ov.classList.remove('hidden'); ov.classList.add('flex');
+        }
+        function closeMarketModal() {
+            const ov = document.getElementById('market-modal-overlay');
+            ov.classList.add('hidden'); ov.classList.remove('flex');
+        }
+        function buyOrApplyTheme(id, price) {
+            if (ownedThemes.has(id)) {
+                applyTheme(id); playSound('click'); openMarketModal(); showToast('Tema uygulandı!', 'bg-cyan-600');
+            } else if (score >= price) {
+                score -= price; ownedThemes.add(id); applyTheme(id); updateScoreUI(); playSound('win'); openMarketModal(); showToast('Yeni tema satın alındı!', 'bg-emerald-600');
+            } else {
+                playSound('crash'); showToast('Yetersiz puan!', 'bg-rose-600');
+            }
+        }
+        function openSettingsModal() {
+            const ov = document.getElementById('settings-modal-overlay');
+            ov.classList.remove('hidden'); ov.classList.add('flex');
+        }
+        function closeSettingsModal() {
+            const ov = document.getElementById('settings-modal-overlay');
+            ov.classList.add('hidden'); ov.classList.remove('flex');
+        }
+        function changeRobotSkin(val) { robotSkin = val; saveProgress(); renderGrid(); }
+        function resetAllProgress() {
+            localStorage.removeItem('robokod_save_v1');
+            score = 0; totalCoinsCollected = 0; totalStepsTaken = 0;
+            completedQuizzes.clear(); ownedThemes = new Set(['theme-default']);
+            applyTheme('theme-default'); updateScoreUI(); updateLockUI();
+            closeSettingsModal(); showView('home'); showToast('Tüm ilerleme sıfırlandı.', 'bg-rose-600');
+        }
+        function openBadgesModal() {
+            const c = document.getElementById('badges-container');
+            c.innerHTML = BADGES.map(b => {
+                const ok = b.check();
+                return `<div class="bg-slate-900/80 border ${ok ? 'border-purple-500/60' : 'border-slate-700 opacity-60'} rounded-2xl p-4 flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl ${ok ? 'bg-purple-600/30 text-purple-300' : 'bg-slate-800 text-slate-500'} flex items-center justify-center text-lg">
+                        <i class="fa-solid ${b.icon}"></i>
+                    </div>
+                    <div>
+                        <div class="text-sm font-bold text-white">${b.name}</div>
+                        <div class="text-[11px] text-slate-400">${b.desc}</div>
+                    </div>
+                </div>`;
+            }).join('');
+            const ov = document.getElementById('badges-modal-overlay');
+            ov.classList.remove('hidden'); ov.classList.add('flex');
+        }
+        function closeBadgesModal() {
+            const ov = document.getElementById('badges-modal-overlay');
+            ov.classList.add('hidden'); ov.classList.remove('flex');
+        }
+
+        // Başlangıç
+        window.onload = function () {
+            loadProgress();
+            applyTheme(activeTheme);
+            updateLockUI();
+            updateScoreUI();
+            showView('home');
+        };
+    </script>
+</body>
+</html>

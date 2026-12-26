@@ -1,0 +1,2723 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Din Kültürü Etkileşimli Öğrenme Portalı</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome İkonları -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        h1, h2, h3, .font-heading {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        /* Bilgi Kartı (Flashcard) Çevirme Animasyonu */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .transform-style-3d {
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1);
+        }
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+        }
+        /* Özel Kaydırma Çubuğu */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Üst Menü (Navbar) -->
+    <header class="bg-gradient-to-r from-emerald-700 via-teal-700 to-emerald-800 text-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-white/20 p-2.5 rounded-xl backdrop-blur-sm">
+                    <i class="fa-solid fa-mosque text-2xl text-amber-300"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Din Kültürü Atölyesi</h1>
+                    <p class="text-xs sm:text-sm text-emerald-100">4, 5, 6, 7 ve 8. Sınıflar Etkileşimli Eğitim Platformu</p>
+                </div>
+            </div>
+            
+            <!-- Puan ve Rozet Göstergesi -->
+            <div class="flex items-center gap-3 bg-emerald-900/50 px-4 py-2 rounded-full border border-emerald-500/30">
+                <i class="fa-solid fa-star text-amber-400 animate-pulse"></i>
+                <span class="text-sm font-medium">Toplam Puan:</span>
+                <span id="total-score" class="font-bold text-amber-300 text-lg">0</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Ana İçerik Alanı -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-4 py-6 sm:py-8">
+        
+        <!-- Sınıf Seçim Sekmeleri -->
+        <section class="mb-6">
+            <h2 class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-3 text-center sm:text-left">1. Adım: Sınıf Düzeyini Seçin</h2>
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 sm:gap-4" id="grade-selector">
+                <!-- Butonlar JS ile doldurulacak -->
+            </div>
+        </section>
+
+        <!-- Dönem Seçim Alanı -->
+        <section class="mb-8">
+            <h2 class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-3 text-center sm:text-left">2. Adım: Dönem Seçin</h2>
+            <div class="grid grid-cols-2 gap-3 sm:gap-4 max-w-xl" id="term-selector">
+                <button onclick="selectTerm(1)" id="term-btn-1" class="p-3.5 sm:p-4 rounded-2xl border-2 font-bold transition-all flex items-center justify-center gap-2.5 bg-amber-500 text-white border-amber-500 shadow-sm">
+                    <i class="fa-solid fa-leaf"></i> <span>1. Dönem Konuları</span>
+                </button>
+                <button onclick="selectTerm(2)" id="term-btn-2" class="p-3.5 sm:p-4 rounded-2xl border-2 font-bold transition-all flex items-center justify-center gap-2.5 bg-white text-slate-700 border-slate-200 hover:border-amber-400">
+                    <i class="fa-solid fa-sun"></i> <span>2. Dönem Konuları</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Seçili Sınıf Başlığı ve Mod Seçici -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 mb-6">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-5 mb-5">
+                <div>
+                    <div class="flex flex-wrap items-center gap-2 mb-2">
+                        <span id="grade-badge" class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">4. Sınıf Müfredatı</span>
+                        <span id="term-badge" class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">1. Dönem</span>
+                    </div>
+                    <h2 id="grade-title" class="text-2xl sm:text-3xl font-extrabold text-slate-800">Günlük Hayat ve Din, Allah ve Peygamber Sevgisi</h2>
+                    <p id="grade-desc" class="text-slate-600 text-sm sm:text-base mt-1">1, 2 ve 3. Ünite konularını ve sure/dualarını etkileşimli olarak öğrenelim.</p>
+                </div>
+
+                <!-- Etkinlik Türü Sekmeleri -->
+                <div class="flex flex-wrap bg-slate-100 p-1.5 rounded-xl self-start md:self-center shrink-0 w-full md:w-auto gap-1">
+                    <button onclick="switchMode('topics')" id="tab-topics" class="flex-1 md:flex-initial px-3.5 py-2.5 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2 bg-white text-emerald-700 shadow-sm">
+                        <i class="fa-solid fa-book-open"></i> Konu Özeti
+                    </button>
+                    <button onclick="switchMode('flashcards')" id="tab-flashcards" class="flex-1 md:flex-initial px-3.5 py-2.5 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900">
+                        <i class="fa-solid fa-clone"></i> Bilgi Kartları
+                    </button>
+                    <button onclick="switchMode('quiz')" id="tab-quiz" class="flex-1 md:flex-initial px-3.5 py-2.5 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900">
+                        <i class="fa-solid fa-circle-question"></i> Test
+                    </button>
+                    <button onclick="switchMode('games')" id="tab-games" class="flex-1 md:flex-initial px-3.5 py-2.5 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2 text-slate-600 hover:text-slate-900">
+                        <i class="fa-solid fa-gamepad text-amber-500"></i> 10 Mini Oyun
+                    </button>
+                    <button onclick="switchMode('lgs')" id="tab-lgs" class="hidden flex-1 md:flex-initial px-3.5 py-2.5 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200">
+                        <i class="fa-solid fa-fire text-rose-600"></i> LGS Hazırlık
+                    </button>
+                </div>
+            </div>
+
+            <!-- MOD 1: KONU ÖZETLERİ -->
+            <div id="view-topics">
+                <!-- Ünite Kartları Listesi -->
+                <div id="units-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+                    <!-- Konu kartları JS ile eklenecek -->
+                </div>
+
+                <!-- Ünite Detay & 30 Soruluk 30 Dakikalık Sınav Ekranı -->
+                <div id="unit-detail-view" class="hidden">
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4 mb-6">
+                        <button onclick="closeUnitDetail()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm flex items-center gap-2 transition">
+                            <i class="fa-solid fa-arrow-left"></i> Ünitelere Dön
+                        </button>
+                        <span id="unit-detail-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Ünite Detayı</span>
+                    </div>
+
+                    <!-- Ünite İçerik Özeti -->
+                    <div id="unit-info-box" class="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 mb-6">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div>
+                                <h3 id="unit-detail-title" class="text-xl sm:text-2xl font-extrabold text-slate-800 mb-2">Ünite Başlığı</h3>
+                                <p id="unit-detail-content" class="text-slate-700 text-sm sm:text-base leading-relaxed"></p>
+                            </div>
+                            <button id="start-unit-exam-btn" onclick="startUnitExam()" class="shrink-0 px-6 py-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold shadow-md transition flex items-center justify-center gap-2.5">
+                                <i class="fa-solid fa-file-pen text-lg"></i>
+                                <div class="text-left">
+                                    <span class="block text-sm">Ünite Sınavını Başlat</span>
+                                    <span class="block text-[11px] font-normal opacity-90">30 Soru • 30 Dakika</span>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 30 Soruluk 30 Dakikalık Sınav Alanı -->
+                    <div id="unit-exam-container" class="hidden">
+                        <!-- Üst Bilgi Barı: Sayaç ve İlerleme -->
+                        <div class="bg-slate-900 text-white rounded-2xl p-4 mb-5 flex flex-wrap items-center justify-between gap-4 shadow">
+                            <div class="flex items-center gap-3">
+                                <span class="px-3 py-1 bg-emerald-600 rounded-lg text-xs font-bold">Ünite Deneme Sınavı</span>
+                                <span id="exam-q-counter" class="font-bold text-sm sm:text-base">Soru 1 / 30</span>
+                            </div>
+                            <div class="flex items-center gap-4">
+                                <div class="flex items-center gap-2 bg-rose-600/20 border border-rose-500/40 px-3.5 py-1.5 rounded-xl text-rose-300 font-mono font-bold text-base sm:text-lg">
+                                    <i class="fa-solid fa-clock animate-pulse"></i>
+                                    <span id="exam-timer">30:00</span>
+                                </div>
+                                <button onclick="finishUnitExam()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-900 font-extrabold text-xs sm:text-sm transition">
+                                    Sınavı Bitir
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Soru ve Optik Palet Düzeni -->
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                            <!-- Sol: Aktif Soru Kartı -->
+                            <div class="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col justify-between">
+                                <div>
+                                    <div class="flex items-center justify-between text-xs font-bold text-slate-400 mb-3">
+                                        <span id="exam-q-tag">SORU #1</span>
+                                        <button onclick="clearExamChoice()" class="text-rose-500 hover:underline">Seçimi Temizle</button>
+                                    </div>
+                                    <h4 id="exam-question-text" class="text-lg sm:text-xl font-bold text-slate-800 leading-relaxed mb-6">
+                                        Soru metni...
+                                    </h4>
+                                    <div id="exam-options-list" class="space-y-3">
+                                        <!-- Şıklar JS ile gelecek -->
+                                    </div>
+                                </div>
+
+                                <!-- Önceki / Sonraki Soru Butonları -->
+                                <div class="flex items-center justify-between border-t border-slate-100 pt-5 mt-6">
+                                    <button onclick="prevExamQuestion()" id="exam-prev-btn" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm flex items-center gap-2 transition">
+                                        <i class="fa-solid fa-chevron-left"></i> Önceki
+                                    </button>
+                                    <button onclick="nextExamQuestion()" id="exam-next-btn" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center gap-2 transition">
+                                        Sonraki <i class="fa-solid fa-chevron-right"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Sağ: 30 Soruluk Optik Soru Paleti -->
+                            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5">
+                                <h5 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-3 flex items-center justify-between">
+                                    <span>Soru Paleti (30 Soru)</span>
+                                    <span id="exam-answered-count" class="text-emerald-700">0 / 30 İşaretli</span>
+                                </h5>
+                                <div id="exam-palette-grid" class="grid grid-cols-6 gap-2">
+                                    <!-- 1..30 numaralı butonlar -->
+                                </div>
+                                <div class="mt-4 pt-3 border-t border-slate-200 flex items-center justify-around text-[11px] text-slate-500 font-medium">
+                                    <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-emerald-600 inline-block"></span> Cevaplandı</span>
+                                    <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-white border border-slate-300 inline-block"></span> Boş</span>
+                                    <span class="flex items-center gap-1"><span class="w-3 h-3 rounded ring-2 ring-amber-500 inline-block"></span> Aktif</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sınav Sonuç Karnesi -->
+                    <div id="unit-exam-result" class="hidden bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 text-center shadow-sm">
+                        <div class="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4 text-4xl">
+                            <i class="fa-solid fa-award"></i>
+                        </div>
+                        <h3 class="text-2xl font-extrabold text-slate-800 mb-1">Ünite Sınavı Tamamlandı!</h3>
+                        <p id="exam-result-subtitle" class="text-slate-500 text-sm mb-6">30 Soruluk Ünite Değerlendirme Karnesi</p>
+
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-2xl mx-auto mb-6">
+                            <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
+                                <span class="block text-xs font-bold text-emerald-700">DOĞRU</span>
+                                <span id="res-correct" class="text-2xl font-extrabold text-emerald-800">0</span>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200">
+                                <span class="block text-xs font-bold text-rose-700">YANLIŞ</span>
+                                <span id="res-wrong" class="text-2xl font-extrabold text-rose-800">0</span>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-slate-100 border border-slate-200">
+                                <span class="block text-xs font-bold text-slate-600">BOŞ</span>
+                                <span id="res-empty" class="text-2xl font-extrabold text-slate-700">0</span>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200">
+                                <span class="block text-xs font-bold text-amber-700">PUAN (100 Üzerinden)</span>
+                                <span id="res-score" class="text-2xl font-extrabold text-amber-800">0</span>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap justify-center gap-3 mb-8">
+                            <button onclick="startUnitExam()" class="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition flex items-center gap-2">
+                                <i class="fa-solid fa-rotate-right"></i> Sınavı Tekrar Çöz
+                            </button>
+                            <button onclick="closeUnitDetail()" class="px-6 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold transition">
+                                Ünitelere Dön
+                            </button>
+                        </div>
+
+                        <!-- Cevap Anahtarı ve Çözüm İncelemesi -->
+                        <div class="text-left max-w-3xl mx-auto border-t border-slate-200 pt-6">
+                            <h4 class="font-extrabold text-slate-800 mb-4">Cevap Anahtarı ve Soru Çözümleri</h4>
+                            <div id="exam-review-list" class="space-y-3 max-h-96 overflow-y-auto pr-2">
+                                <!-- Soru bazlı inceleme -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MOD 2: BİLGİ KARTLARI (FLASHCARDS) -->
+            <div id="view-flashcards" class="hidden flex flex-col items-center py-4">
+                <p class="text-sm text-slate-500 mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-hand-pointer text-emerald-600"></i> Cevabı görmek için kartın üzerine tıklayın!
+                </p>
+                
+                <!-- Kart Konteyneri -->
+                <div class="w-full max-w-lg h-64 sm:h-72 perspective-1000 cursor-pointer" onclick="flipCard()">
+                    <div id="flashcard-inner" class="relative w-full h-full transform-style-3d shadow-lg rounded-2xl">
+                        <!-- Ön Yüz (Kavram / Soru) -->
+                        <div class="absolute inset-0 backface-hidden bg-gradient-to-br from-emerald-600 to-teal-700 text-white rounded-2xl p-6 sm:p-8 flex flex-col items-center justify-center text-center border-2 border-emerald-400/30">
+                            <span class="text-xs uppercase tracking-widest bg-white/20 px-3 py-1 rounded-full mb-4">Kavram / Soru</span>
+                            <h3 id="fc-front" class="text-2xl sm:text-3xl font-bold leading-snug">Subhaneke Duası</h3>
+                            <span class="mt-6 text-xs text-emerald-100 flex items-center gap-1.5">
+                                <i class="fa-solid fa-rotate"></i> Çevirmek için dokun
+                            </span>
+                        </div>
+                        
+                        <!-- Arka Yüz (Açıklama / Cevap) -->
+                        <div class="absolute inset-0 backface-hidden rotate-y-180 bg-white text-slate-800 rounded-2xl p-6 sm:p-8 flex flex-col items-center justify-center text-center border-2 border-emerald-500">
+                            <span class="text-xs uppercase tracking-widest bg-emerald-100 text-emerald-800 font-bold px-3 py-1 rounded-full mb-3">Açıklama</span>
+                            <p id="fc-back" class="text-base sm:text-lg font-medium leading-relaxed text-slate-700">Namazlarda ayaktayken (kıyamda) ilk okuduğumuz duadır. Allah'ı her türlü eksiklikten tenzih ederiz.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kart Kontrolleri -->
+                <div class="flex items-center gap-4 mt-6">
+                    <button onclick="prevCard()" class="p-3 sm:px-5 sm:py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition flex items-center gap-2">
+                        <i class="fa-solid fa-arrow-left"></i> <span class="hidden sm:inline">Önceki</span>
+                    </button>
+                    <span id="fc-counter" class="text-sm font-bold text-slate-600 bg-slate-100 px-4 py-2 rounded-lg">1 / 5</span>
+                    <button onclick="nextCard()" class="p-3 sm:px-5 sm:py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition flex items-center gap-2 shadow-sm">
+                        <span class="hidden sm:inline">Sonraki</span> <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- MOD 3: BİLGİ YARIŞMASI (QUIZ) -->
+            <div id="view-quiz" class="hidden max-w-2xl mx-auto py-2">
+                <!-- İlerleme Çubuğu -->
+                <div id="quiz-container">
+                    <div class="flex justify-between items-center text-xs font-semibold text-slate-500 mb-2">
+                        <span id="quiz-progress-text">Soru 1 / 5</span>
+                        <span id="quiz-score-badge" class="text-emerald-600">Bu Testten Kazanılan: 0 Puan</span>
+                    </div>
+                    <div class="w-full bg-slate-200 rounded-full h-2.5 mb-6">
+                        <div id="quiz-progress-bar" class="bg-emerald-600 h-2.5 rounded-full transition-all duration-300" style="width: 20%"></div>
+                    </div>
+
+                    <!-- Soru Metni -->
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5 sm:p-6 mb-5">
+                        <h3 id="quiz-question" class="text-lg sm:text-xl font-bold text-slate-800 leading-relaxed">
+                            Soru metni buraya gelecek...
+                        </h3>
+                    </div>
+
+                    <!-- Seçenekler -->
+                    <div id="quiz-options" class="space-y-3">
+                        <!-- Şıklar JS ile oluşturulacak -->
+                    </div>
+
+                    <!-- Geri Bildirim Kutusu -->
+                    <div id="quiz-feedback" class="hidden mt-5 p-4 rounded-xl border text-sm font-medium flex items-start gap-3">
+                        <i id="feedback-icon" class="fa-solid text-lg mt-0.5"></i>
+                        <div>
+                            <p id="feedback-title" class="font-bold"></p>
+                            <p id="feedback-desc" class="mt-1 opacity-90"></p>
+                        </div>
+                    </div>
+
+                    <!-- Sonraki Soru Butonu -->
+                    <div class="mt-6 flex justify-end">
+                        <button id="next-question-btn" onclick="nextQuestion()" class="hidden px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-md transition flex items-center gap-2">
+                            Sonraki Soru <i class="fa-solid fa-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Test Sonuç Ekranı -->
+                <div id="quiz-result" class="hidden text-center py-8 px-4 bg-slate-50 rounded-2xl border border-slate-200">
+                    <div class="w-20 h-20 bg-amber-100 text-amber-500 rounded-full flex items-center justify-center mx-auto mb-4 text-4xl shadow-inner">
+                        <i class="fa-solid fa-trophy"></i>
+                    </div>
+                    <h3 class="text-2xl font-extrabold text-slate-800 mb-2">Tebrikler, Testi Tamamladın!</h3>
+                    <p id="result-summary" class="text-slate-600 mb-6">5 sorudan 4 tanesini doğru bildin.</p>
+                    <div class="flex flex-wrap justify-center gap-3">
+                        <button onclick="restartQuiz()" class="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition flex items-center gap-2">
+                            <i class="fa-solid fa-rotate-right"></i> Testi Tekrar Çöz
+                        </button>
+                        <button onclick="switchMode('topics')" class="px-6 py-3 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold transition">
+                            Konulara Dön
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MOD 4: 10 MİNİ OYUN ATÖLYESİ -->
+            <div id="view-games" class="hidden">
+                <!-- Oyun Seçim Menüsü -->
+                <div id="games-menu">
+                    <div class="text-center mb-6">
+                        <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 mb-2">Eğlenerek Öğren</span>
+                        <h3 class="text-xl sm:text-2xl font-extrabold text-slate-800">10 Farklı Din Kültürü Mini Oyunu</h3>
+                        <p class="text-slate-500 text-sm mt-1">Seçili sınıfın (<span id="games-grade-label" class="font-bold text-emerald-700">4. Sınıf</span>) konularıyla hazırlanmış oyunlardan birini seç!</p>
+                    </div>
+                    <div id="games-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+                        <!-- 10 oyun kartı JS ile doldurulacak -->
+                    </div>
+                </div>
+
+                <!-- Aktif Oyun Alanı -->
+                <div id="active-game-wrapper" class="hidden">
+                    <div class="flex items-center justify-between border-b border-slate-200 pb-4 mb-6">
+                        <button onclick="closeMiniGame()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm flex items-center gap-2 transition">
+                            <i class="fa-solid fa-arrow-left"></i> Oyunlara Dön
+                        </button>
+                        <h3 id="active-game-title" class="text-lg sm:text-xl font-extrabold text-emerald-800 text-center">Oyun Başlığı</h3>
+                        <span id="active-game-score" class="px-3 py-1.5 rounded-lg bg-amber-100 text-amber-800 font-bold text-xs sm:text-sm">Puan: 0</span>
+                    </div>
+                    <div id="active-game-stage" class="bg-slate-50 rounded-2xl border border-slate-200 p-4 sm:p-8 min-h-[320px] flex flex-col justify-center">
+                        <!-- Oyun içeriği dinamik olarak buraya gelecek -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- MOD 5: 8. SINIF LGS HAZIRLIK KAMPI -->
+            <div id="view-lgs" class="hidden">
+                <div class="bg-gradient-to-r from-rose-600 via-red-600 to-amber-600 text-white rounded-2xl p-6 mb-6 shadow-md">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <span class="inline-block px-3 py-1 rounded-full text-xs font-extrabold bg-white/20 uppercase tracking-wider mb-2">8. Sınıf LGS Özel Modülü</span>
+                            <h3 class="text-2xl sm:text-3xl font-extrabold">LGS Din Kültürü Hazırlık Kampı</h3>
+                            <p class="text-rose-100 text-sm sm:text-base mt-1">Ayet ve hadis yorumlama, yeni nesil paragraf soruları, 10 soruluk LGS denemesi ve sınav stratejileri.</p>
+                        </div>
+                        <button onclick="startLgsTrial()" class="shrink-0 px-6 py-4 rounded-2xl bg-white text-rose-700 hover:bg-rose-50 font-extrabold shadow-lg transition flex items-center justify-center gap-2.5">
+                            <i class="fa-solid fa-stopwatch text-xl"></i>
+                            <div class="text-left">
+                                <span class="block text-sm">LGS Denemesini Başlat</span>
+                                <span class="block text-[11px] font-semibold text-slate-500">10 Yeni Nesil Soru • 15 Dakika</span>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- LGS Strateji Kartları -->
+                <div id="lgs-info-cards" class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                    <div class="p-5 rounded-2xl bg-rose-50 border border-rose-200">
+                        <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center text-lg mb-3"><i class="fa-solid fa-compass"></i></div>
+                        <h4 class="font-bold text-slate-800 mb-1">1. Evrensel Yasalar İpucu</h4>
+                        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">Su, yerçekimi, gezegenler <b>Fiziksel</b>; canlıların doğumu, fotosentez <b>Biyolojik</b>; adalet, göç, kul hakkı <b>Toplumsal</b> yasadır.</p>
+                    </div>
+                    <div class="p-5 rounded-2xl bg-amber-50 border border-amber-200">
+                        <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-lg mb-3"><i class="fa-solid fa-calculator"></i></div>
+                        <h4 class="font-bold text-slate-800 mb-1">2. Zekât Oranları Özeti</h4>
+                        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">Altın, gümüş, para, ticaret malı: <b>1/40 (%2,5)</b>. Küçükbaş (koyun/keçi): <b>40'ta 1</b>. Büyükbaş (sığır/manda): <b>30'da 1</b>. Toprak ürünleri: <b>1/10 veya 1/20</b>.</p>
+                    </div>
+                    <div class="p-5 rounded-2xl bg-emerald-50 border border-emerald-200">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg mb-3"><i class="fa-solid fa-book-open"></i></div>
+                        <h4 class="font-bold text-slate-800 mb-1">3. Sure ve Peygamber Eşleşmesi</h4>
+                        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">1. Ünite: <b>Hz. Musa & Ayetelkürsi</b> | 2. Ünite: <b>Hz. Şuayb & Maûn</b> | 3. Ünite: <b>Hz. Yusuf & Asr</b> | 4. Ünite: <b>Kureyş</b> | 5. Ünite: <b>Hz. Nuh</b>.</p>
+                    </div>
+                </div>
+
+                <!-- LGS 10 Soruluk Deneme Alanı -->
+                <div id="lgs-exam-box" class="hidden bg-white border-2 border-rose-200 rounded-2xl p-5 sm:p-6 shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4 mb-5">
+                        <span id="lgs-q-progress" class="font-extrabold text-rose-700">LGS Soru 1 / 10</span>
+                        <div class="flex items-center gap-3">
+                            <span class="px-3 py-1 rounded-xl bg-rose-100 text-rose-800 font-mono font-bold"><i class="fa-solid fa-clock mr-1"></i><span id="lgs-timer">15:00</span></span>
+                            <button onclick="finishLgsTrial()" class="px-4 py-1.5 rounded-xl bg-slate-800 text-white text-xs font-bold hover:bg-slate-900">Denemeyi Bitir</button>
+                        </div>
+                    </div>
+                    <div id="lgs-q-body" class="bg-slate-50 p-5 rounded-2xl border border-slate-200 text-slate-800 font-semibold text-base sm:text-lg leading-relaxed mb-5"></div>
+                    <div id="lgs-q-options" class="space-y-3"></div>
+                    <div id="lgs-q-feedback" class="hidden mt-4 p-4 rounded-xl text-sm font-medium"></div>
+                    <div class="mt-5 flex justify-end">
+                        <button id="lgs-next-btn" onclick="nextLgsQuestion()" class="hidden px-6 py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold transition">Sonraki LGS Sorusu <i class="fa-solid fa-arrow-right ml-1"></i></button>
+                    </div>
+                </div>
+
+                <!-- LGS Deneme Sonuç Ekranı -->
+                <div id="lgs-result-box" class="hidden text-center bg-slate-50 border border-slate-200 rounded-2xl p-8">
+                    <div class="w-16 h-16 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-3 text-3xl"><i class="fa-solid fa-trophy"></i></div>
+                    <h4 class="text-2xl font-extrabold text-slate-800 mb-2">LGS Deneme Sınavı Tamamlandı!</h4>
+                    <p id="lgs-result-text" class="text-slate-600 mb-5 font-medium"></p>
+                    <button onclick="startLgsTrial()" class="px-6 py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold transition">Yeni LGS Denemesi Çöz</button>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Alt Bilgi (Footer) -->
+    <footer class="bg-white border-t border-slate-200 py-5 text-center text-slate-500 text-xs sm:text-sm">
+        <p>Din Kültürü ve Ahlak Bilgisi Etkileşimli Eğitim Materyali &copy; 2026</p>
+    </footer>
+
+    <!-- Uygulama Mantığı ve Müfredat Verileri -->
+    <script>
+        // 4, 5, 6, 7 ve 8. Sınıflar İçin Dönem Bazlı Müfredat Veritabanı
+        const curriculumData = {
+            4: {
+                1: {
+                    badge: "4. Sınıf • 1. Dönem",
+                    title: "1, 2 ve 3. Ünite Konuları",
+                    desc: "Günlük Hayat ve Din, Allah Sevgisi ve Peygamberlerin Sevgisi üniteleri ile Sübhaneke, Amentü, Salli-Barik duaları.",
+                    topics: [
+                        {
+                            icon: "fa-comments",
+                            color: "emerald",
+                            title: "1. Ünite: Günlük Hayat ve Din",
+                            content: "Günlük konuşmalardaki dinî sözler (<b>Bismillah, Elhamdülillah, Maşallah, İnşallah, Selamünaleyküm</b>), maddi ve manevi temizlik, şükür ve sağlıklı beslenme (helal ve temiz gıda, israftan kaçınma) alışkanlıkları işlenir. Bu ünitede <b>Sübhaneke duası</b> ezberlenir."
+                        },
+                        {
+                            icon: "fa-heart",
+                            color: "amber",
+                            title: "2. Ünite: Allah Sevgisi",
+                            content: "Evrendeki düzeni gözlemleyerek Yaradan'ı tanıma, O'na teşekkür etme ve dua etme bilinci kazanılır. İslam'ın temel inanç cümleleri olan <b>Kelime-i Tevhit</b> ve <b>Kelime-i Şehadet</b> kavramları ele alınır. Öğrenciler imanın esaslarını özetleyen <b>Amentü duasını</b> öğrenir."
+                        },
+                        {
+                            icon: "fa-seedling",
+                            color: "teal",
+                            title: "3. Ünite: Peygamberlerin Sevgisi",
+                            content: "Peygamberlerin (başta Hz. Muhammed s.a.v. olmak üzere) çocuklara olan şefkati, topluma verdikleri değer, doğayı ve hayvanları korumaları ile çalışmaya ve emeğe olan sevgileri anlatılır. Peygamberimize salavat getirdiğimiz <b>Salli ve Barik dualarının</b> öğretimi yapılır."
+                        }
+                    ],
+                    flashcards: [
+                        { front: "Sübhaneke Duası", back: "1. Ünite duasıdır. Namazların başında ayaktayken okunur; Allah'ı her türlü eksiklikten tenzih ettiğimizi ifade eder." },
+                        { front: "Kelime-i Tevhit & Şehadet", back: "2. Ünite kavramlarıdır. Allah'ın birliğini ve Hz. Muhammed'in O'nun kulu ve elçisi olduğunu ilan eden iman cümleleridir." },
+                        { front: "Amentü Duası", back: "2. Ünite duasıdır. İmanın 6 şartını (Allah'a, meleklere, kitaplara, peygamberlere, ahirete ve kadere imanı) özetler." },
+                        { front: "Salli ve Barik Duaları", back: "3. Ünite dualarıdır. Namazların son oturuşunda okunur; Hz. Muhammed'e ve Hz. İbrahim'e dua ve salavat içerir." },
+                        { front: "Şükür ve İsraf", back: "1. Ünite kavramlarıdır. Şükür Allah'ın verdiği nimetlere teşekkür etmek; israf ise nimetleri gereksiz yere harcamaktır." }
+                    ],
+                    quiz: [
+                        {
+                            q: "4. Sınıf 1. Ünite (Günlük Hayat ve Din) kapsamında ezberlenmesi gereken dua hangisidir?",
+                            options: ["Amentü Duası", "Sübhaneke Duası", "Rabbena Duaları", "Kunut Duaları"],
+                            correct: 1,
+                            exp: "1. Ünitede günlük dini ifadeler, temizlik, şükür ve sağlıklı beslenmenin yanında Sübhaneke duası öğrenilir."
+                        },
+                        {
+                            q: "Yaradan'ı tanıma, Kelime-i Tevhit, Kelime-i Şehadet ve Amentü duasının işlendiği ünite hangisidir?",
+                            options: ["1. Ünite (Günlük Hayat ve Din)", "2. Ünite (Allah Sevgisi)", "3. Ünite (Peygamberlerin Sevgisi)", "4. Ünite (Ahlaki Değerlerimiz)"],
+                            correct: 1,
+                            exp: "2. Ünite olan 'Allah Sevgisi'nde Kelime-i Tevhit, Kelime-i Şehadet ve Amentü duası işlenir."
+                        },
+                        {
+                            q: "Peygamberlerin çocuklara, topluma, doğaya ve çalışmaya olan sevgilerinin anlatıldığı 3. Ünitede hangi dualar öğretilir?",
+                            options: ["Salli ve Barik Duaları", "Rabbena Duaları", "Sübhaneke Duası", "Tahiyyat Duası"],
+                            correct: 0,
+                            exp: "3. Ünite (Peygamberlerin Sevgisi) kapsamında Peygamberimize salavat içeren Salli ve Barik duaları öğretilir."
+                        },
+                        {
+                            q: "Aşağıdakilerden hangisi 1. Ünitede işlenen sağlıklı beslenme ve şükür alışkanlıklarından biridir?",
+                            options: ["Yemeğe Besmele ile başlamak ve israf etmemek", "Sadece sevdiğimiz yemekleri yemek", "Yemekten sonra şükretmeyi unutmak", "Temizliğe dikkat etmemek"],
+                            correct: 0,
+                            exp: "Besmele ile başlamak, helal/temiz beslenmek, israf etmemek ve sonunda Elhamdülillah diyerek şükretmek 1. ünitenin temel kazanımıdır."
+                        }
+                    ]
+                },
+                2: {
+                    badge: "4. Sınıf • 2. Dönem",
+                    title: "4 ve 5. Ünite Konuları",
+                    desc: "Ahlaki Değerlerimiz, Haklar ve Sorumluluklar üniteleri ile Fatiha suresi ve Rabbena duaları.",
+                    topics: [
+                        {
+                            icon: "fa-scale-balanced",
+                            color: "indigo",
+                            title: "4. Ünite: Ahlaki Değerlerimiz",
+                            content: "Toplumda huzur içinde yaşamamızı sağlayan <b>adalet, sabır, dürüstlük ve yardımlaşma</b> gibi temel erdemler işlenir. Kur'an-ı Kerim'in ilk suresi olan <b>Fatiha suresinin</b> okunuşu ve anlamı öğretilir."
+                        },
+                        {
+                            icon: "fa-shield-halved",
+                            color: "rose",
+                            title: "5. Ünite: Haklar ve Sorumluluklar",
+                            content: "Çocukların kendi bedenlerini ve özel alanlarını korumalarını sağlayan <b>kişisel sınırlar ve mahremiyet bilinci</b> ele alınır. Ayrıca Allah'a, ailemize, arkadaşlarımıza ve diğer insanlara karşı görevlerimiz aktarılır. Dönem <b>Rabbena duaları</b> (Rabbena Atina ve Rabbenağfirli) ile tamamlanır."
+                        }
+                    ],
+                    flashcards: [
+                        { front: "Fatiha Suresi", back: "4. Ünitede işlenir. Kur'an'ın açılış suresidir; yalnızca Allah'a kulluk edeceğimizi ve O'ndan doğru yolu (Sırat-ı Müstakim) dilediğimizi anlatır." },
+                        { front: "Adalet ve Sabır", back: "4. Ünitedeki temel ahlaki değerlerdir. Adalet herkese hakkını vermek; sabır ise zorluklar karşısında metanetli olmaktır." },
+                        { front: "Mahremiyet ve Kişisel Sınırlar", back: "5. Ünite kavramlarıdır. İnsanın özel alanına saygı duyulması ve kendi bedeninin sınırlarını koruması bilincidir." },
+                        { front: "Rabbena Duaları", back: "5. Ünitede öğrenilir. Namazların sonunda okunur; dünya ve ahiret iyiliği ile anne-babamız ve müminler için bağışlanma dileriz." },
+                        { front: "Hak ve Sorumluluk", back: "5. Ünite kavramlarıdır. İnsanın sahip olduğu temel yetkiler 'hak', yerine getirmesi gereken görevler ise 'sorumluluk'tur." }
+                    ],
+                    quiz: [
+                        {
+                            q: "4. Sınıf 4. Ünite (Ahlaki Değerlerimiz) kapsamında okunuşu ve anlamı işlenen sure hangisidir?",
+                            options: ["İhlas Suresi", "Fatiha Suresi", "Kevser Suresi", "Nas Suresi"],
+                            correct: 1,
+                            exp: "4. Ünitede adalet, sabır ve yardımlaşma değerleriyle birlikte Fatiha suresinin okunuşu ve anlamı işlenir."
+                        },
+                        {
+                            q: "Kişisel sınırlar, mahremiyet bilinci ile Allah'a ve diğer insanlara karşı görevlerin işlendiği ünite hangisidir?",
+                            options: ["3. Ünite (Peygamberlerin Sevgisi)", "4. Ünite (Ahlaki Değerlerimiz)", "5. Ünite (Haklar ve Sorumluluklar)", "2. Ünite (Allah Sevgisi)"],
+                            correct: 2,
+                            exp: "5. Ünite olan 'Haklar ve Sorumluluklar'da kişisel sınırlar, mahremiyet ve görevlerimiz işlenir."
+                        },
+                        {
+                            q: "4. Sınıf 2. Dönem konuları hangi duaların öğrenilmesiyle tamamlanır?",
+                            options: ["Salli ve Barik Duaları", "Sübhaneke Duası", "Amentü Duası", "Rabbena Duaları"],
+                            correct: 3,
+                            exp: "5. Ünitenin sonunda Rabbena Atina ve Rabbenağfirli duaları öğrenilerek dönem tamamlanır."
+                        },
+                        {
+                            q: "Aşağıdakilerden hangisi 4. Ünitede vurgulanan temel erdemlerden biri DEĞİLDİR?",
+                            options: ["Adalet", "Sabır", "Yardımlaşma", "Bencillik"],
+                            correct: 3,
+                            exp: "4. Ünitede adalet, sabır ve yardımlaşma gibi güzel ahlaki erdemler öğretilir; bencillik kötü bir davranıştır."
+                        }
+                    ]
+                }
+            },
+            5: {
+                1: {
+                    badge: "5. Sınıf • 1. Dönem",
+                    title: "Allah İnancı, Namaz ve Kur'an-ı Kerim",
+                    desc: "1, 2 ve 3. Ünite konuları ile İhlas Suresi, Tahiyyat Duası ve Kevser Suresi.",
+                    topics: [
+                        {
+                            icon: "fa-sun",
+                            color: "amber",
+                            title: "1. Ünite: Allah İnancı",
+                            content: "<b>Evrendeki Mükemmel Düzen</b> (güneş, ay, mevsimler ve canlılardaki uyum), <b>Allah'ın Varlığı ve Birliği</b> (Tevhid inancı) ile <b>Allah'ın Güzel İsimleri</b> (Esma-i Hüsna: Rahman, Rahim, Alim, Kadir vb.) işlenir. Bu ünitede <b>İhlas Suresi</b> öğrenilir."
+                        },
+                        {
+                            icon: "fa-person-praying",
+                            color: "emerald",
+                            title: "2. Ünite: Namaz",
+                            content: "<b>Allah'ın Huzurunda Olmak: Namaz</b> ibadetinin önemi, abdest ve <b>Namazın Kılınışı</b> (vakit namazları ve rekâtları), <b>Namazın İnsana Kazandırdıkları</b> (disiplin, temizlik, huzur) anlatılır. Namazların oturuşlarında okunan <b>Tahiyyat Duası</b> öğretilir."
+                        },
+                        {
+                            icon: "fa-book-quran",
+                            color: "indigo",
+                            title: "3. Ünite: Kur'an-ı Kerim",
+                            content: "<b>Kur'an-ı Kerim'in İç Düzeni</b> (ayet, sure, cüz kavramları; 114 sure, 30 cüz), <b>Temel Özellikleri</b> ve <b>Ana Konuları</b> (inanç, ibadet, ahlak, kıssalar) ele alınır. Kur'an'ın en kısa suresi olan <b>Kevser Suresi</b> öğrenilir."
+                        }
+                    ],
+                    flashcards: [
+                        { front: "İhlas Suresi", back: "1. Ünitede öğrenilir. Allah'ın bir (Ehad) ve Samed olduğunu, doğmadığını ve doğurulmadığını, hiçbir şeyin O'na denk olmadığını anlatır." },
+                        { front: "Tahiyyat Duası", back: "2. Ünitede öğrenilir. Namazların oturuşlarında (ka'de) okunur; Allah'a selam, Peygamberimize esenlik ve Kelime-i Şehadet içerir." },
+                        { front: "Ayet, Sure ve Cüz", back: "3. Ünite (Kur'an'ın İç Düzeni) kavramlarıdır. Kur'an cümlelerine 'ayet', ayet topluluklarına 'sure' (114 adet), 20 sayfalık bölümlere 'cüz' (30 adet) denir." },
+                        { front: "Kevser Suresi", back: "3. Ünitede öğrenilir. Kur'an-ı Kerim'in en kısa suresidir (3 ayettir). Rabbimiz için namaz kılıp kurban kesmemizi öğütler." },
+                        { front: "Esma-i Hüsna", back: "1. Ünite kavramıdır. Allah'ın en güzel isimleri demektir (Rahman, Rahim, Semi, Basar, İlim, Kudret gibi)." }
+                    ],
+                    quiz: [
+                        {
+                            q: "5. Sınıf 1. Ünite (Allah İnancı) kapsamında öğrenilen sure hangisidir?",
+                            options: ["Kevser Suresi", "İhlas Suresi", "Kureyş Suresi", "Fatiha Suresi"],
+                            correct: 1,
+                            exp: "1. Ünitede evrendeki düzen, Allah'ın varlığı, birliği ve güzel isimleriyle birlikte İhlas Suresi öğrenilir."
+                        },
+                        {
+                            q: "2. Ünite (Namaz) konusunda namazların oturuşlarında okunmak üzere öğretilen dua hangisidir?",
+                            options: ["Sübhaneke Duası", "Amentü Duası", "Tahiyyat Duası", "Kunut Duaları"],
+                            correct: 2,
+                            exp: "2. Ünite olan 'Namaz' ünitesinde Tahiyyat Duası öğretilir."
+                        },
+                        {
+                            q: "Kur'an-ı Kerim'in iç düzeniyle ilgili aşağıdakilerden hangisi doğrudur?",
+                            options: ["100 sure ve 20 cüzden oluşur", "114 sure ve 30 cüzden oluşur", "30 sure ve 114 cüzden oluşur", "60 sure ve 15 cüzden oluşur"],
+                            correct: 1,
+                            exp: "3. Ünitede işlendiği üzere Kur'an-ı Kerim 114 sure ve 30 cüzden oluşmaktadır."
+                        },
+                        {
+                            q: "3. Ünite (Kur'an-ı Kerim) sonunda öğrenilen ve Kur'an'ın en kısa suresi olan sure hangisidir?",
+                            options: ["İhlas Suresi", "Kureyş Suresi", "Kevser Suresi", "Nas Suresi"],
+                            correct: 2,
+                            exp: "Kevser Suresi 3 ayetten oluşan en kısa suredir ve 3. Ünitede öğrenilir."
+                        }
+                    ]
+                },
+                2: {
+                    badge: "5. Sınıf • 2. Dönem",
+                    title: "Peygamber Kıssaları ve Mimarimizde Dinî Motifler",
+                    desc: "4 ve 5. Ünite konuları, Kureyş Suresi ve kültürümüzden cami örnekleri.",
+                    topics: [
+                        {
+                            icon: "fa-scroll",
+                            color: "teal",
+                            title: "4. Ünite: Peygamber Kıssaları",
+                            content: "<b>Allah'ın Elçileri: Peygamberler</b>in görevleri ve insanlara rehberlikleri ile <b>Kur'an-ı Kerim'den Öğütler: Peygamber Kıssaları</b> (Hz. Nuh, Hz. İbrahim, Hz. Yusuf, Hz. Musa gibi peygamberlerin ibret verici hayat hikâyeleri) işlenir. Bu ünitede <b>Kureyş Suresi</b> öğrenilir."
+                        },
+                        {
+                            icon: "fa-mosque",
+                            color: "rose",
+                            title: "5. Ünite: Mimarimizde Dinî Motifler",
+                            content: "<b>Dinin Mimarimize Etkisi</b>, <b>Camileri Tanıyalım</b> (minare, şerefe, kubbe, mihrap, minber, vaaz kürsüsü, şadırvan gibi bölümler) ve <b>Kültürümüzden Cami Örnekleri</b> (Selimiye, Süleymaniye, Sultanahmet, Ulu Camiler) incelenir."
+                        }
+                    ],
+                    flashcards: [
+                        { front: "Peygamber Kıssaları", back: "4. Ünite konusudur. Kur'an-ı Kerim'de geçmiş peygamberler ve toplumlarının başından geçen, bizlere ders ve öğüt veren gerçek olaylardır." },
+                        { front: "Kureyş Suresi", back: "4. Ünitede öğrenilir. Kureyş kabilesine verilen güvenlik ve rızık nimetlerini hatırlatarak Kâbe'nin Rabbine kulluk edilmesini öğütler." },
+                        { front: "Mihrap ve Minber", back: "5. Ünite (Camileri Tanıyalım) kavramlarıdır. Mihrap imamın namaz kıldırdığı kıble yönündeki girinti; minber ise cuma ve bayram hutbelerinin okunduğu merdivenli yerdir." },
+                        { front: "Minare ve Şerefe", back: "5. Ünite kavramlarıdır. Minare ezan okunan yüksek kule; şerefe ise minarede müezzinin çıkıp ezan okuduğu balkon kısmıdır." },
+                        { front: "Kültürümüzden Cami Örnekleri", back: "5. Ünitede incelenir: Edirne Selimiye Camii, İstanbul Süleymaniye ve Sultanahmet Camileri, Bursa Ulu Camii gibi şaheserlerdir." }
+                    ],
+                    quiz: [
+                        {
+                            q: "5. Sınıf 4. Ünite (Peygamber Kıssaları) kapsamında öğrenilen sure hangisidir?",
+                            options: ["Kevser Suresi", "Kureyş Suresi", "İhlas Suresi", "Fil Suresi"],
+                            correct: 1,
+                            exp: "4. Ünitede peygamber kıssalarından öğütlerle birlikte Kureyş Suresi öğrenilir."
+                        },
+                        {
+                            q: "Camilerde imamın cemaate namaz kıldırdığı, kıble yönündeki bölüme ne ad verilir?",
+                            options: ["Minber", "Şadırvan", "Mihrap", "Şerefe"],
+                            correct: 2,
+                            exp: "5. Ünite (Camileri Tanıyalım) konusunda işlendiği üzere imamın namaz kıldırdığı yer mihraptır."
+                        },
+                        {
+                            q: "Cuma ve bayram namazlarında hatibin çıkıp hutbe okuduğu merdivenli cami bölümü hangisidir?",
+                            options: ["Minber", "Vaaz Kürsüsü", "Kubbe", "Şadırvan"],
+                            correct: 0,
+                            exp: "Hutbe okunan merdivenli yüksek yere minber denir."
+                        },
+                        {
+                            q: "Aşağıdakilerden hangisi 5. Ünitede incelenen 'Kültürümüzden Cami Örnekleri'nden biridir?",
+                            options: ["Selimiye Camii", "Topkapı Sarayı", "Galata Kulesi", "İshak Paşa Sarayı"],
+                            correct: 0,
+                            exp: "Mimar Sinan'ın ustalık eseri olan Edirne Selimiye Camii, kültürümüzün en önemli cami örneklerindendir."
+                        }
+                    ]
+                }
+            },
+            6: {
+                1: {
+                    badge: "6. Sınıf • 1. Dönem",
+                    title: "Peygamber ve İlahi Kitap İnancı, Ramazan ve Oruç",
+                    desc: "1 ve 2. Ünite konuları ile Felak Suresi ve İftar Duası.",
+                    topics: [
+                        {
+                            icon: "fa-book-open-reader",
+                            color: "emerald",
+                            title: "1. Ünite: Peygamber ve İlahi Kitap İnancı",
+                            content: "<b>İnsanlara Rehber: Peygamber</b> (peygamberlerin özellikleri ve görevleri), <b>Peygamberlerin İlettiği Mesaj: Vahiy</b>, <b>İlahi Kitaplar</b> (Tevrat, Zebur, İncil, Kur'an-ı Kerim ve suhuflar) işlenir. Bu ünitede kötülüklerden Allah'a sığınmayı öğreten <b>Felak Suresi</b> öğrenilir."
+                        },
+                        {
+                            icon: "fa-moon",
+                            color: "amber",
+                            title: "2. Ünite: Ramazan ve Oruç",
+                            content: "<b>Oruç ve Kur'an Ayı Ramazan</b> (teravih, mukabele, sahur, iftar, fitre, Kadir Gecesi), <b>Oruç İbadeti</b> (kimlere farzdır, orucu bozan/bozmayan durumlar) ve <b>Orucun İnsana Kazandırdıkları</b> (sabır, empati, şükür) anlatılır. Oruç açarken okunan <b>İftar Duası</b> öğretilir."
+                        }
+                    ],
+                    flashcards: [
+                        { front: "Vahiy ve İlahi Kitaplar", back: "1. Ünite kavramlarıdır. Vahiy Allah'ın peygamberlere gönderdiği emir ve öğütlerdir. Dört büyük kitap: Tevrat (Hz. Musa), Zebur (Hz. Davud), İncil (Hz. İsa), Kur'an-ı Kerim (Hz. Muhammed)." },
+                        { front: "Felak Suresi", back: "1. Ünitede öğrenilir. Sabah aydınlığının Rabbine sığınarak yaratılmışların şerrinden, karanlığın ve hasetçilerin kötülüğünden Allah'a sığınmamızı öğütler." },
+                        { front: "Sahur, İftar ve İmsak", back: "2. Ünite (Ramazan ve Oruç) kavramlarıdır. Sahur oruç için gece yenilen yemek; imsak orucun başlama vakti; iftar ise akşam ezanıyla orucun açıldığı vakittir." },
+                        { front: "Mukabele ve Teravih", back: "2. Ünite kavramlarıdır. Mukabele Ramazan'da Kur'an'ın karşılıklı okunup dinlenmesi; teravih ise Ramazan gecelerine özel kılınan sünnet namazdır." },
+                        { front: "İftar Duası", back: "2. Ünitede öğrenilir. Akşam orucu açarken 'Allah'ım senin rızan için oruç tuttum, sana inandım, sana güvendim, senin rızkınla orucumu açtım' anlamındaki duadır." }
+                    ],
+                    quiz: [
+                        {
+                            q: "6. Sınıf 1. Ünite (Peygamber ve İlahi Kitap İnancı) kapsamında öğrenilen sure hangisidir?",
+                            options: ["Fil Suresi", "Felak Suresi", "Kureyş Suresi", "İhlas Suresi"],
+                            correct: 1,
+                            exp: "1. Ünitede peygamberler, vahiy ve ilahi kitaplar konularıyla birlikte Felak Suresi öğrenilir."
+                        },
+                        {
+                            q: "2. Ünite (Ramazan ve Oruç) konusunda oruç açarken okunmak üzere öğretilen dua hangisidir?",
+                            options: ["Kunut Duaları", "Tahiyyat Duası", "İftar Duası", "Sübhaneke Duası"],
+                            correct: 2,
+                            exp: "2. Ünite olan 'Ramazan ve Oruç' ünitesinde İftar Duası öğretilir."
+                        },
+                        {
+                            q: "Dört büyük ilahi kitap ve gönderildikleri peygamberler eşleştirmesinde hangisi doğrudur?",
+                            options: ["Tevrat - Hz. İsa", "Zebur - Hz. Davud", "İncil - Hz. Musa", "Kur'an - Hz. İbrahim"],
+                            correct: 1,
+                            exp: "Tevrat Hz. Musa'ya, Zebur Hz. Davud'a, İncil Hz. İsa'ya ve Kur'an-ı Kerim Hz. Muhammed'e (sav) indirilmiştir."
+                        },
+                        {
+                            q: "Ramazan ayında bir kişinin Kur'an-ı Kerim okuyup diğerlerinin takip etmesine ne ad verilir?",
+                            options: ["İmsak", "Mukabele", "Fitre", "İtikâf"],
+                            correct: 1,
+                            exp: "Karşılıklı Kur'an okuma geleneğine mukabele denir."
+                        }
+                    ]
+                },
+                2: {
+                    badge: "6. Sınıf • 2. Dönem",
+                    title: "Ahlaki Davranışlar, Hz. Muhammed'in Gençliği ve Kültürümüz",
+                    desc: "3, 4 ve 5. Ünite konuları ile Kunut Duaları ve Fil Suresi.",
+                    topics: [
+                        {
+                            icon: "fa-hand-holding-heart",
+                            color: "teal",
+                            title: "3. Ünite: Ahlaki Davranışlar",
+                            content: "<b>Doğru Sözlü Olmak</b> (sıdk), <b>Merhametli Olmak</b>, <b>Adap ve Nezaket Kurallarına Uymak</b> (konuşma, sofra, selamlaşma adabı) ile <b>Vatanımızı Sevmek</b> konuları işlenir. Vitir namazında okunan <b>Kunut Duaları</b> öğretilir."
+                        },
+                        {
+                            icon: "fa-kaaba",
+                            color: "indigo",
+                            title: "4. Ünite: Peygamberliğinden Önce Hz. Muhammed",
+                            content: "<b>Hz. Muhammed'in (sav) Doğduğu Çevre</b> (Cahiliye dönemi), <b>Ailesi ve Çocukluğu</b> (571 Mekke doğumu, sütannesi Halime, dedesi Abdülmuttalip, amcası Ebu Talip) ile <b>Gençlik Yılları</b> (Hilfü'l-Fudûl, Muhammedü'l-Emin, Hz. Hatice ile evliliği) anlatılır. Kâbe'yi yıkmak isteyen Ebrehe ordusunu anlatan <b>Fil Suresi</b> öğrenilir."
+                        },
+                        {
+                            icon: "fa-landmark",
+                            color: "rose",
+                            title: "5. Ünite: Kültürümüzdeki Dinî Motifler",
+                            content: "<b>Geleneğimizde Dinin İzleri</b> (bayramlar, kandiller, asker uğurlama, mevlit), <b>Edebiyatımızda Dinin İzleri</b> (Yunus Emre, Mevlana, Mehmet Akif Ersoy) ve <b>Musikimizde Dinin İzleri</b> (ezan, sela, ilahi, kaside) incelenir."
+                        }
+                    ],
+                    flashcards: [
+                        { front: "Kunut Duaları", back: "3. Ünite (Ahlaki Davranışlar) dualarıdır. Yatsı namazından sonra kılınan vitir namazının 3. rekâtında tekbir alınarak okunur." },
+                        { front: "Muhammedü'l-Emin & Hilfü'l-Fudûl", back: "4. Ünite kavramlarıdır. Gençliğinde dürüstlüğüyle 'Güvenilir Muhammed' lakabını almış, haksızlıkları önlemek için Erdemliler Topluluğu'na (Hilfü'l-Fudûl) katılmıştır." },
+                        { front: "Fil Suresi", back: "4. Ünitede öğrenilir. Peygamberimizin doğduğu yıl (571) Kâbe'yi yıkmaya gelen Ebrehe ve fil ordusunun Ebabil kuşlarıyla helak edilişini anlatır." },
+                        { front: "Adap ve Nezaket", back: "3. Ünite konusudur. Toplum içinde görgü, incelik, saygı ve terbiye kurallarına uygun davranmaktır." },
+                        { front: "Musikimizde ve Edebiyatımızda Din", back: "5. Ünite konusudur. Yunus Emre ve Mevlana'nın eserleri edebiyatımızdaki; ezan, sela ve ilahiler ise musikimizdeki dini motiflerdir." }
+                    ],
+                    quiz: [
+                        {
+                            q: "6. Sınıf 3. Ünite (Ahlaki Davranışlar) kapsamında öğretilen dualar hangileridir?",
+                            options: ["Salli ve Barik Duaları", "Rabbena Duaları", "Kunut Duaları", "Tahiyyat Duası"],
+                            correct: 2,
+                            exp: "3. Ünitede doğru sözlülük, merhamet, adap-nezaket ve vatan sevgisiyle birlikte Kunut Duaları öğretilir."
+                        },
+                        {
+                            q: "4. Ünitede (Peygamberliğinden Önce Hz. Muhammed) Kâbe'yi yıkmak isteyen Ebrehe ordusunun sonunu anlatan sure hangisidir?",
+                            options: ["Kureyş Suresi", "Felak Suresi", "Fil Suresi", "Kevser Suresi"],
+                            correct: 2,
+                            exp: "Fil Suresi 4. Ünitede öğrenilir ve Fil Vakası'nı konu edinir."
+                        },
+                        {
+                            q: "Hz. Muhammed'in (sav) gençlik yıllarında Mekke'de haksızlığa uğrayanları korumak amacıyla katıldığı topluluğun adı nedir?",
+                            options: ["Darü'n-Nedve", "Hilfü'l-Fudûl", "Ashab-ı Suffe", "Ensar"],
+                            correct: 1,
+                            exp: "Erdemliler Topluluğu anlamına gelen Hilfü'l-Fudûl'e gençlik yıllarında katılmıştır."
+                        },
+                        {
+                            q: "Aşağıdakilerden hangisi 5. Ünitede işlenen 'Musikimizde Dinin İzleri' örneklerinden biridir?",
+                            options: ["Ezan, sela ve ilahiler", "Mevlit şekeri ikramı", "Yunus Emre'nin Risaletü'n-Nushiyye eseri", "Bayramlaşma geleneği"],
+                            correct: 0,
+                            exp: "Ezan, sela, tekbir ve ilahiler Türk din musikisinin en önemli örneklerindendir."
+                        }
+                    ]
+                }
+            },
+            7: {
+                1: {
+                    badge: "7. Sınıf • 1. Dönem",
+                    title: "Melek ve Ahiret İnancı, Hac, Umre ve Kurban",
+                    desc: "1 ve 2. Ünite konuları ile Nâs Suresi ve Kâfirun Suresi.",
+                    topics: [
+                        {
+                            icon: "fa-feather-pointed",
+                            color: "indigo",
+                            title: "1. Ünite: Melek ve Ahiret İnancı",
+                            content: "<b>Varlıklar Âlemi</b> (görülen ve görülmeyen varlıklar: melek, cin, şeytan), <b>Dünya ve Ahiret Hayatı</b> (ölüm, berzah/kabir, kıyamet, ba's, haşir, mahşer, mizan, cennet ve cehennem) ile <b>Melek ve Ahiret İnancının İnsana Kazandırdıkları</b> (sorumluluk bilinci, sabır ve ümit) işlenir. Bu ünitede <b>Nâs Suresi</b> öğrenilir."
+                        },
+                        {
+                            icon: "fa-kaaba",
+                            color: "amber",
+                            title: "2. Ünite: Hac, Umre ve Kurban",
+                            content: "<b>Hac ve Umre İbadeti</b> (ihram, mikat, tavaf, şavt, say, Arafat vakfesi, Müzdelife, Mina ve şeytan taşlama), <b>Kurban İbadeti</b> (kurban edilecek hayvanlar, kesim şartları, adak ve akika kurbanları) ile <b>Hac ve Kurban İbadetinin Kültürümüze Yansımaları</b> anlatılır. İnanç özgürlüğünü vurgulayan <b>Kâfirun Suresi</b> öğrenilir."
+                        }
+                    ],
+                    flashcards: [
+                        { front: "Nâs Suresi", back: "1. Ünitede öğrenilir. İnsanların Rabbine, melikine ve ilahına sığınarak vesvese veren görünür ve görünmez varlıkların şerrinden korunmayı öğretir." },
+                        { front: "Ba's, Haşir ve Mizan", back: "1. Ünite (Ahiret Hayatı) kavramlarıdır. Ba's öldükten sonra dirilme; haşir dirilen insanların mahşer meydanında toplanması; mizan ise amellerin tartıldığı adalet terazisidir." },
+                        { front: "Haccın Farzları (İhram, Vakfe, Tavaf)", back: "2. Ünite kavramlarıdır. İhram yasaklara girmek; Arafat vakfesi Arife günü Arafat'ta beklemek; Kâbe tavafı ise Kâbe etrafında 7 kez (7 şavt) dönmektir." },
+                        { front: "Hac ve Umre Farkı", back: "2. Ünite konusudur. Hac yılda bir kez Zilhicce ayında yapılır, farzdır ve vakfe/şeytan taşlama vardır. Umre ise hac günleri dışında her zaman yapılan sünnet bir ibadettir." },
+                        { front: "Kâfirun Suresi", back: "2. Ünitede öğrenilir. Müslümanların putlara tapmayacağını ilan eder ve 'Sizin dininiz size, benim dinim banadır' ayetiyle inanç özgürlüğünü vurgular." }
+                    ],
+                    quiz: [
+                        {
+                            q: "7. Sınıf 1. Ünite (Melek ve Ahiret İnancı) kapsamında öğrenilen sure hangisidir?",
+                            options: ["Kâfirun Suresi", "Nâs Suresi", "Nasr Suresi", "Fil Suresi"],
+                            correct: 1,
+                            exp: "1. Ünitede varlıklar âlemi ve ahiret hayatı konularıyla birlikte Nâs Suresi öğrenilir."
+                        },
+                        {
+                            q: "2. Ünite (Hac, Umre ve Kurban) kapsamında öğrenilen ve 'Sizin dininiz size, benim dinim banadır' ayetini içeren sure hangisidir?",
+                            options: ["Nâs Suresi", "Felak Suresi", "Kâfirun Suresi", "Kureyş Suresi"],
+                            correct: 2,
+                            exp: "Kâfirun Suresi 2. Ünitede öğrenilir."
+                        },
+                        {
+                            q: "Ahiret hayatının aşamalarından olan ve insanların öldükten sonra yeniden diriltilmesini ifade eden kavram hangisidir?",
+                            options: ["Berzah", "Ba's", "Mizan", "Sırat"],
+                            correct: 1,
+                            exp: "İsrafil'in (as) sura ikinci kez üflemesiyle insanların yeniden diriltilmesine Ba's denir."
+                        },
+                        {
+                            q: "Aşağıdakilerden hangisi Hac ibadetinin farzlarından biri DEĞİLDİR?",
+                            options: ["İhrama girmek", "Arafat'ta vakfe yapmak", "Kâbe'yi tavaf etmek", "Safa ve Merve arasında say yapmak"],
+                            correct: 3,
+                            exp: "İhram, Arafat vakfesi ve Ziyaret tavafı haccın 3 farzıdır; Safa ile Merve arasında say yapmak ise vaciptir."
+                        }
+                    ]
+                },
+                2: {
+                    badge: "7. Sınıf • 2. Dönem",
+                    title: "İslam Düşüncesinde Yorumlar, Hz. Muhammed ve Dünya Dinleri",
+                    desc: "3, 4 ve 5. Ünite konuları ile Nasr Suresi ve Yaşayan Dünya Dinleri.",
+                    topics: [
+                        {
+                            icon: "fa-comments",
+                            color: "emerald",
+                            title: "3. Ünite: İslam Düşüncesinde Yorumlar",
+                            content: "<b>Din Anlayışındaki Yorum Farklılıkları</b>nın sebepleri (insan yapısı, sosyal ve kültürel ortam), <b>İslam Düşüncesinde Yorum Biçimleri</b> (İtikadi/Siyasi: Eş'arilik, Maturidilik; Fıkhi/Ameli: Hanefilik, Şafiilik, Malikilik, Hanbelilik) ve <b>Kültürümüzdeki Tasavvufi Yorumlar</b> (Yesevilik, Kadirilik, Mevlevilik, Alevilik-Bektaşilik) işlenir."
+                        },
+                        {
+                            icon: "fa-mosque",
+                            color: "teal",
+                            title: "4. Ünite: Peygamber Olarak Hz. Muhammed",
+                            content: "<b>Hz. Muhammed'in Daveti: Mekke Dönemi</b> (610 Hira ilk vahiy, gizli ve açık davet, boykot, Taif, İsra ve Miraç), <b>Hicret</b> (622 Mekke'den Medine'ye göç) ve <b>Medine Dönemi</b> (Mescid-i Nebi, Ensar-Muhacir kardeşliği, Bedir-Uhud-Hendek, Hudeybiye, Mekke'nin Fethi, Veda Hutbesi) anlatılır. Bu ünitede <b>Nasr Suresi</b> öğrenilir."
+                        },
+                        {
+                            icon: "fa-earth-americas",
+                            color: "rose",
+                            title: "5. Ünite: Yaşayan Dünya Dinleri",
+                            content: "<b>Dinler Tarihine Giriş ve İlahi Dinler</b> (Yahudilik: Hz. Musa, Tevrat, Sinagog/Havra; Hristiyanlık: Hz. İsa, İncil, Kilise) ile <b>Uzak Doğu ve Diğer Dinler</b> (Hinduizm, Budizm vb.) temel özellikleri ve kutsal mekânlarıyla incelenir."
+                        }
+                    ],
+                    flashcards: [
+                        { front: "Fıkhi ve İtikadi Yorumlar", back: "3. Ünite konusudur. İtikadi (inanç) yorumlar: Maturidilik, Eş'arilik. Fıkhi (ibadet) yorumlar: Hanefilik, Şafiilik, Malikilik, Hanbelilik." },
+                        { front: "Tasavvufi Yorumlar", back: "3. Ünite konusudur. Kültürümüzde ahlak ve gönül eğitimini esas alan Yesevilik (Hoca Ahmet Yesevi), Mevlevilik (Mevlana), Alevilik-Bektaşilik (Hacı Bektaş Veli) gibi ekollerdir." },
+                        { front: "Ensar ve Muhacir", back: "4. Ünite (Hicret) kavramlarıdır. Mekke'den Medine'ye göç eden Müslümanlara 'Muhacir', onları Medine'de ağırlayıp kucak açan yerli Müslümanlara 'Ensar' denir." },
+                        { front: "Nasr Suresi", back: "4. Ünitede öğrenilir. Allah'ın yardımı ve fetih (Mekke'nin Fethi) geldiğinde insanların bölük bölük İslam'a gireceğini müjdeler ve hamd ile istiğfar etmemizi öğütler." },
+                        { front: "Yahudilik ve Hristiyanlık", back: "5. Ünite (İlahi Dinler) konusudur. Yahudilikte kutsal kitap Tevrat, ibadethane Havra/Sinagog; Hristiyanlıkta kutsal kitap İncil, ibadethane Kilise'dir." }
+                    ],
+                    quiz: [
+                        {
+                            q: "7. Sınıf 4. Ünite (Peygamber Olarak Hz. Muhammed) kapsamında öğrenilen sure hangisidir?",
+                            options: ["Nâs Suresi", "Kâfirun Suresi", "Nasr Suresi", "Kevser Suresi"],
+                            correct: 2,
+                            exp: "4. Ünitede Mekke dönemi, Hicret ve Medine dönemi konularıyla birlikte Nasr Suresi öğrenilir."
+                        },
+                        {
+                            q: "Aşağıdakilerden hangisi 3. Ünitede işlenen 'Kültürümüzdeki Tasavvufi Yorumlar'dan biridir?",
+                            options: ["Hanefilik", "Maturidilik", "Mevlevilik ve Yesevilik", "Eş'arilik"],
+                            correct: 2,
+                            exp: "Yesevilik, Kadirilik, Mevlevilik ve Alevilik-Bektaşilik kültürümüzdeki başlıca tasavvufi yorumlardır."
+                        },
+                        {
+                            q: "622 yılında Mekke'den Medine'ye göç eden Müslümanlara ve onları karşılayan Medineli Müslümanlara sırasıyla ne ad verilir?",
+                            options: ["Ensar - Muhacir", "Muhacir - Ensar", "Ashab - Tabiin", "Mekkeli - Taifli"],
+                            correct: 1,
+                            exp: "Göç edenlere Muhacir, yardım edip evlerini açan Medineli Müslümanlara Ensar denir."
+                        },
+                        {
+                            q: "5. Ünitede (Yaşayan Dünya Dinleri) işlenen ilahi dinler ve ibadethaneleri eşleştirmesinde hangisi doğrudur?",
+                            options: ["Yahudilik - Kilise", "Hristiyanlık - Sinagog", "Yahudilik - Havra (Sinagog)", "Budizm - Mescid-i Aksa"],
+                            correct: 2,
+                            exp: "Yahudilerin ibadethanesine Havra veya Sinagog; Hristiyanların ibadethanesine Kilise denir."
+                        }
+                    ]
+                }
+            },
+            8: {
+                1: {
+                    badge: "8. Sınıf (LGS) • 1. Dönem",
+                    title: "Kader İnancı, Zekât ve Sadaka, Din ve Hayat",
+                    desc: "1, 2 ve 3. Ünite konuları ile Hz. Musa, Hz. Şuayb, Hz. Yusuf kıssaları ve Ayetelkürsi, Maûn, Asr sureleri.",
+                    topics: [
+                        {
+                            icon: "fa-atom",
+                            color: "indigo",
+                            title: "1. Ünite: Kader İnancı",
+                            content: "<b>Kaza ve kader anlayışı</b> (Allah'ın her şeyi bir ölçü ve düzene göre yaratması; fiziksel, biyolojik ve toplumsal yasalar), <b>insan iradesi</b> (külli ve cüzi irade, sorumluluk), <b>tevekkül, emek, rızık ve ömür</b> kavramlarının yanı sıra <b>Hz. Musa'nın hayatı</b> ile Tevhid inancını özetleyen <b>Ayetelkürsi</b> işlenir."
+                        },
+                        {
+                            icon: "fa-hand-holding-heart",
+                            color: "emerald",
+                            title: "2. Ünite: Zekât ve Sadaka",
+                            content: "<b>İslam'ın yardımlaşmaya verdiği önem</b>, <b>zekât ve sadaka ibadetlerinin şartları</b> (nisap miktarı, zekât oranları: 1/40, 1/30, 1/10; fitre, Sadaka-i Cariye), ölçü ve tartıda dürüstlüğü öğütleyen <b>Hz. Şuayb kıssası</b> ile gösterişten uzak samimi ibadeti anlatan <b>Maûn suresi</b> ele alınır."
+                        },
+                        {
+                            icon: "fa-shield-halved",
+                            color: "amber",
+                            title: "3. Ünite: Din ve Hayat",
+                            content: "<b>Dinin birey ve toplum üzerindeki etkisi</b>, İslam'ın korunmasını esas aldığı beş temel ilke (Zarurat-ı Hamse: <b>can, mal, akıl, nesil ve din güvenliği</b> ilkeleri), iffet ve sabır timsali <b>Hz. Yusuf'un hayatı</b> ve kurtuluşa erenlerin özelliklerini anlatan <b>Asr suresi</b> aktarılır."
+                        }
+                    ],
+                    flashcards: [
+                        { front: "Kader, Kaza ve Tevekkül", back: "1. Ünite kavramlarıdır. Kader Allah'ın her şeyi ölçüyle planlaması; kaza zamanı gelince gerçekleşmesi; tevekkül ise gereken çabayı gösterdikten sonra Allah'a güvenmektir." },
+                        { front: "Ayetelkürsi & Hz. Musa", back: "1. Ünite konularıdır. Ayetelkürsi (Bakara 255) Allah'ın birliğini, Hayy ve Kayyum sıfatlarını anlatır. Hz. Musa Firavun'a karşı tevhid mücadelesi vermiştir." },
+                        { front: "Nisap, Sadaka-i Cariye & Hz. Şuayb", back: "2. Ünite konularıdır. Nisap zenginlik ölçüsüdür (85 gr altın). Sadaka-i Cariye etkisi süren hayırlardır. Hz. Şuayb Medyen halkını ölçü-tartıda hile yapmamaları için uyarmıştır." },
+                        { front: "Maûn Suresi", back: "2. Ünitede öğrenilir. Yetimi itip kakanları, yoksulu doyurmaya teşvik etmeyenleri ve namazlarını gösteriş (riya) için kılanları eleştirir." },
+                        { front: "Zarurat-ı Hamse, Hz. Yusuf & Asr Suresi", back: "3. Ünite konularıdır. Dinin koruduğu 5 temel değer: Can, Mal, Akıl, Nesil ve Din güvenliğidir. Asr Suresi iman, salih amel, hakkı ve sabrı tavsiye etmeyi öğütler." }
+                    ],
+                    quiz: [
+                        {
+                            q: "8. Sınıf 1. Ünite (Kader İnancı) kapsamında hayatı işlenen peygamber ve öğrenilen ayet hangisidir?",
+                            options: ["Hz. Şuayb - Maûn Suresi", "Hz. Musa - Ayetelkürsi", "Hz. Yusuf - Asr Suresi", "Hz. Nuh - Kureyş Suresi"],
+                            correct: 1,
+                            exp: "1. Ünitede kaza, kader, irade, tevekkül ve emek kavramlarının yanında Hz. Musa'nın hayatı ve Ayetelkürsi işlenir."
+                        },
+                        {
+                            q: "2. Ünite (Zekât ve Sadaka) kapsamında ölçü ve tartıda dürüstlüğü öğütleyen peygamber ve gösterişten uzak yardımlaşmayı anlatan sure hangisidir?",
+                            options: ["Hz. Şuayb - Maûn Suresi", "Hz. Musa - Asr Suresi", "Hz. Yusuf - Kureyş Suresi", "Hz. Nuh - Felak Suresi"],
+                            correct: 0,
+                            exp: "2. Ünitede Hz. Şuayb kıssası ve Maûn suresi ele alınır."
+                        },
+                        {
+                            q: "3. Ünite (Din ve Hayat) kapsamında işlenen beş temel güvenlik ilkesi (Zarurat-ı Hamse) aşağıdakilerden hangisidir?",
+                            options: ["Can, mal, akıl, nesil ve din güvenliği", "İman, namaz, oruç, hac ve zekât", "Fiziksel, biyolojik ve toplumsal yasalar", "Doğruluk, adalet, merhamet, sabır ve şükür"],
+                            correct: 0,
+                            exp: "İslam dininin korunmasını esas aldığı beş temel ilke: Can, mal, akıl, nesil ve din güvenliğidir."
+                        },
+                        {
+                            q: "3. Ünitede hayatı aktarılan peygamber ve kurtuluşa erenlerin dört özelliğini bildiren sure hangisidir?",
+                            options: ["Hz. Musa - Ayetelkürsi", "Hz. Şuayb - Maûn Suresi", "Hz. Yusuf - Asr Suresi", "Hz. Nuh - Kureyş Suresi"],
+                            correct: 2,
+                            exp: "3. Ünitede Hz. Yusuf'un hayatı ve Asr suresi işlenir."
+                        }
+                    ]
+                },
+                2: {
+                    badge: "8. Sınıf (LGS) • 2. Dönem",
+                    title: "Hz. Muhammed'in Örnekliği, Kur'an-ı Kerim ve Özellikleri",
+                    desc: "4 ve 5. Ünite konuları ile Kureyş suresi ve Hz. Nuh'un hayatı.",
+                    topics: [
+                        {
+                            icon: "fa-star-and-crescent",
+                            color: "teal",
+                            title: "4. Ünite: Hz. Muhammed'in Örnekliği",
+                            content: "<b>Peygamberimizin doğruluğu ve güvenilirliği</b> (Muhammedü'l-Emin), <b>merhameti ve affediciliği</b>, <b>istişareye önem vermesi, cesareti, kararlılığı, hakkı gözetmesi ve adaleti</b> ile birlikte <b>Kureyş suresi</b> işlenir."
+                        },
+                        {
+                            icon: "fa-book-quran",
+                            color: "rose",
+                            title: "5. Ünite: Kur'an-ı Kerim ve Özellikleri",
+                            content: "<b>İslam dininin temel kaynakları</b> (Kur'an-ı Kerim ve Sünnet), <b>Kur'an'ın ana konuları</b> (inanç, ibadet, ahlak, sosyal hayat/muamelat ve kıssalar), temel özellikleri (akla ve düşünmeye önem vermesi, evrensel oluşu) ile sabır ve tevhid mücadelesi veren <b>Hz. Nuh'un hayatı</b> anlatılır."
+                        }
+                    ],
+                    flashcards: [
+                        { front: "Muhammedü'l-Emin & İstişare", back: "4. Ünite kavramlarıdır. Peygamberimizin doğruluğu ve güvenilirliğine 'Muhammedü'l-Emin'; önemli işlerde arkadaşlarına danışmasına ise 'istişare' denir." },
+                        { front: "Kureyş Suresi", back: "4. Ünitede işlenir. Kureyş kabilesine yaz ve kış yolculuklarında verilen güvenlik ve rızık nimetlerini hatırlatarak Allah'a kulluk etmelerini öğütler." },
+                        { front: "İslam Dinini Temel Kaynakları", back: "5. Ünite konusudur. İslam dininin iki ana kaynağı Allah'ın kelamı olan 'Kur'an-ı Kerim' ve Peygamberimizin söz, fiil ve onayları olan 'Sünnet'tir." },
+                        { front: "Kur'an'ın Ana Konuları", back: "5. Ünite konusudur. Kur'an'ın başlıca konuları: İnanç (Tevhid), İbadet, Ahlak, Sosyal Hayat (Muamelat) ve Kıssalar'dır." },
+                        { front: "Hz. Nuh'un Hayatı", back: "5. Ünitede anlatılır. Kavmini 950 yıl boyunca sabırla tevhide çağırmış, inanmayanlar tufanla helak olurken inananlar gemiyle kurtulmuştur." }
+                    ],
+                    quiz: [
+                        {
+                            q: "8. Sınıf 4. Ünite (Hz. Muhammed'in Örnekliği) kapsamında işlenen sure hangisidir?",
+                            options: ["Maûn Suresi", "Asr Suresi", "Kureyş Suresi", "İhlas Suresi"],
+                            correct: 2,
+                            exp: "4. Ünitede Peygamberimizin doğruluğu, güvenilirliği, merhameti ve adaleti ile birlikte Kureyş suresi işlenir."
+                        },
+                        {
+                            q: "5. Ünite (Kur'an-ı Kerim ve Özellikleri) kapsamında hayatı anlatılan peygamber hangisidir?",
+                            options: ["Hz. Musa", "Hz. Şuayb", "Hz. Yusuf", "Hz. Nuh"],
+                            correct: 3,
+                            exp: "5. Ünitede İslam'ın temel kaynakları, Kur'an'ın ana konuları ve Hz. Nuh'un hayatı anlatılır."
+                        },
+                        {
+                            q: "Aşağıdakilerden hangisi 5. Ünitede ele alınan 'İslam dininin temel kaynakları'dır?",
+                            options: ["Kur'an-ı Kerim ve Sünnet", "Tevrat ve İncil", "Örf ve Âdetler", "Kıssalar ve Atasözleri"],
+                            correct: 0,
+                            exp: "İslam dininin iki temel kaynağı Kur'an-ı Kerim ve Hz. Muhammed'in (sav) Sünnetidir."
+                        },
+                        {
+                            q: "Hz. Muhammed'in (sav) Bedir, Uhud ve Hendek savaşları öncesinde arkadaşlarının görüşlerini alması hangi özelliğine örnektir?",
+                            options: ["İstişareye önem vermesi", "Cömertliği", "Affediciliği", "Sabrı"],
+                            correct: 0,
+                            exp: "Önemli kararlar alırken bilenlere ve arkadaşlarına danışmaya istişare denir."
+                        }
+                    ]
+                }
+            }
+        };
+
+        // 10 Mini Oyun İçin Dönem Bazlı Veri Havuzu
+        const miniGameExtras = {
+            4: {
+                1: {
+                    tf: [
+                        { stmt: "1. Ünitede temizlik, şükür ve sağlıklı beslenme alışkanlıkları işlenir.", ans: true, exp: "Doğru! Günlük Hayat ve Din ünitesinin temel konularıdır." },
+                        { stmt: "Amentü duası 1. Ünitede ezberlenir.", ans: false, exp: "1. Ünitede Sübhaneke, 2. Ünitede (Allah Sevgisi) Amentü duası öğrenilir." },
+                        { stmt: "Salli ve Barik duaları 3. Ünite (Peygamberlerin Sevgisi) konusunda öğretilir.", ans: true, exp: "Doğru! Peygamberimize salavat getirdiğimiz dualardır." },
+                        { stmt: "Kelime-i Tevhit ve Kelime-i Şehadet 2. Ünitede (Allah Sevgisi) ele alınır.", ans: true, exp: "Doğru! Yaradan'ı tanıma ve iman bilinci bu ünitededir." }
+                    ],
+                    fill: [
+                        { text: "1. Ünitede günlük konuşmalardaki dinî sözlerle birlikte ___ duası ezberlenir.", blank: "Sübhaneke", opts: ["Sübhaneke", "Rabbena", "Amentü"] },
+                        { text: "2. Ünitede Kelime-i Tevhit, Kelime-i Şehadet ve ___ duası öğretilir.", blank: "Amentü", opts: ["Salli-Barik", "Amentü", "Sübhaneke"] },
+                        { text: "3. Ünitede peygamberlerin çocuklara, topluma, doğaya ve ___ olan sevgileri anlatılır.", blank: "çalışmaya", opts: ["çalışmaya", "uyumaya", "gezmeye"] }
+                    ],
+                    order: {
+                        title: "4. Sınıf 1. Dönem Ünitelerini Sıraya Diz",
+                        items: ["1. Ünite: Günlük Hayat ve Din", "2. Ünite: Allah Sevgisi", "3. Ünite: Peygamberlerin Sevgisi"]
+                    },
+                    categories: {
+                        catA: "1. ve 2. Ünite Konuları", catB: "3. Ünite (Peygamberlerin Sevgisi)",
+                        items: [
+                            { text: "Sübhaneke Duası", cat: "A" },
+                            { text: "Salli ve Barik Duaları", cat: "B" },
+                            { text: "Amentü Duası", cat: "A" },
+                            { text: "Doğaya ve Çalışmaya Sevgi", cat: "B" },
+                            { text: "Kelime-i Tevhit", cat: "A" },
+                            { text: "Çocuklara ve Topluma Sevgi", cat: "B" }
+                        ]
+                    },
+                    riddles: [
+                        { clue: "Ben 1. Ünite duasıyım. Günlük hayat, temizlik ve şükür konularıyla birlikte ezberlenirim.", ans: "Sübhaneke Duası" },
+                        { clue: "Ben 2. Ünite duasıyım. Yaradan'ı tanıma ve imanın esaslarını öğrenirken beni ezberlersin.", ans: "Amentü Duası" }
+                    ],
+                    anagrams: [
+                        { word: "SÜBHANEKE", hint: "1. Ünitede ezberlenen dua" },
+                        { word: "AMENTÜ", hint: "2. Ünitede öğrenilen iman duası" },
+                        { word: "ŞÜKÜR", hint: "Nimetlere teşekkür etme alışkanlığı" }
+                    ]
+                },
+                2: {
+                    tf: [
+                        { stmt: "Adalet, sabır ve yardımlaşma 4. Ünite (Ahlaki Değerlerimiz) konusudur.", ans: true, exp: "Doğru! Temel erdemlerimiz 4. ünitede işlenir." },
+                        { stmt: "Fatiha suresinin anlamı ve okunuşu 5. Ünitede işlenir.", ans: false, exp: "Fatiha suresi 4. Ünitede, Rabbena duaları 5. Ünitede işlenir." },
+                        { stmt: "Kişisel sınırlar ve mahremiyet bilinci 5. Ünite (Haklar ve Sorumluluklar) konusudur.", ans: true, exp: "Doğru! Özel alanlarımız ve görevlerimiz bu ünitededir." },
+                        { stmt: "4. Sınıf 2. Dönem konuları Rabbena duaları ile tamamlanır.", ans: true, exp: "Doğru! 5. Ünite sonunda Rabbena duaları öğretilir." }
+                    ],
+                    fill: [
+                        { text: "4. Ünite (Ahlaki Değerlerimiz) kapsamında ___ suresinin anlamı ve okunuşu işlenir.", blank: "Fatiha", opts: ["Fatiha", "İhlas", "Kevser"] },
+                        { text: "5. Ünitede kişisel sınırlar ve ___ bilinci ele alınır.", blank: "mahremiyet", opts: ["mahremiyet", "ticaret", "seyahat"] },
+                        { text: "2. Dönem, 5. Ünitedeki ___ dualarının öğrenilmesiyle tamamlanır.", blank: "Rabbena", opts: ["Sübhaneke", "Rabbena", "Amentü"] }
+                    ],
+                    order: {
+                        title: "4. Sınıf 2. Dönem Akışını Sırala",
+                        items: ["4. Ünite: Ahlaki Değerlerimiz", "Fatiha Suresi Okunuş ve Anlamı", "5. Ünite: Haklar ve Sorumluluklar", "Kişisel Sınırlar ve Mahremiyet", "Rabbena Duaları"]
+                    },
+                    categories: {
+                        catA: "4. Ünite (Ahlaki Değerlerimiz)", catB: "5. Ünite (Haklar ve Sorumluluklar)",
+                        items: [
+                            { text: "Adalet ve Sabır", cat: "A" },
+                            { text: "Kişisel Sınırlar", cat: "B" },
+                            { text: "Fatiha Suresi", cat: "A" },
+                            { text: "Mahremiyet Bilinci", cat: "B" },
+                            { text: "Yardımlaşma Erdemi", cat: "A" },
+                            { text: "Rabbena Duaları", cat: "B" }
+                        ]
+                    },
+                    riddles: [
+                        { clue: "Ben 4. Ünitede işlenen sureyim. Adalet, sabır ve yardımlaşma konularıyla birlikte okunuşum ve anlamım öğretilir.", ans: "Fatiha Suresi" },
+                        { clue: "Ben 5. Ünite duasıyım. Kişisel sınırlar, mahremiyet ve görevlerimiz işlendikten sonra benimle dönem tamamlanır.", ans: "Rabbena Duaları" }
+                    ],
+                    anagrams: [
+                        { word: "FATİHA", hint: "4. Ünitede işlenen sure" },
+                        { word: "RABBENA", hint: "2. Dönemi tamamlayan dualar" },
+                        { word: "ADALET", hint: "4. Ünitedeki temel erdem" }
+                    ]
+                }
+            },
+            5: {
+                1: {
+                    tf: [
+                        { stmt: "1. Ünite (Allah İnancı) kapsamında İhlas Suresi öğrenilir.", ans: true, exp: "Doğru! İhlas Suresi Allah'ın birliğini anlatır ve 1. ünitededir." },
+                        { stmt: "Tahiyyat duası 3. Ünite olan Kur'an-ı Kerim ünitesinde öğrenilir.", ans: false, exp: "Tahiyyat duası 2. Ünite (Namaz) kapsamında öğretilir." },
+                        { stmt: "Kur'an-ı Kerim 114 sure ve 30 cüzden oluşur.", ans: true, exp: "Doğru! Kur'an'ın iç düzeni ayet, sure ve cüzlerden oluşur." },
+                        { stmt: "Kevser Suresi Kur'an-ı Kerim'in en uzun suresidir.", ans: false, exp: "Kevser Suresi 3 ayet ile Kur'an'ın en kısa suresidir." }
+                    ],
+                    fill: [
+                        { text: "1. Ünitede Allah'ın varlığı, birliği ve güzel isimleriyle birlikte ___ Suresi öğrenilir.", blank: "İhlas", opts: ["İhlas", "Kureyş", "Kevser"] },
+                        { text: "2. Ünitede namazların oturuşlarında okunan ___ Duası öğretilir.", blank: "Tahiyyat", opts: ["Sübhaneke", "Tahiyyat", "Amentü"] },
+                        { text: "Kur'an-ı Kerim'in 20 sayfalık her bir bölümüne ___ adı verilir.", blank: "cüz", opts: ["cüz", "ayet", "sure"] }
+                    ],
+                    order: {
+                        title: "Kur'an'ın İç Düzenini Küçükten Büyüğe Sırala",
+                        items: ["Harf", "Kelime", "Ayet", "Sure", "Cüz", "Kur'an-ı Kerim"]
+                    },
+                    categories: {
+                        catA: "1. ve 2. Ünite (İnanç & Namaz)", catB: "3. Ünite (Kur'an-ı Kerim)",
+                        items: [
+                            { text: "İhlas Suresi", cat: "A" },
+                            { text: "Ayet, Sure, Cüz", cat: "B" },
+                            { text: "Tahiyyat Duası", cat: "A" },
+                            { text: "Kevser Suresi", cat: "B" },
+                            { text: "Esma-i Hüsna", cat: "A" },
+                            { text: "Kur'an'ın Ana Konuları", cat: "B" }
+                        ]
+                    },
+                    riddles: [
+                        { clue: "Ben 3. Ünitede öğrenilen ve 3 ayetten oluşan Kur'an'ın en kısa suresiyim.", ans: "Kevser Suresi" },
+                        { clue: "Ben 2. Ünitede öğretilirim. Namazların oturuşlarında okunurum.", ans: "Tahiyyat Duası" }
+                    ],
+                    anagrams: [
+                        { word: "İHLAS", hint: "1. Ünitede öğrenilen sure" },
+                        { word: "TAHİYYAT", hint: "2. Ünitede öğrenilen namaz duası" },
+                        { word: "KEVSER", hint: "3. Ünitedeki en kısa sure" }
+                    ]
+                },
+                2: {
+                    tf: [
+                        { stmt: "4. Ünite (Peygamber Kıssaları) kapsamında Kureyş Suresi öğrenilir.", ans: true, exp: "Doğru! Kureyş Suresi 4. ünitenin suresidir." },
+                        { stmt: "Camilerde hutbe okunan merdivenli yere mihrap denir.", ans: false, exp: "Hutbe okunan yere minber, imamın namaz kıldırdığı yere mihrap denir." },
+                        { stmt: "Şadırvan, cami avlularında abdest alınan yerdir.", ans: true, exp: "Doğru! Camilerin önemli bölümlerinden biridir." },
+                        { stmt: "Selimiye ve Süleymaniye kültürümüzdeki önemli cami örnekleridir.", ans: true, exp: "Doğru! 5. Ünitede incelenen şaheser camilerimizdendir." }
+                    ],
+                    fill: [
+                        { text: "4. Ünitede peygamber kıssalarıyla birlikte ___ Suresi öğrenilir.", blank: "Kureyş", opts: ["Kureyş", "İhlas", "Kevser"] },
+                        { text: "Camilerde imamın namaz kıldırdığı kıble yönündeki bölüme ___ denir.", blank: "mihrap", opts: ["mihrap", "minber", "minare"] },
+                        { text: "Minarede müezzinin çıkıp ezan okuduğu balkon kısmına ___ denir.", blank: "şerefe", opts: ["şerefe", "kubbe", "şadırvan"] }
+                    ],
+                    order: {
+                        title: "5. Sınıf 2. Dönem Ünite Akışını Sırala",
+                        items: ["4. Ünite: Peygamber Kıssaları", "Kur'an'dan Öğütler", "Kureyş Suresi", "5. Ünite: Mimarimizde Dinî Motifler", "Camileri Tanıyalım"]
+                    },
+                    categories: {
+                        catA: "4. Ünite (Peygamber Kıssaları)", catB: "5. Ünite (Mimarimizde Dinî Motifler)",
+                        items: [
+                            { text: "Kureyş Suresi", cat: "A" },
+                            { text: "Mihrap ve Minber", cat: "B" },
+                            { text: "Allah'ın Elçileri", cat: "A" },
+                            { text: "Selimiye Camii", cat: "B" },
+                            { text: "Kur'an'dan Öğütler", cat: "A" },
+                            { text: "Minare ve Kubbe", cat: "B" }
+                        ]
+                    },
+                    riddles: [
+                        { clue: "Ben caminin içinde cuma günleri hutbe okunan merdivenli bölümüm.", ans: "Mihrap ve Minber" },
+                        { clue: "Ben 4. Ünitede öğrenilen sureyim. Kureyş kabilesine verilen nimetleri hatırlatırım.", ans: "Kureyş Suresi" }
+                    ],
+                    anagrams: [
+                        { word: "KUREYŞ", hint: "4. Ünitede öğrenilen sure" },
+                        { word: "MİHRAP", hint: "İmamın namaz kıldırdığı yer" },
+                        { word: "MİNBER", hint: "Hutbe okunan merdivenli yer" }
+                    ]
+                }
+            },
+            6: {
+                1: {
+                    tf: [
+                        { stmt: "1. Ünite (Peygamber ve İlahi Kitap İnancı) kapsamında Felak Suresi öğrenilir.", ans: true, exp: "Doğru! Felak Suresi 1. ünitenin suresidir." },
+                        { stmt: "İftar duası 1. Ünitede öğrenilir.", ans: false, exp: "İftar duası 2. Ünite (Ramazan ve Oruç) kapsamında öğrenilir." },
+                        { stmt: "Kur'an-ı Kerim'in Ramazan ayında karşılıklı okunmasına mukabele denir.", ans: true, exp: "Doğru! 2. Ünitede işlenen önemli bir Ramazan geleneğidir." },
+                        { stmt: "Tevrat Hz. Davud'a, Zebur ise Hz. Musa'ya gönderilmiştir.", ans: false, exp: "Tevrat Hz. Musa'ya, Zebur ise Hz. Davud'a gönderilmiştir." }
+                    ],
+                    fill: [
+                        { text: "1. Ünitede peygamberler, vahiy ve ilahi kitaplarla birlikte ___ Suresi öğrenilir.", blank: "Felak", opts: ["Felak", "Fil", "Kevser"] },
+                        { text: "2. Ünitede akşam ezanıyla oruç açılırken okunan ___ Duası öğretilir.", blank: "İftar", opts: ["İftar", "Kunut", "Tahiyyat"] },
+                        { text: "Allah'ın emir ve yasaklarını peygamberlere bildirmesine ___ denir.", blank: "vahiy", opts: ["vahiy", "mukabele", "sahur"] }
+                    ],
+                    order: {
+                        title: "Dört Büyük İlahi Kitabı İniş Sırasına Göre Diz",
+                        items: ["Tevrat (Hz. Musa)", "Zebur (Hz. Davud)", "İncil (Hz. İsa)", "Kur'an-ı Kerim (Hz. Muhammed)"]
+                    },
+                    categories: {
+                        catA: "1. Ünite (Peygamber & Kitap)", catB: "2. Ünite (Ramazan & Oruç)",
+                        items: [
+                            { text: "Felak Suresi", cat: "A" },
+                            { text: "İftar Duası", cat: "B" },
+                            { text: "Vahiy ve İlahi Kitaplar", cat: "A" },
+                            { text: "Sahur ve Mukabele", cat: "B" },
+                            { text: "İnsanlara Rehber: Peygamber", cat: "A" },
+                            { text: "Teravih Namazı", cat: "B" }
+                        ]
+                    },
+                    riddles: [
+                        { clue: "Ben 1. Ünitede öğrenilen sureyim. Kötülüklerden ve hasetçilerin şerrinden Allah'a sığınmayı öğretirim.", ans: "Felak Suresi" },
+                        { clue: "Ben 2. Ünitede öğretilirim. Akşam ezanı okunduğunda orucumuzu açarken okunurum.", ans: "İftar Duası" }
+                    ],
+                    anagrams: [
+                        { word: "FELAK", hint: "1. Ünitede öğrenilen sure" },
+                        { word: "VAHİY", hint: "Allah'ın peygamberlere gönderdiği mesaj" },
+                        { word: "MUKABELE", hint: "Ramazan'da karşılıklı Kur'an okuma" }
+                    ]
+                },
+                2: {
+                    tf: [
+                        { stmt: "3. Ünite (Ahlaki Davranışlar) kapsamında Kunut Duaları öğretilir.", ans: true, exp: "Doğru! Vitir namazında okunan Kunut Duaları 3. ünitededir." },
+                        { stmt: "Fil Suresi 5. Ünitede öğrenilir.", ans: false, exp: "Fil Suresi 4. Ünite (Peygamberliğinden Önce Hz. Muhammed) kapsamında öğrenilir." },
+                        { stmt: "Hz. Muhammed (sav) gençliğinde güvenilirliği sebebiyle 'Muhammedü'l-Emin' olarak anılmıştır.", ans: true, exp: "Doğru! 4. Ünitenin temel konularındandır." },
+                        { stmt: "Ezan, sela ve ilahiler musikimizdeki dini motiflere örnektir.", ans: true, exp: "Doğru! 5. Ünitede (Kültürümüzdeki Dinî Motifler) işlenir." }
+                    ],
+                    fill: [
+                        { text: "3. Ünitede ahlaki davranışlarla birlikte vitir namazında okunan ___ Duaları öğretilir.", blank: "Kunut", opts: ["Kunut", "Rabbena", "Salli-Barik"] },
+                        { text: "4. Ünitede Kâbe'yi yıkmak isteyen Ebrehe'nin ordusunu anlatan ___ Suresi öğrenilir.", blank: "Fil", opts: ["Fil", "Felak", "Kureyş"] },
+                        { text: "Hz. Muhammed'in (sav) haksızlıkları önlemek için katıldığı Erdemliler Topluluğuna ___ denir.", blank: "Hilfü'l-Fudûl", opts: ["Hilfü'l-Fudûl", "Darü'n-Nedve", "Suffe"] }
+                    ],
+                    order: {
+                        title: "6. Sınıf 2. Dönem Ünitelerini Sıraya Diz",
+                        items: ["3. Ünite: Ahlaki Davranışlar", "4. Ünite: Peygamberliğinden Önce Hz. Muhammed", "5. Ünite: Kültürümüzdeki Dinî Motifler"]
+                    },
+                    categories: {
+                        catA: "3. ve 4. Ünite Konuları", catB: "5. Ünite (Kültürümüzdeki Dinî Motifler)",
+                        items: [
+                            { text: "Kunut Duaları", cat: "A" },
+                            { text: "Musikimizde Dinin İzleri", cat: "B" },
+                            { text: "Fil Suresi", cat: "A" },
+                            { text: "Edebiyatımızda Dinin İzleri", cat: "B" },
+                            { text: "Adap ve Nezaket", cat: "A" },
+                            { text: "Geleneğimizde Dinin İzleri", cat: "B" }
+                        ]
+                    },
+                    riddles: [
+                        { clue: "Ben 4. Ünitede öğrenilen sureyim. Kâbe'yi yıkmaya gelen fil ordusunun sonunu anlatırım.", ans: "Fil Suresi" },
+                        { clue: "Ben 3. Ünitede öğretilirim. Vitir namazının son rekâtında okunurum.", ans: "Kunut Duaları" }
+                    ],
+                    anagrams: [
+                        { word: "KUNUT", hint: "3. Ünitede öğretilen dualar" },
+                        { word: "NEZAKET", hint: "3. Ünitedeki görgü ve incelik kuralı" },
+                        { word: "MUSİKİ", hint: "5. Ünitede dinin izlerinin incelendiği sanat dalı" }
+                    ]
+                }
+            },
+            7: {
+                1: {
+                    tf: [
+                        { stmt: "1. Ünite (Melek ve Ahiret İnancı) kapsamında Nâs Suresi öğrenilir.", ans: true, exp: "Doğru! Nâs Suresi 1. ünitenin suresidir." },
+                        { stmt: "Kâfirun Suresi 1. Ünitede öğrenilir.", ans: false, exp: "Kâfirun Suresi 2. Ünite (Hac, Umre ve Kurban) kapsamında öğrenilir." },
+                        { stmt: "Arafat vakfesi ve Kâbe tavafı haccın farzlarındandır.", ans: true, exp: "Doğru! İhram, Arafat vakfesi ve Ziyaret tavafı haccın üç farzıdır." },
+                        { stmt: "Umre ibadeti yalnızca Zilhicce ayının belirli günlerinde yapılabilir.", ans: false, exp: "Hac belirli günlerde yapılır; umre ise hac günleri dışında yılın her zamanı yapılabilir." }
+                    ],
+                    fill: [
+                        { text: "1. Ünitede varlıklar âlemi ve ahiret hayatı konularıyla birlikte ___ Suresi öğrenilir.", blank: "Nâs", opts: ["Nâs", "Nasr", "Kâfirun"] },
+                        { text: "2. Ünitede hac ve kurban ibadetleriyle birlikte ___ Suresi öğrenilir.", blank: "Kâfirun", opts: ["Kâfirun", "Nâs", "Fil"] },
+                        { text: "Ahirette insanların amellerinin tartılacağı ilahi adalet terazisine ___ denir.", blank: "mizan", opts: ["mizan", "berzah", "ba's"] }
+                    ],
+                    order: {
+                        title: "Ahiret Hayatının Aşamalarını Sıraya Diz",
+                        items: ["Ölüm ve Kabir (Berzah)", "Kıyamet", "Yeniden Diriliş (Ba's)", "Mahşerde Toplanma (Haşir)", "Hesap ve Mizan"]
+                    },
+                    categories: {
+                        catA: "1. Ünite (Melek ve Ahiret)", catB: "2. Ünite (Hac, Umre ve Kurban)",
+                        items: [
+                            { text: "Nâs Suresi", cat: "A" },
+                            { text: "Kâfirun Suresi", cat: "B" },
+                            { text: "Berzah ve Mizan", cat: "A" },
+                            { text: "İhram, Vakfe ve Tavaf", cat: "B" },
+                            { text: "Varlıklar Âlemi", cat: "A" },
+                            { text: "Adak ve Akika Kurbanı", cat: "B" }
+                        ]
+                    },
+                    riddles: [
+                        { clue: "Ben 2. Ünitede öğrenilen sureyim. 'Sizin dininiz size, benim dinim banadır' ayeti bende yer alır.", ans: "Kâfirun Suresi" },
+                        { clue: "Ben 2. Ünite ibadetiyim. İhram, Arafat vakfesi ve Kâbe tavafı benim üç temel farzımdır.", ans: "Haccın Farzları (İhram, Vakfe, Tavaf)" }
+                    ],
+                    anagrams: [
+                        { word: "KÂFİRUN", hint: "2. Ünitede öğrenilen sure" },
+                        { word: "MİZAN", hint: "Ahiretteki adalet terazisi" },
+                        { word: "TAVAF", hint: "Kâbe etrafında 7 kez dönme ibadeti" }
+                    ]
+                },
+                2: {
+                    tf: [
+                        { stmt: "Maturidilik ve Eş'arilik İslam düşüncesindeki itikadi (inançla ilgili) yorumlardandır.", ans: true, exp: "Doğru! 3. Ünitede işlenen itikadi yorum biçimleridir." },
+                        { stmt: "Nasr Suresi 5. Ünite (Yaşayan Dünya Dinleri) kapsamında öğrenilir.", ans: false, exp: "Nasr Suresi 4. Ünite (Peygamber Olarak Hz. Muhammed) kapsamında öğrenilir." },
+                        { stmt: "622 yılında Mekke'den Medine'ye yapılan göçe Hicret denir.", ans: true, exp: "Doğru! 4. Ünitenin en önemli dönüm noktasıdır." },
+                        { stmt: "Hinduizm ve Budizm Uzak Doğu dinleri arasında yer alır.", ans: true, exp: "Doğru! 5. Ünitede (Yaşayan Dünya Dinleri) incelenir." }
+                    ],
+                    fill: [
+                        { text: "4. Ünitede Mekke ve Medine dönemi konularıyla birlikte ___ Suresi öğrenilir.", blank: "Nasr", opts: ["Nasr", "Nâs", "Kâfirun"] },
+                        { text: "Mekke'den Medine'ye göç eden Müslümanlara ___, onları karşılayan Medinelilere Ensar denir.", blank: "Muhacir", opts: ["Muhacir", "Mücahit", "Müttaki"] },
+                        { text: "5. Ünitede incelenen ilahi dinlerden Yahudiliğin kutsal kitabı ___'tır.", blank: "Tevrat", opts: ["Tevrat", "Zebur", "İncil"] }
+                    ],
+                    order: {
+                        title: "Hz. Muhammed'in (sav) Peygamberlik Sürecini Sırala",
+                        items: ["610 İlk Vahiy (Hira)", "Mekke Dönemi Daveti", "622 Medine'ye Hicret", "Mescid-i Nebi ve Ensar-Muhacir Kardeşliği", "Mekke'nin Fethi ve Veda Hutbesi"]
+                    },
+                    categories: {
+                        catA: "3. ve 4. Ünite Konuları", catB: "5. Ünite (Yaşayan Dünya Dinleri)",
+                        items: [
+                            { text: "Tasavvufi Yorumlar", cat: "A" },
+                            { text: "Yahudilik ve Hristiyanlık", cat: "B" },
+                            { text: "Nasr Suresi", cat: "A" },
+                            { text: "Hinduizm ve Budizm", cat: "B" },
+                            { text: "Hicret (Mekke-Medine)", cat: "A" },
+                            { text: "Sinagog ve Kilise", cat: "B" }
+                        ]
+                    },
+                    riddles: [
+                        { clue: "Ben 4. Ünitede öğrenilen sureyim. Allah'ın yardımı ve fetih geldiğinde insanların İslam'a girişini anlatırım.", ans: "Nasr Suresi" },
+                        { clue: "Biz 4. Ünite kavramlarıyız. Mekke'den göç edenlerle onları Medine'de ağırlayan kardeşleriz.", ans: "Ensar ve Muhacir" }
+                    ],
+                    anagrams: [
+                        { word: "HİCRET", hint: "622 yılında Mekke'den Medine'ye göç" },
+                        { word: "MEVLEVİLİK", hint: "Kültürümüzdeki tasavvufi yorumlardan biri" },
+                        { word: "SİNAGOG", hint: "Yahudilerin ibadethanesi" }
+                    ]
+                }
+            },
+            8: {
+                1: {
+                    tf: [
+                        { stmt: "1. Ünitede kaza ve kader anlayışı, irade, tevekkül ve emek kavramları ile Hz. Musa ve Ayetelkürsi işlenir.", ans: true, exp: "Doğru! 1. Ünite (Kader İnancı) kapsamındaki temel konulardır." },
+                        { stmt: "Maûn suresi ve Hz. Şuayb kıssası 1. Ünitede yer alır.", ans: false, exp: "Maûn suresi ve Hz. Şuayb kıssası 2. Ünite (Zekât ve Sadaka) kapsamında ele alınır." },
+                        { stmt: "Can, mal, akıl, nesil ve din güvenliği ilkeleri 3. Ünite (Din ve Hayat) konusudur.", ans: true, exp: "Doğru! Dinin korunmasını esas aldığı beş temel ilkedir." },
+                        { stmt: "Hz. Yusuf'un hayatı ve Asr suresi 3. Ünitede aktarılır.", ans: true, exp: "Doğru! 3. Ünitenin kıssa ve suresidir." }
+                    ],
+                    fill: [
+                        { text: "1. Ünitede kaza, kader, irade ve tevekkül kavramlarıyla birlikte ___'nın hayatı ve Ayetelkürsi işlenir.", blank: "Hz. Musa", opts: ["Hz. Musa", "Hz. Nuh", "Hz. Yusuf"] },
+                        { text: "2. Ünitede zekât ve sadaka ibadetlerinin şartları, Hz. Şuayb kıssası ve ___ suresi ele alınır.", blank: "Maûn", opts: ["Maûn", "Asr", "Kureyş"] },
+                        { text: "3. Ünitede can, mal, akıl, nesil ve ___ güvenliği ilkeleri ile Asr suresi aktarılır.", blank: "din", opts: ["din", "ticaret", "seyahat"] }
+                    ],
+                    order: {
+                        title: "8. Sınıf 1. Dönem Ünitelerini Sıraya Diz",
+                        items: ["1. Ünite: Kader İnancı", "2. Ünite: Zekât ve Sadaka", "3. Ünite: Din ve Hayat"]
+                    },
+                    categories: {
+                        catA: "1. ve 2. Ünite (Kader & Zekât)", catB: "3. Ünite (Din ve Hayat)",
+                        items: [
+                            { text: "Ayetelkürsi ve Hz. Musa", cat: "A" },
+                            { text: "Can, Mal, Akıl, Nesil, Din Güvenliği", cat: "B" },
+                            { text: "Maûn Suresi ve Hz. Şuayb", cat: "A" },
+                            { text: "Asr Suresi ve Hz. Yusuf", cat: "B" },
+                            { text: "Tevekkül ve Nisap", cat: "A" },
+                            { text: "Dinin Birey ve Topluma Etkisi", cat: "B" }
+                        ]
+                    },
+                    riddles: [
+                        { clue: "Ben 2. Ünitede işlenen sureyim. Yetimi itip kakanları ve ibadetini gösteriş için yapanları uyarırım.", ans: "Maûn Suresi" },
+                        { clue: "Ben 1. Ünite kavramıyım. Gerekli çabayı ve tedbiri aldıktan sonra sonucu Allah'a bırakmaktır.", ans: "Kader, Kaza ve Tevekkül" }
+                    ],
+                    anagrams: [
+                        { word: "TEVEKKÜL", hint: "Çaba ve tedbir sonrası Allah'a güvenmek" },
+                        { word: "AYETELKÜRSİ", hint: "1. Ünitede işlenen Bakara 255. ayet" },
+                        { word: "NİSAP", hint: "Zekât verebilmek için zenginlik ölçüsü" }
+                    ]
+                },
+                2: {
+                    tf: [
+                        { stmt: "4. Ünitede Peygamberimizin doğruluğu, güvenilirliği, merhameti ve adaleti ile Kureyş suresi işlenir.", ans: true, exp: "Doğru! 4. Ünite (Hz. Muhammed'in Örnekliği) konusudur." },
+                        { stmt: "Hz. Nuh'un hayatı 4. Ünitede anlatılır.", ans: false, exp: "Hz. Nuh'un hayatı 5. Ünite (Kur'an-ı Kerim ve Özellikleri) kapsamında anlatılır." },
+                        { stmt: "İslam dininin temel kaynakları Kur'an-ı Kerim ve Sünnettir.", ans: true, exp: "Doğru! 5. Ünitenin ilk temel konusudur." },
+                        { stmt: "Kur'an'ın ana konuları inanç, ibadet, ahlak, sosyal hayat ve kıssalardır.", ans: true, exp: "Doğru! 5. Ünitede işlenir." }
+                    ],
+                    fill: [
+                        { text: "4. Ünitede Peygamberimizin doğruluğu, güvenilirliği, merhameti ve adaleti ile birlikte ___ suresi işlenir.", blank: "Kureyş", opts: ["Kureyş", "Maûn", "Asr"] },
+                        { text: "5. Ünitede İslam dininin temel kaynakları, Kur'an'ın ana konuları ve ___'un hayatı anlatılır.", blank: "Hz. Nuh", opts: ["Hz. Nuh", "Hz. Musa", "Hz. Yusuf"] },
+                        { text: "Hz. Muhammed'in (sav) dürüstlüğü ve güvenilirliği sebebiyle Mekkeliler ona ___ demiştir.", blank: "Muhammedü'l-Emin", opts: ["Muhammedü'l-Emin", "Ebu'l-Beşer", "Kelimullah"] }
+                    ],
+                    order: {
+                        title: "8. Sınıf 2. Dönem Ünite Akışını Sırala",
+                        items: ["4. Ünite: Hz. Muhammed'in Örnekliği", "Doğruluk, Merhamet ve Adalet", "Kureyş Suresi", "5. Ünite: Kur'an-ı Kerim ve Özellikleri", "Hz. Nuh'un Hayatı"]
+                    },
+                    categories: {
+                        catA: "4. Ünite (Hz. Muhammed'in Örnekliği)", catB: "5. Ünite (Kur'an-ı Kerim ve Özellikleri)",
+                        items: [
+                            { text: "Kureyş Suresi", cat: "A" },
+                            { text: "İslam'ın Temel Kaynakları", cat: "B" },
+                            { text: "Doğruluk ve Güvenilirlik", cat: "A" },
+                            { text: "Kur'an'ın Ana Konuları", cat: "B" },
+                            { text: "Merhamet ve Adalet", cat: "A" },
+                            { text: "Hz. Nuh'un Hayatı", cat: "B" }
+                        ]
+                    },
+                    riddles: [
+                        { clue: "Ben 4. Ünitede işlenen sureyim. Kureyş kabilesine verilen güvenlik ve rızık nimetlerini hatırlatırım.", ans: "Kureyş Suresi" },
+                        { clue: "Biz 5. Ünite konusuyuz. İslam dininin iki temel ana kaynağıyız.", ans: "İslam Dinini Temel Kaynakları" }
+                    ],
+                    anagrams: [
+                        { word: "KUREYŞ", hint: "4. Ünitede işlenen sure" },
+                        { word: "SÜNNET", hint: "Kur'an ile birlikte İslam'ın temel kaynağı" },
+                        { word: "İSTİŞARE", hint: "Önemli işlerde başkalarına danışma" }
+                    ]
+                }
+            }
+        };
+
+        // 10 Mini Oyun Tanımları
+        const miniGamesCatalog = [
+            { id: 'match', title: '1. Kavram Eşleştir', icon: 'fa-link', color: 'emerald', desc: 'Kavramları anlamlarıyla eşleştir' },
+            { id: 'tf', title: '2. Doğru / Yanlış', icon: 'fa-check-double', color: 'teal', desc: 'Bilgilerin doğruluğunu test et' },
+            { id: 'hangman', title: '3. Kelime Avı', icon: 'fa-font', color: 'indigo', desc: 'Harfleri seçerek kavramı bul' },
+            { id: 'fill', title: '4. Boşluk Doldur', icon: 'fa-pen-to-square', color: 'amber', desc: 'Cümledeki eksik kelimeyi seç' },
+            { id: 'order', title: '5. Sıralama Oyunu', icon: 'fa-arrow-down-1-9', color: 'rose', desc: 'Kavramları doğru sıraya diz' },
+            { id: 'category', title: '6. Kategori Avcısı', icon: 'fa-layer-group', color: 'emerald', desc: 'Kavramı doğru gruba gönder' },
+            { id: 'riddle', title: '7. Ben Kimim / Neyim?', icon: 'fa-magnifying-glass', color: 'indigo', desc: 'İpuçlarından kavramı bil' },
+            { id: 'memory', title: '8. Hafıza Kartları', icon: 'fa-brain', color: 'teal', desc: 'Eş kartları bularak aç' },
+            { id: 'blitz', title: '9. Zamana Karşı', icon: 'fa-stopwatch', color: 'rose', desc: '30 saniyede rekor kır' },
+            { id: 'anagram', title: '10. Şifreli Kelime', icon: 'fa-shuffle', color: 'amber', desc: 'Karışık harflerden kelime yap' }
+        ];
+
+        // Uygulama Durum Değişkenleri (State)
+        let currentGrade = 4;
+        let currentTerm = 1;
+        let currentMode = 'topics';
+        let totalScore = 0;
+
+        // Bilgi Kartı Durumu
+        let currentCardIndex = 0;
+        let isCardFlipped = false;
+
+        // Bilgi Yarışması Durumu
+        let currentQuestionIndex = 0;
+        let quizSessionScore = 0;
+        let correctAnswersCount = 0;
+        let isAnswered = false;
+
+        // Renk haritası (Tailwind dinamik sınıfları için güvenli tanımlar)
+        const colorStyles = {
+            emerald: { bg: "bg-emerald-50", text: "text-emerald-700", iconBg: "bg-emerald-100", border: "border-emerald-200" },
+            amber: { bg: "bg-amber-50", text: "text-amber-700", iconBg: "bg-amber-100", border: "border-amber-200" },
+            teal: { bg: "bg-teal-50", text: "text-teal-700", iconBg: "bg-teal-100", border: "border-teal-200" },
+            rose: { bg: "bg-rose-50", text: "text-rose-700", iconBg: "bg-rose-100", border: "border-rose-200" },
+            indigo: { bg: "bg-indigo-50", text: "text-indigo-700", iconBg: "bg-indigo-100", border: "border-indigo-200" }
+        };
+
+        // Sayfa Yüklendiğinde Başlat
+        window.onload = function() {
+            renderGradeButtons();
+            selectGrade(4);
+        };
+
+        // Sınıf Seçim Butonlarını Oluştur
+        function renderGradeButtons() {
+            const container = document.getElementById('grade-selector');
+            const grades = [4, 5, 6, 7, 8];
+            container.innerHTML = grades.map(g => `
+                <button onclick="selectGrade(${g})" id="grade-btn-${g}" 
+                    class="grade-btn p-3 sm:p-4 rounded-2xl border-2 font-bold text-left transition-all flex items-center justify-between shadow-sm
+                    ${g === currentGrade ? 'bg-emerald-600 text-white border-emerald-600 scale-[1.02]' : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-400'}">
+                    <div>
+                        <span class="block text-xs font-medium opacity-80">${g === 8 ? 'LGS Hazırlık' : 'İlkokul / Ortaokul'}</span>
+                        <span class="text-lg sm:text-xl">${g}. Sınıf</span>
+                    </div>
+                    <i class="fa-solid fa-graduation-cap text-xl opacity-80"></i>
+                </button>
+            `).join('');
+        }
+
+        // Dönem Butonlarını Güncelle
+        function updateTermButtons() {
+            [1, 2].forEach(t => {
+                const btn = document.getElementById(`term-btn-${t}`);
+                if (t === currentTerm) {
+                    btn.className = "p-3.5 sm:p-4 rounded-2xl border-2 font-bold transition-all flex items-center justify-center gap-2.5 bg-amber-500 text-white border-amber-500 shadow-sm scale-[1.01]";
+                } else {
+                    btn.className = "p-3.5 sm:p-4 rounded-2xl border-2 font-bold transition-all flex items-center justify-center gap-2.5 bg-white text-slate-700 border-slate-200 hover:border-amber-400";
+                }
+            });
+        }
+
+        // Sınıf Değiştirme Fonksiyonu
+        function selectGrade(grade) {
+            currentGrade = grade;
+            currentTerm = 1; // Sınıf değişince varsayılan olarak 1. Dönem açılır
+            renderGradeButtons();
+            refreshViewContent();
+        }
+
+        // Dönem Değiştirme Fonksiyonu
+        function selectTerm(term) {
+            currentTerm = term;
+            refreshViewContent();
+        }
+
+        // Seçili Sınıf ve Döneme Göre İçeriği Yenile
+        function refreshViewContent() {
+            updateTermButtons();
+            const lgsTab = document.getElementById('tab-lgs');
+            if (currentGrade === 8) {
+                lgsTab.classList.remove('hidden');
+            } else {
+                lgsTab.classList.add('hidden');
+                if (currentMode === 'lgs') {
+                    switchMode('topics');
+                    return;
+                }
+            }
+
+            const data = curriculumData[currentGrade][currentTerm];
+            document.getElementById('grade-badge').textContent = `${currentGrade}. Sınıf Müfredatı`;
+            document.getElementById('term-badge').textContent = `${currentTerm}. Dönem`;
+            document.getElementById('grade-title').textContent = data.title;
+            document.getElementById('grade-desc').textContent = data.desc;
+
+            // Alt modülleri sıfırla ve güncelle
+            renderTopics();
+            resetFlashcards();
+            restartQuiz();
+            renderGamesMenu();
+            closeMiniGame();
+        }
+
+        // Sekme (Mod) Değiştirme Fonksiyonu
+        function switchMode(mode) {
+            if (examTimerInterval) clearInterval(examTimerInterval);
+            if (lgsTimerInterval) clearInterval(lgsTimerInterval);
+            currentMode = mode;
+            const modes = ['topics', 'flashcards', 'quiz', 'games', 'lgs'];
+            
+            modes.forEach(m => {
+                const view = document.getElementById(`view-${m}`);
+                const tab = document.getElementById(`tab-${m}`);
+                if (!view || !tab) return;
+                
+                if (m === mode) {
+                    view.classList.remove('hidden');
+                    if (m === 'lgs') {
+                        tab.classList.add('bg-rose-600', 'text-white', 'shadow-sm');
+                        tab.classList.remove('bg-rose-50', 'text-rose-700');
+                    } else {
+                        tab.classList.add('bg-white', 'text-emerald-700', 'shadow-sm');
+                        tab.classList.remove('text-slate-600');
+                    }
+                } else {
+                    view.classList.add('hidden');
+                    if (m === 'lgs') {
+                        tab.classList.remove('bg-rose-600', 'text-white', 'shadow-sm');
+                        tab.classList.add('bg-rose-50', 'text-rose-700');
+                    } else {
+                        tab.classList.remove('bg-white', 'text-emerald-700', 'shadow-sm');
+                        tab.classList.add('text-slate-600');
+                    }
+                }
+            });
+            if (mode === 'topics') {
+                closeUnitDetail();
+            }
+            if (mode === 'games') {
+                closeMiniGame();
+            }
+        }
+
+        // --- MOD 5: 8. SINIF LGS HAZIRLIK DENEMESİ ---
+        const lgsQuestionBank = [
+            {
+                q: "Güneş ve Ay'ın belli bir yörüngede hareket etmesi, suyun 100 derecede kaynaması ve yerçekimi kanunu evrendeki mükemmel düzenin bir parçasıdır. Bu durum Kur'an-ı Kerim'de 'O, her şeyi yaratmış ve yarattığı her şeye bir ölçü vermiştir.' ayetiyle ifade edilir. Bu parçada vurgulanan temel kavram aşağıdakilerden hangisidir?",
+                options: ["Cüzi irade", "Kader ve fiziksel yasalar", "Sadaka-i Cariye", "Toplumsal yasalar"],
+                correct: 1,
+                exp: "Evrendeki ölçü ve düzen kaderi; madde ve enerjinin yapısıyla ilgili değişmez kurallar ise fiziksel yasaları ifade eder."
+            },
+            {
+                q: "'Kim zerre ağırlığınca bir hayır işlerse onun mükâfatını görecektir. Kim de zerre ağırlığınca bir kötülük işlerse onun cezasını görecektir.' (Zilzal suresi, 7-8. ayetler) Bu ayetler insanın hangi özelliğine doğrudan vurgu yapmaktadır?",
+                options: ["Ömrünün sınırlı olmasına", "Akıl ve irade sahibi olup yaptıklarından sorumlu tutulmasına", "Rızkını çalışarak kazanmasına", "Biyolojik yasalara tabi olmasına"],
+                correct: 1,
+                exp: "İnsan akıl ve cüzi iradesiyle tercihlerde bulunur ve bu tercihlerinin karşılığını (sorumluluğunu) görür."
+            },
+            {
+                q: "Zekât ibadetiyle ilgili verilen aşağıdaki bilgilerden hangisi yanlıştır?",
+                options: [
+                    "Nisap miktarı mala sahip olan Müslümanlara farzdır.",
+                    "Altın ve nakit paradan 1/40 (%2,5) oranında verilir.",
+                    "Anne, baba, eş ve çocuklara zekât verilebilir.",
+                    "Toplumsal yardımlaşma ve dayanışmayı güçlendirir."
+                ],
+                correct: 2,
+                exp: "Kişi bakmakla yükümlü olduğu anne, baba, dede, nine, eş ve çocuklarına zekât veremez."
+            },
+            {
+                q: "Hz. Şuayb (as), gönderildiği Medyen ve Eyke halkını özellikle hangi kötü davranıştan vazgeçirmeye çalışmıştır?",
+                options: [
+                    "Ölçü ve tartıda hile yapıp insanların hakkını yemekten",
+                    "Sadece tarımla uğraşmaktan",
+                    "Yolculuk yapmaktan",
+                    "Hayvancılıkla ilgilenmekten"
+                ],
+                correct: 0,
+                exp: "Hz. Şuayb (as), tevhid inancının yanında ticarette dürüstlüğü, ölçü ve tartıyı tam yapmayı öğütlemiştir."
+            },
+            {
+                q: "Maûn suresinde eleştirilen insan tipleri arasında aşağıdakilerden hangisi yer almaz?",
+                options: [
+                    "Yetimi itip kakanlar",
+                    "Yoksulu doyurmaya teşvik etmeyenler",
+                    "Namazlarını gösteriş (riya) için kılanlar",
+                    "Zekâtını gizlice ihtiyaç sahiplerine ulaştıranlar"
+                ],
+                correct: 3,
+                exp: "Zekâtını samimiyetle ve gizlice verenler övülür; Maûn suresinde gösteriş yapanlar ve yetime/yoksula duyarsız kalanlar eleştirilir."
+            },
+            {
+                q: "İslam dini; zararlı alışkanlıkları yasaklayarak aklı, kan davalarını ve haksız öldürmeyi yasaklayarak canı, hırsızlık ve faizi yasaklayarak malı korumayı amaçlar. Bu ilkeler İslam düşüncesinde hangi kavramla ifade edilir?",
+                options: ["Esma-i Hüsna", "Zarurat-ı Hamse", "Külli İrade", "Muhacir ve Ensar"],
+                correct: 1,
+                exp: "Can, mal, akıl, nesil ve dinin korunması İslam'ın beş temel gayesi olan Zarurat-ı Hamse'dir."
+            },
+            {
+                q: "Asr suresine göre insanların hüsrandan (zarardan) kurtulabilmeleri için sahip olmaları gereken dört temel özellik aşağıdakilerden hangisinde birlikte verilmiştir?",
+                options: [
+                    "İman etmek, salih amel işlemek, hakkı tavsiye etmek, sabrı tavsiye etmek",
+                    "Hacca gitmek, kurban kesmek, oruç tutmak, itikâfa girmek",
+                    "Ticaret yapmak, seyahat etmek, okumak, yazmak",
+                    "Zengin olmak, çok konuşmak, yalnız yaşamak, eleştirmek"
+                ],
+                correct: 0,
+                exp: "Asr suresinde kurtuluşa erenlerin iman edenler, salih amel işleyenler, birbirlerine hakkı ve sabrı tavsiye edenler olduğu bildirilir."
+            },
+            {
+                q: "Mekkeliler, peygamberliğinden önce de Hz. Muhammed'e (sav) en kıymetli eşyalarını emanet eder ve ona 'Muhammedü'l-Emin' derlerdi. Bu durum Peygamberimizin en çok hangi yönünü gösterir?",
+                options: ["Doğruluğu ve güvenilirliğini", "Cesaretini", "Sabrını", "Cömertliğini"],
+                correct: 0,
+                exp: "Muhammedü'l-Emin 'Güvenilir Muhammed' demektir ve onun doğruluk ile güvenilirliğini ifade eder."
+            },
+            {
+                q: "Kureyş suresinde Kureyş kabilesine hangi iki mevsimde yaptıkları ticaret yolculuklarının güvenliği nimet olarak hatırlatılmaktadır?",
+                options: ["İlkbahar ve Sonbahar", "Kış ve Yaz", "Yaz ve Sonbahar", "Kış ve İlkbahar"],
+                correct: 1,
+                exp: "Kureyş suresinde kışın Yemen'e, yazın Şam'a yaptıkları ticaret yolculuklarındaki güvenlik ve rızık nimetleri hatırlatılır."
+            },
+            {
+                q: "İslam dininin inanç, ibadet ve ahlak esaslarını belirleyen iki temel ana kaynak aşağıdakilerden hangisidir?",
+                options: ["Kur'an-ı Kerim ve Sünnet", "Fıkıh ve Kelam", "İlahi ve Kaside", "Örf ve Gelenek"],
+                correct: 0,
+                exp: "İslam dininin iki temel kaynağı Kur'an-ı Kerim ve Hz. Muhammed'in (sav) Sünnetidir."
+            }
+        ];
+
+        let lgsCurrentIdx = 0;
+        let lgsCorrectCount = 0;
+        let lgsSecondsLeft = 900;
+        let lgsTimerInterval = null;
+        let lgsAnswered = false;
+
+        function startLgsTrial() {
+            if (lgsTimerInterval) clearInterval(lgsTimerInterval);
+            lgsCurrentIdx = 0;
+            lgsCorrectCount = 0;
+            lgsSecondsLeft = 15 * 60;
+            lgsAnswered = false;
+
+            document.getElementById('lgs-info-cards').classList.add('hidden');
+            document.getElementById('lgs-result-box').classList.add('hidden');
+            document.getElementById('lgs-exam-box').classList.remove('hidden');
+
+            renderLgsQuestion();
+            lgsTimerInterval = setInterval(() => {
+                lgsSecondsLeft--;
+                const m = Math.floor(lgsSecondsLeft / 60);
+                const s = lgsSecondsLeft % 60;
+                const tEl = document.getElementById('lgs-timer');
+                if (tEl) tEl.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+                if (lgsSecondsLeft <= 0) {
+                    clearInterval(lgsTimerInterval);
+                    finishLgsTrial();
+                }
+            }, 1000);
+        }
+
+        function renderLgsQuestion() {
+            lgsAnswered = false;
+            const qObj = lgsQuestionBank[lgsCurrentIdx];
+            const letters = ['A', 'B', 'C', 'D'];
+            document.getElementById('lgs-q-progress').textContent = `LGS Soru ${lgsCurrentIdx + 1} / ${lgsQuestionBank.length}`;
+            document.getElementById('lgs-q-body').textContent = qObj.q;
+            document.getElementById('lgs-q-feedback').classList.add('hidden');
+            document.getElementById('lgs-next-btn').classList.add('hidden');
+
+            document.getElementById('lgs-q-options').innerHTML = qObj.options.map((opt, idx) => `
+                <button onclick="checkLgsAnswer(${idx})" id="lgs-opt-${idx}"
+                    class="w-full text-left p-4 rounded-xl border-2 border-slate-200 bg-white hover:border-rose-500 transition flex items-center gap-3 font-medium text-slate-700">
+                    <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 font-bold flex items-center justify-center shrink-0 text-sm">${letters[idx]}</span>
+                    <span>${opt}</span>
+                </button>
+            `).join('');
+        }
+
+        function checkLgsAnswer(selIdx) {
+            if (lgsAnswered) return;
+            lgsAnswered = true;
+            const qObj = lgsQuestionBank[lgsCurrentIdx];
+            const isRight = selIdx === qObj.correct;
+
+            qObj.options.forEach((_, idx) => {
+                const b = document.getElementById(`lgs-opt-${idx}`);
+                b.disabled = true;
+                if (idx === qObj.correct) {
+                    b.classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-900', 'font-bold');
+                } else if (idx === selIdx && !isRight) {
+                    b.classList.add('border-rose-500', 'bg-rose-50', 'text-rose-900');
+                }
+            });
+
+            const fb = document.getElementById('lgs-q-feedback');
+            fb.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-800', 'bg-rose-50', 'text-rose-800');
+            if (isRight) {
+                lgsCorrectCount++;
+                totalScore += 30;
+                document.getElementById('total-score').textContent = totalScore;
+                fb.classList.add('bg-emerald-50', 'text-emerald-800');
+                fb.innerHTML = `<b>Doğru Cevap! (+30 Puan)</b> ${qObj.exp}`;
+            } else {
+                fb.classList.add('bg-rose-50', 'text-rose-800');
+                fb.innerHTML = `<b>Yanlış Cevap.</b> ${qObj.exp}`;
+            }
+
+            const nBtn = document.getElementById('lgs-next-btn');
+            nBtn.classList.remove('hidden');
+            nBtn.innerHTML = lgsCurrentIdx === lgsQuestionBank.length - 1
+                ? 'LGS Sonucunu Gör <i class="fa-solid fa-flag-checkered ml-1"></i>'
+                : 'Sonraki LGS Sorusu <i class="fa-solid fa-arrow-right ml-1"></i>';
+        }
+
+        function nextLgsQuestion() {
+            if (lgsCurrentIdx < lgsQuestionBank.length - 1) {
+                lgsCurrentIdx++;
+                renderLgsQuestion();
+            } else {
+                finishLgsTrial();
+            }
+        }
+
+        function finishLgsTrial() {
+            if (lgsTimerInterval) clearInterval(lgsTimerInterval);
+            document.getElementById('lgs-exam-box').classList.add('hidden');
+            document.getElementById('lgs-info-cards').classList.remove('hidden');
+            document.getElementById('lgs-result-box').classList.remove('hidden');
+            document.getElementById('lgs-result-text').textContent =
+                `LGS Din Kültürü denemesinde 10 sorudan ${lgsCorrectCount} doğru yaptın! (${lgsCorrectCount * 10} Puan)`;
+        }
+
+        // --- MOD 1: KONU ÖZETLERİ VE ÜNİTE İÇİ 30 SORULUK SINAV ---
+        let selectedUnitIndex = 0;
+        let examQuestions = [];
+        let examUserAnswers = [];
+        let currentExamQIndex = 0;
+        let examSecondsLeft = 1800; // 30 dakika = 1800 saniye
+        let examTimerInterval = null;
+
+        function renderTopics() {
+            closeUnitDetail();
+            const container = document.getElementById('units-grid');
+            const topics = curriculumData[currentGrade][currentTerm].topics;
+
+            container.innerHTML = topics.map((t, idx) => {
+                const style = colorStyles[t.color] || colorStyles.emerald;
+                return `
+                    <div onclick="openUnitDetail(${idx})" class="cursor-pointer group rounded-2xl p-5 border-2 ${style.border} ${style.bg} transition-all hover:shadow-lg hover:scale-[1.01] flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between gap-3 mb-3">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-xl ${style.iconBg} ${style.text} flex items-center justify-center text-lg shrink-0">
+                                        <i class="fa-solid ${t.icon}"></i>
+                                    </div>
+                                    <h3 class="font-bold text-lg text-slate-800 group-hover:text-emerald-800 transition">${t.title}</h3>
+                                </div>
+                            </div>
+                            <p class="text-slate-700 text-sm sm:text-base leading-relaxed mb-4">${t.content}</p>
+                        </div>
+                        <div class="pt-3 border-t border-slate-200/70 flex items-center justify-between">
+                            <span class="text-xs font-bold ${style.text} flex items-center gap-1.5">
+                                <i class="fa-solid fa-file-pen"></i> 30 Soruluk Ünite Sınavı (30 Dk)
+                            </span>
+                            <span class="px-3 py-1.5 rounded-lg bg-white text-slate-800 font-bold text-xs shadow-sm group-hover:bg-emerald-600 group-hover:text-white transition flex items-center gap-1">
+                                Üniteye Gir <i class="fa-solid fa-arrow-right"></i>
+                            </span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openUnitDetail(unitIdx) {
+            if (examTimerInterval) clearInterval(examTimerInterval);
+            selectedUnitIndex = unitIdx;
+            const unit = curriculumData[currentGrade][currentTerm].topics[unitIdx];
+
+            document.getElementById('units-grid').classList.add('hidden');
+            document.getElementById('unit-detail-view').classList.remove('hidden');
+            document.getElementById('unit-info-box').classList.remove('hidden');
+            document.getElementById('unit-exam-container').classList.add('hidden');
+            document.getElementById('unit-exam-result').classList.add('hidden');
+
+            document.getElementById('unit-detail-badge').textContent = `${currentGrade}. Sınıf • ${currentTerm}. Dönem`;
+            document.getElementById('unit-detail-title').textContent = unit.title;
+            document.getElementById('unit-detail-content').innerHTML = unit.content;
+        }
+
+        function closeUnitDetail() {
+            if (examTimerInterval) clearInterval(examTimerInterval);
+            document.getElementById('units-grid').classList.remove('hidden');
+            document.getElementById('unit-detail-view').classList.add('hidden');
+        }
+
+        // Seçili Ünite İçin 30 Soruluk Dinamik Sınav Havuzu Oluşturucu
+        function build30UnitQuestions(unitIdx) {
+            const termData = curriculumData[currentGrade][currentTerm];
+            const extras = miniGameExtras[currentGrade][currentTerm];
+            const unit = termData.topics[unitIdx];
+            const pool = [];
+
+            // 1. Mevcut dönem test sorularını ekle
+            termData.quiz.forEach(q => {
+                pool.push({ q: q.q, options: [...q.options], correct: q.correct, exp: q.exp });
+            });
+
+            // 2. Bilgi kartlarından çoktan seçmeli sorular üret
+            termData.flashcards.forEach((fc, i) => {
+                const others = termData.flashcards.filter((_, idx) => idx !== i).map(x => x.front);
+                while (others.length < 3) others.push("Diğer Dini Kavram");
+                const opts = [fc.front, ...others.slice(0, 3)].sort(() => Math.random() - 0.5);
+                pool.push({
+                    q: `"${fc.back}" şeklinde açıklanan kavram veya sure/dua aşağıdakilerden hangisidir?`,
+                    options: opts,
+                    correct: opts.indexOf(fc.front),
+                    exp: `Doğru cevap ${fc.front}: ${fc.back}`
+                });
+            });
+
+            // 3. Boşluk doldurma verilerinden soru üret
+            if (extras && extras.fill) {
+                extras.fill.forEach(f => {
+                    const opts = [...f.opts];
+                    if (opts.length < 4) opts.push("Hiçbiri");
+                    pool.push({
+                        q: `Aşağıdaki cümlede boş bırakılan yere hangi ifade gelmelidir?\n"${f.text}"`,
+                        options: opts.slice(0, 4),
+                        correct: opts.indexOf(f.blank),
+                        exp: `Boşluğa "${f.blank}" kelimesi gelmelidir.`
+                    });
+                });
+            }
+
+            // 4. Doğru / Yanlış ifadelerinden soru üret
+            if (extras && extras.tf) {
+                extras.tf.forEach(item => {
+                    pool.push({
+                        q: `"${item.stmt}" yargısı hakkında aşağıdakilerden hangisi doğrudur?`,
+                        options: [
+                            "Bu ifade tamamen doğrudur.",
+                            "Bu ifade yanlıştır.",
+                            "Bu konu Din Kültürü dersinde yer almaz.",
+                            "Yalnızca 8. sınıfta işlenir."
+                        ],
+                        correct: item.ans ? 0 : 1,
+                        exp: item.exp
+                    });
+                });
+            }
+
+            // 5. Havuzu tam 30 soruya tamamla (ünite odaklı varyasyonlarla)
+            const result = [];
+            let counter = 0;
+            while (result.length < 30) {
+                const base = pool[counter % pool.length];
+                const prefix = counter >= pool.length ? `[${unit.title} - Pekiştirme] ` : "";
+                result.push({
+                    q: prefix + base.q,
+                    options: base.options,
+                    correct: base.correct,
+                    exp: base.exp
+                });
+                counter++;
+            }
+            return result;
+        }
+
+        function startUnitExam() {
+            if (examTimerInterval) clearInterval(examTimerInterval);
+            examQuestions = build30UnitQuestions(selectedUnitIndex);
+            examUserAnswers = new Array(30).fill(null);
+            currentExamQIndex = 0;
+            examSecondsLeft = 30 * 60; // 30 Dakika
+
+            document.getElementById('unit-info-box').classList.add('hidden');
+            document.getElementById('unit-exam-result').classList.add('hidden');
+            document.getElementById('unit-exam-container').classList.remove('hidden');
+
+            renderExamPalette();
+            renderExamQuestion();
+            startExamTimer();
+        }
+
+        function startExamTimer() {
+            updateTimerDisplay();
+            examTimerInterval = setInterval(() => {
+                examSecondsLeft--;
+                updateTimerDisplay();
+                if (examSecondsLeft <= 0) {
+                    clearInterval(examTimerInterval);
+                    finishUnitExam();
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const mins = Math.floor(examSecondsLeft / 60);
+            const secs = examSecondsLeft % 60;
+            const el = document.getElementById('exam-timer');
+            if (el) {
+                el.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            }
+        }
+
+        function renderExamPalette() {
+            const grid = document.getElementById('exam-palette-grid');
+            const answeredCount = examUserAnswers.filter(a => a !== null).length;
+            document.getElementById('exam-answered-count').textContent = `${answeredCount} / 30 İşaretli`;
+
+            grid.innerHTML = examQuestions.map((_, i) => {
+                const isAnswered = examUserAnswers[i] !== null;
+                const isCurrent = i === currentExamQIndex;
+                let cls = isAnswered
+                    ? "bg-emerald-600 text-white font-bold"
+                    : "bg-white text-slate-700 border border-slate-300 hover:border-emerald-500";
+                if (isCurrent) cls += " ring-2 ring-amber-500 ring-offset-1";
+
+                return `<button onclick="jumpToExamQuestion(${i})" class="h-9 rounded-lg text-xs transition ${cls}">${i + 1}</button>`;
+            }).join('');
+        }
+
+        function renderExamQuestion() {
+            const qObj = examQuestions[currentExamQIndex];
+            const selectedOpt = examUserAnswers[currentExamQIndex];
+            const letters = ['A', 'B', 'C', 'D'];
+
+            document.getElementById('exam-q-counter').textContent = `Soru ${currentExamQIndex + 1} / 30`;
+            document.getElementById('exam-q-tag').textContent = `SORU #${currentExamQIndex + 1}`;
+            document.getElementById('exam-question-text').textContent = qObj.q;
+
+            document.getElementById('exam-options-list').innerHTML = qObj.options.map((opt, idx) => {
+                const isSelected = selectedOpt === idx;
+                return `
+                    <button onclick="selectExamOption(${idx})" 
+                        class="w-full text-left p-4 rounded-xl border-2 transition-all flex items-center gap-3 font-medium
+                        ${isSelected ? 'border-emerald-600 bg-emerald-50 text-emerald-900 font-bold shadow-sm' : 'border-slate-200 bg-white hover:border-emerald-400 text-slate-700'}">
+                        <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-sm font-bold
+                            ${isSelected ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600'}">${letters[idx]}</span>
+                        <span>${opt}</span>
+                    </button>
+                `;
+            }).join('');
+
+            document.getElementById('exam-prev-btn').disabled = currentExamQIndex === 0;
+            document.getElementById('exam-prev-btn').classList.toggle('opacity-40', currentExamQIndex === 0);
+
+            const nextBtn = document.getElementById('exam-next-btn');
+            if (currentExamQIndex === 29) {
+                nextBtn.innerHTML = 'Sınavı Bitir <i class="fa-solid fa-flag-checkered"></i>';
+                nextBtn.onclick = finishUnitExam;
+            } else {
+                nextBtn.innerHTML = 'Sonraki <i class="fa-solid fa-chevron-right"></i>';
+                nextBtn.onclick = nextExamQuestion;
+            }
+            renderExamPalette();
+        }
+
+        function selectExamOption(optIdx) {
+            examUserAnswers[currentExamQIndex] = optIdx;
+            renderExamQuestion();
+        }
+
+        function clearExamChoice() {
+            examUserAnswers[currentExamQIndex] = null;
+            renderExamQuestion();
+        }
+
+        function jumpToExamQuestion(idx) {
+            currentExamQIndex = idx;
+            renderExamQuestion();
+        }
+
+        function prevExamQuestion() {
+            if (currentExamQIndex > 0) {
+                currentExamQIndex--;
+                renderExamQuestion();
+            }
+        }
+
+        function nextExamQuestion() {
+            if (currentExamQIndex < 29) {
+                currentExamQIndex++;
+                renderExamQuestion();
+            }
+        }
+
+        function finishUnitExam() {
+            if (examTimerInterval) clearInterval(examTimerInterval);
+
+            let correct = 0;
+            let wrong = 0;
+            let empty = 0;
+            const letters = ['A', 'B', 'C', 'D'];
+
+            examQuestions.forEach((q, i) => {
+                const ans = examUserAnswers[i];
+                if (ans === null) empty++;
+                else if (ans === q.correct) correct++;
+                else wrong++;
+            });
+
+            const score100 = Math.round((correct / 30) * 100);
+            totalScore += correct * 10;
+            document.getElementById('total-score').textContent = totalScore;
+
+            document.getElementById('unit-exam-container').classList.add('hidden');
+            document.getElementById('unit-exam-result').classList.remove('hidden');
+
+            const unit = curriculumData[currentGrade][currentTerm].topics[selectedUnitIndex];
+            document.getElementById('exam-result-subtitle').textContent = `${unit.title} • 30 Soruluk Sınav Sonucu`;
+            document.getElementById('res-correct').textContent = correct;
+            document.getElementById('res-wrong').textContent = wrong;
+            document.getElementById('res-empty').textContent = empty;
+            document.getElementById('res-score').textContent = score100;
+
+            document.getElementById('exam-review-list').innerHTML = examQuestions.map((q, i) => {
+                const ans = examUserAnswers[i];
+                const isRight = ans === q.correct;
+                const isBlank = ans === null;
+                const badgeCls = isBlank ? 'bg-slate-200 text-slate-700' : (isRight ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800');
+                const statusText = isBlank ? 'Boş' : (isRight ? 'Doğru' : 'Yanlış');
+
+                return `
+                    <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 text-sm">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <span class="font-bold text-slate-800">Soru ${i + 1}</span>
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${badgeCls}">${statusText}</span>
+                        </div>
+                        <p class="text-slate-700 font-medium mb-2">${q.q}</p>
+                        <p class="text-xs text-slate-600">
+                            Senin Cevabın: <b>${isBlank ? 'Boş Bırakıldı' : letters[ans] + ') ' + q.options[ans]}</b> | 
+                            Doğru Cevap: <b class="text-emerald-700">${letters[q.correct]}) ${q.options[q.correct]}</b>
+                        </p>
+                        <p class="text-xs text-slate-500 mt-1 italic">${q.exp}</p>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // --- MOD 2: BİLGİ KARTLARI (FLASHCARDS) ---
+        function resetFlashcards() {
+            currentCardIndex = 0;
+            isCardFlipped = false;
+            document.getElementById('flashcard-inner').classList.remove('rotate-y-180');
+            updateFlashcardUI();
+        }
+
+        function updateFlashcardUI() {
+            const cards = curriculumData[currentGrade][currentTerm].flashcards;
+            const card = cards[currentCardIndex];
+            
+            document.getElementById('fc-front').textContent = card.front;
+            document.getElementById('fc-back').textContent = card.back;
+            document.getElementById('fc-counter').textContent = `${currentCardIndex + 1} / ${cards.length}`;
+        }
+
+        function flipCard() {
+            isCardFlipped = !isCardFlipped;
+            const inner = document.getElementById('flashcard-inner');
+            if (isCardFlipped) {
+                inner.classList.add('rotate-y-180');
+            } else {
+                inner.classList.remove('rotate-y-180');
+            }
+        }
+
+        function nextCard() {
+            const cards = curriculumData[currentGrade][currentTerm].flashcards;
+            isCardFlipped = false;
+            document.getElementById('flashcard-inner').classList.remove('rotate-y-180');
+            
+            setTimeout(() => {
+                currentCardIndex = (currentCardIndex + 1) % cards.length;
+                updateFlashcardUI();
+            }, 150);
+        }
+
+        function prevCard() {
+            const cards = curriculumData[currentGrade][currentTerm].flashcards;
+            isCardFlipped = false;
+            document.getElementById('flashcard-inner').classList.remove('rotate-y-180');
+            
+            setTimeout(() => {
+                currentCardIndex = (currentCardIndex - 1 + cards.length) % cards.length;
+                updateFlashcardUI();
+            }, 150);
+        }
+
+        // --- MOD 3: BİLGİ YARIŞMASI (QUIZ) ---
+        function restartQuiz() {
+            currentQuestionIndex = 0;
+            quizSessionScore = 0;
+            correctAnswersCount = 0;
+            isAnswered = false;
+
+            document.getElementById('quiz-container').classList.remove('hidden');
+            document.getElementById('quiz-result').classList.add('hidden');
+            document.getElementById('quiz-score-badge').textContent = `Bu Testten Kazanılan: 0 Puan`;
+            
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            isAnswered = false;
+            const questions = curriculumData[currentGrade][currentTerm].quiz;
+            const qObj = questions[currentQuestionIndex];
+
+            // İlerleme çubuğu ve başlıklar
+            document.getElementById('quiz-progress-text').textContent = `Soru ${currentQuestionIndex + 1} / ${questions.length}`;
+            const progressPercent = ((currentQuestionIndex + 1) / questions.length) * 100;
+            document.getElementById('quiz-progress-bar').style.width = `${progressPercent}%`;
+
+            document.getElementById('quiz-question').textContent = qObj.q;
+
+            // Geri bildirim ve sonraki butonunu gizle
+            document.getElementById('quiz-feedback').classList.add('hidden');
+            document.getElementById('next-question-btn').classList.add('hidden');
+
+            // Seçenekleri oluştur
+            const optionsContainer = document.getElementById('quiz-options');
+            const letters = ['A', 'B', 'C', 'D'];
+            optionsContainer.innerHTML = qObj.options.map((opt, idx) => `
+                <button onclick="checkAnswer(${idx})" id="opt-btn-${idx}" 
+                    class="w-full text-left p-4 rounded-xl border-2 border-slate-200 bg-white hover:border-emerald-500 hover:bg-emerald-50/50 transition-all flex items-center gap-3 font-medium text-slate-700">
+                    <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 font-bold flex items-center justify-center shrink-0 text-sm">${letters[idx]}</span>
+                    <span>${opt}</span>
+                </button>
+            `).join('');
+        }
+
+        function checkAnswer(selectedIndex) {
+            if (isAnswered) return;
+            isAnswered = true;
+
+            const questions = curriculumData[currentGrade][currentTerm].quiz;
+            const qObj = questions[currentQuestionIndex];
+            const isCorrect = selectedIndex === qObj.correct;
+
+            const feedbackBox = document.getElementById('quiz-feedback');
+            const feedbackIcon = document.getElementById('feedback-icon');
+            const feedbackTitle = document.getElementById('feedback-title');
+            const feedbackDesc = document.getElementById('feedback-desc');
+
+            // Tüm butonları devre dışı bırak ve renklendir
+            qObj.options.forEach((_, idx) => {
+                const btn = document.getElementById(`opt-btn-${idx}`);
+                btn.disabled = true;
+                btn.classList.remove('hover:border-emerald-500', 'hover:bg-emerald-50/50');
+
+                if (idx === qObj.correct) {
+                    btn.classList.remove('border-slate-200', 'bg-white');
+                    btn.classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-900', 'font-bold');
+                } else if (idx === selectedIndex && !isCorrect) {
+                    btn.classList.remove('border-slate-200', 'bg-white');
+                    btn.classList.add('border-rose-500', 'bg-rose-50', 'text-rose-900');
+                }
+            });
+
+            // Geri bildirim mesajını ayarla
+            feedbackBox.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-800', 'bg-rose-50', 'border-rose-200', 'text-rose-800');
+            feedbackIcon.classList.remove('fa-circle-check', 'text-emerald-600', 'fa-circle-xmark', 'text-rose-600');
+
+            if (isCorrect) {
+                correctAnswersCount++;
+                quizSessionScore += 25;
+                totalScore += 25;
+                document.getElementById('total-score').textContent = totalScore;
+                document.getElementById('quiz-score-badge').textContent = `Bu Testten Kazanılan: ${quizSessionScore} Puan`;
+
+                feedbackBox.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-800');
+                feedbackIcon.classList.add('fa-circle-check', 'text-emerald-600');
+                feedbackTitle.textContent = "Harika! Doğru Cevap (+25 Puan)";
+            } else {
+                feedbackBox.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-800');
+                feedbackIcon.classList.add('fa-circle-xmark', 'text-rose-600');
+                feedbackTitle.textContent = "Üzgünüm, Yanlış Cevap";
+            }
+
+            feedbackDesc.textContent = qObj.exp;
+            
+            // Sonraki soru butonunu göster
+            const nextBtn = document.getElementById('next-question-btn');
+            nextBtn.classList.remove('hidden');
+            nextBtn.innerHTML = currentQuestionIndex === questions.length - 1 
+                ? 'Sonuçları Gör <i class="fa-solid fa-flag-checkered"></i>' 
+                : 'Sonraki Soru <i class="fa-solid fa-chevron-right"></i>';
+        }
+
+        function nextQuestion() {
+            const questions = curriculumData[currentGrade][currentTerm].quiz;
+            if (currentQuestionIndex < questions.length - 1) {
+                currentQuestionIndex++;
+                renderQuestion();
+            } else {
+                showQuizResult();
+            }
+        }
+
+        function showQuizResult() {
+            const questions = curriculumData[currentGrade][currentTerm].quiz;
+            document.getElementById('quiz-container').classList.add('hidden');
+            document.getElementById('quiz-result').classList.remove('hidden');
+            document.getElementById('result-summary').textContent = 
+                `${questions.length} sorudan ${correctAnswersCount} tanesini doğru bildin ve bu bölümden toplam ${quizSessionScore} puan kazandın!`;
+        }
+
+        // --- MOD 4: 10 MİNİ OYUN ATÖLYESİ ---
+        let gameTimerInterval = null;
+        let currentGameScore = 0;
+
+        function addPoints(pts) {
+            totalScore += pts;
+            currentGameScore += pts;
+            document.getElementById('total-score').textContent = totalScore;
+            document.getElementById('active-game-score').textContent = `Puan: ${currentGameScore}`;
+        }
+
+        function renderGamesMenu() {
+            document.getElementById('games-grade-label').textContent = `${currentGrade}. Sınıf • ${currentTerm}. Dönem`;
+            const grid = document.getElementById('games-grid');
+            grid.innerHTML = miniGamesCatalog.map(g => {
+                const st = colorStyles[g.color] || colorStyles.emerald;
+                return `
+                    <button onclick="launchMiniGame('${g.id}')" class="text-left p-4 rounded-2xl border-2 ${st.border} ${st.bg} hover:scale-[1.03] hover:shadow-md transition-all flex flex-col justify-between">
+                        <div>
+                            <div class="w-10 h-10 rounded-xl ${st.iconBg} ${st.text} flex items-center justify-center text-lg mb-3">
+                                <i class="fa-solid ${g.icon}"></i>
+                            </div>
+                            <h4 class="font-bold text-slate-800 text-sm sm:text-base">${g.title}</h4>
+                            <p class="text-xs text-slate-600 mt-1">${g.desc}</p>
+                        </div>
+                        <span class="mt-3 inline-flex items-center gap-1 text-xs font-bold ${st.text}">
+                            Oyna <i class="fa-solid fa-play text-[10px]"></i>
+                        </span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function closeMiniGame() {
+            if (gameTimerInterval) clearInterval(gameTimerInterval);
+            document.getElementById('games-menu').classList.remove('hidden');
+            document.getElementById('active-game-wrapper').classList.add('hidden');
+        }
+
+        function launchMiniGame(gameId) {
+            if (gameTimerInterval) clearInterval(gameTimerInterval);
+            currentGameScore = 0;
+            document.getElementById('active-game-score').textContent = `Puan: 0`;
+            document.getElementById('games-menu').classList.add('hidden');
+            document.getElementById('active-game-wrapper').classList.remove('hidden');
+
+            const gameMeta = miniGamesCatalog.find(g => g.id === gameId);
+            document.getElementById('active-game-title').textContent = gameMeta.title;
+
+            const stage = document.getElementById('active-game-stage');
+            const cards = curriculumData[currentGrade][currentTerm].flashcards;
+            const extras = miniGameExtras[currentGrade][currentTerm];
+
+            // 1. KAVRAM EŞLEŞTİRME OYUNU
+            if (gameId === 'match') {
+                const subset = cards.slice(0, 4);
+                let selectedLeft = null;
+                let matchedCount = 0;
+                const leftItems = [...subset].sort(() => Math.random() - 0.5);
+                const rightItems = [...subset].sort(() => Math.random() - 0.5);
+
+                stage.innerHTML = `
+                    <p class="text-center text-sm text-slate-600 mb-4">Soldaki kavramı seç, ardından sağdaki doğru açıklamasına tıkla!</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div id="match-left" class="space-y-2.5">
+                            ${leftItems.map((item, i) => `<button data-key="${item.front}" class="match-l-btn w-full p-3.5 rounded-xl bg-white border-2 border-slate-200 font-bold text-emerald-800 hover:border-emerald-500 transition text-left">${item.front}</button>`).join('')}
+                        </div>
+                        <div id="match-right" class="space-y-2.5">
+                            ${rightItems.map((item, i) => `<button data-key="${item.front}" class="match-r-btn w-full p-3.5 rounded-xl bg-white border-2 border-slate-200 text-xs sm:text-sm text-slate-700 hover:border-teal-500 transition text-left">${item.back}</button>`).join('')}
+                        </div>
+                    </div>
+                `;
+
+                stage.querySelectorAll('.match-l-btn').forEach(btn => {
+                    btn.onclick = () => {
+                        if (btn.disabled) return;
+                        stage.querySelectorAll('.match-l-btn').forEach(b => b.classList.remove('border-emerald-600', 'bg-emerald-50'));
+                        btn.classList.add('border-emerald-600', 'bg-emerald-50');
+                        selectedLeft = btn;
+                    };
+                });
+
+                stage.querySelectorAll('.match-r-btn').forEach(btn => {
+                    btn.onclick = () => {
+                        if (!selectedLeft || btn.disabled) return;
+                        if (selectedLeft.dataset.key === btn.dataset.key) {
+                            selectedLeft.disabled = true;
+                            btn.disabled = true;
+                            selectedLeft.className = "w-full p-3.5 rounded-xl bg-emerald-100 border-2 border-emerald-500 font-bold text-emerald-900 opacity-75 text-left";
+                            btn.className = "w-full p-3.5 rounded-xl bg-emerald-100 border-2 border-emerald-500 text-xs sm:text-sm text-emerald-900 opacity-75 text-left";
+                            selectedLeft = null;
+                            matchedCount++;
+                            addPoints(15);
+                            if (matchedCount === subset.length) {
+                                stage.innerHTML = `<div class="text-center py-6"><i class="fa-solid fa-circle-check text-5xl text-emerald-500 mb-3"></i><h4 class="text-xl font-bold">Harika! Tüm Kavramları Eşleştirdin!</h4><button onclick="launchMiniGame('match')" class="mt-4 px-5 py-2.5 bg-emerald-600 text-white rounded-xl font-bold">Tekrar Oyna</button></div>`;
+                            }
+                        } else {
+                            btn.classList.add('border-rose-500', 'bg-rose-50');
+                            setTimeout(() => btn.classList.remove('border-rose-500', 'bg-rose-50'), 400);
+                        }
+                    };
+                });
+            }
+
+            // 2. DOĞRU / YANLIŞ OYUNU
+            else if (gameId === 'tf') {
+                let idx = 0;
+                const list = extras.tf;
+                function renderTF() {
+                    if (idx >= list.length) {
+                        stage.innerHTML = `<div class="text-center py-6"><i class="fa-solid fa-award text-5xl text-amber-500 mb-3"></i><h4 class="text-xl font-bold">Doğru/Yanlış Turu Tamamlandı!</h4><button onclick="launchMiniGame('tf')" class="mt-4 px-5 py-2.5 bg-emerald-600 text-white rounded-xl font-bold">Tekrar Oyna</button></div>`;
+                        return;
+                    }
+                    const item = list[idx];
+                    stage.innerHTML = `
+                        <div class="max-w-lg mx-auto text-center">
+                            <span class="text-xs font-bold text-slate-400">İfade ${idx + 1} / ${list.length}</span>
+                            <p class="text-lg sm:text-xl font-bold text-slate-800 my-5 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">"${item.stmt}"</p>
+                            <div id="tf-btns" class="flex justify-center gap-4">
+                                <button onclick="checkTF(true)" class="px-8 py-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-lg shadow-md transition"><i class="fa-solid fa-check mr-2"></i>DOĞRU</button>
+                                <button onclick="checkTF(false)" class="px-8 py-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-lg shadow-md transition"><i class="fa-solid fa-xmark mr-2"></i>YANLIŞ</button>
+                            </div>
+                            <div id="tf-fb" class="hidden mt-4 p-3 rounded-xl text-sm font-medium"></div>
+                        </div>
+                    `;
+                }
+                window.checkTF = (choice) => {
+                    const item = list[idx];
+                    const fb = document.getElementById('tf-fb');
+                    document.getElementById('tf-btns').classList.add('pointer-events-none', 'opacity-60');
+                    fb.classList.remove('hidden');
+                    if (choice === item.ans) {
+                        addPoints(15);
+                        fb.className = "mt-4 p-3 rounded-xl text-sm font-bold bg-emerald-100 text-emerald-800";
+                        fb.textContent = "Doğru Bildin! " + item.exp;
+                    } else {
+                        fb.className = "mt-4 p-3 rounded-xl text-sm font-bold bg-rose-100 text-rose-800";
+                        fb.textContent = "Yanlış! " + item.exp;
+                    }
+                    setTimeout(() => { idx++; renderTF(); }, 1800);
+                };
+                renderTF();
+            }
+
+            // 3. KELİME AVI (ADAM ASMACA)
+            else if (gameId === 'hangman') {
+                const targetObj = extras.anagrams[Math.floor(Math.random() * extras.anagrams.length)];
+                const word = targetObj.word.toLocaleUpperCase('tr-TR');
+                const guessed = new Set();
+                let lives = 6;
+                const alphabet = "ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ".split("");
+
+                function renderHangman() {
+                    const display = word.split('').map(ch => (ch === ' ' || guessed.has(ch)) ? ch : '_').join(' ');
+                    const won = !display.includes('_');
+                    if (won) {
+                        addPoints(30);
+                        stage.innerHTML = `<div class="text-center py-6"><i class="fa-solid fa-star text-5xl text-amber-400 mb-3"></i><h4 class="text-2xl font-extrabold text-emerald-700">${word}</h4><p class="text-slate-600 mt-1">Kelimeyi başarıyla buldun!</p><button onclick="launchMiniGame('hangman')" class="mt-4 px-5 py-2.5 bg-emerald-600 text-white rounded-xl font-bold">Yeni Kelime</button></div>`;
+                        return;
+                    }
+                    if (lives <= 0) {
+                        stage.innerHTML = `<div class="text-center py-6"><i class="fa-solid fa-heart-crack text-5xl text-rose-500 mb-3"></i><h4 class="text-xl font-bold">Hakkın Bitti!</h4><p class="text-slate-600 mt-1">Doğru Kelime: <b>${word}</b></p><button onclick="launchMiniGame('hangman')" class="mt-4 px-5 py-2.5 bg-emerald-600 text-white rounded-xl font-bold">Tekrar Dene</button></div>`;
+                        return;
+                    }
+                    stage.innerHTML = `
+                        <div class="text-center max-w-xl mx-auto">
+                            <div class="flex justify-between items-center mb-4 text-sm font-bold">
+                                <span class="bg-indigo-100 text-indigo-800 px-3 py-1 rounded-full">İpucu: ${targetObj.hint}</span>
+                                <span class="text-rose-600">Kalan Hak: ${'❤️'.repeat(lives)}</span>
+                            </div>
+                            <div class="text-3xl sm:text-4xl font-mono font-extrabold tracking-widest my-6 text-slate-800">${display}</div>
+                            <div class="flex flex-wrap justify-center gap-1.5">
+                                ${alphabet.map(l => `
+                                    <button onclick="guessLetter('${l}')" ${guessed.has(l) ? 'disabled' : ''} 
+                                        class="w-9 h-10 rounded-lg font-bold text-sm transition ${guessed.has(l) ? 'bg-slate-200 text-slate-400' : 'bg-white border border-slate-300 hover:bg-indigo-600 hover:text-white text-slate-700'}">
+                                        ${l}
+                                    </button>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                }
+                window.guessLetter = (l) => {
+                    guessed.add(l);
+                    if (!word.includes(l)) lives--;
+                    renderHangman();
+                };
+                renderHangman();
+            }
+
+            // 4. BOŞLUK DOLDURMA OYUNU
+            else if (gameId === 'fill') {
+                let idx = 0;
+                const list = extras.fill;
+                function renderFill() {
+                    if (idx >= list.length) {
+                        stage.innerHTML = `<div class="text-center py-6"><i class="fa-solid fa-check-circle text-5xl text-emerald-500 mb-3"></i><h4 class="text-xl font-bold">Tüm Boşlukları Tamamladın!</h4><button onclick="launchMiniGame('fill')" class="mt-4 px-5 py-2.5 bg-emerald-600 text-white rounded-xl font-bold">Tekrar Oyna</button></div>`;
+                        return;
+                    }
+                    const item = list[idx];
+                    stage.innerHTML = `
+                        <div class="max-w-lg mx-auto text-center">
+                            <span class="text-xs font-bold text-amber-600 uppercase">Cümle ${idx + 1} / ${list.length}</span>
+                            <p class="text-lg sm:text-xl font-semibold text-slate-800 my-6 bg-white p-6 rounded-2xl border border-slate-200 leading-relaxed">
+                                ${item.text.replace('___', '<span class="px-3 py-1 bg-amber-100 text-amber-800 rounded-lg border-b-2 border-amber-500 font-bold">?</span>')}
+                            </p>
+                            <div class="flex flex-wrap justify-center gap-3">
+                                ${item.opts.map(opt => `<button onclick="checkFill('${opt}')" class="px-5 py-3 rounded-xl bg-white border-2 border-slate-200 hover:border-amber-500 font-bold text-slate-700 transition">${opt}</button>`).join('')}
+                            </div>
+                        </div>
+                    `;
+                }
+                window.checkFill = (choice) => {
+                    if (choice === list[idx].blank) {
+                        addPoints(15);
+                        idx++;
+                        renderFill();
+                    } else {
+                        alertMsg(stage, "Yanlış kelime seçtin, tekrar dene!");
+                    }
+                };
+                renderFill();
+            }
+
+            // 5. SIRALAMA OYUNU
+            else if (gameId === 'order') {
+                const correctOrder = extras.order.items;
+                let shuffled = [...correctOrder].sort(() => Math.random() - 0.5);
+                let userSelected = [];
+
+                function renderOrder() {
+                    stage.innerHTML = `
+                        <div class="max-w-lg mx-auto text-center">
+                            <h4 class="font-bold text-slate-800 mb-2">${extras.order.title}</h4>
+                            <p class="text-xs text-slate-500 mb-4">Aşağıdaki kavramlara doğru sırayla tıkla:</p>
+                            <div class="min-h-[60px] bg-white p-3 rounded-xl border-2 border-dashed border-emerald-400 mb-4 flex flex-wrap gap-2 justify-center items-center">
+                                ${userSelected.length === 0 ? '<span class="text-xs text-slate-400">Seçimlerin burada sırayla görünecek...</span>' : userSelected.map((u, i) => `<span class="px-3 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-bold">${i+1}. ${u}</span>`).join('')}
+                            </div>
+                            <div class="flex flex-wrap justify-center gap-2 mb-4">
+                                ${shuffled.map(item => `
+                                    <button onclick="pickOrder('${item}')" ${userSelected.includes(item) ? 'disabled' : ''} 
+                                        class="px-4 py-2.5 rounded-xl font-semibold text-sm border transition ${userSelected.includes(item) ? 'bg-slate-100 text-slate-400 border-slate-200' : 'bg-white border-slate-300 hover:border-emerald-500 text-slate-800'}">
+                                        ${item}
+                                    </button>
+                                `).join('')}
+                            </div>
+                            <button onclick="resetOrderPick()" class="text-xs text-rose-600 font-bold underline">Sıralamayı Sıfırla</button>
+                        </div>
+                    `;
+                }
+                window.pickOrder = (item) => {
+                    userSelected.push(item);
+                    if (userSelected.length === correctOrder.length) {
+                        const isWin = userSelected.every((val, index) => val === correctOrder[index]);
+                        if (isWin) {
+                            addPoints(30);
+                            stage.innerHTML = `<div class="text-center py-6"><i class="fa-solid fa-medal text-5xl text-emerald-500 mb-3"></i><h4 class="text-xl font-bold">Mükemmel Sıralama!</h4><button onclick="launchMiniGame('order')" class="mt-4 px-5 py-2.5 bg-emerald-600 text-white rounded-xl font-bold">Tekrar Oyna</button></div>`;
+                            return;
+                        } else {
+                            userSelected = [];
+                            renderOrder();
+                            alertMsg(stage, "Sıralama hatalı oldu, baştan dene!");
+                            return;
+                        }
+                    }
+                    renderOrder();
+                };
+                window.resetOrderPick = () => { userSelected = []; renderOrder(); };
+                renderOrder();
+            }
+
+            // 6. KATEGORİ AVCISI
+            else if (gameId === 'category') {
+                const catData = extras.categories;
+                let idx = 0;
+                function renderCat() {
+                    if (idx >= catData.items.length) {
+                        stage.innerHTML = `<div class="text-center py-6"><i class="fa-solid fa-layer-group text-5xl text-emerald-500 mb-3"></i><h4 class="text-xl font-bold">Tüm Kavramları Doğru Grupladın!</h4><button onclick="launchMiniGame('category')" class="mt-4 px-5 py-2.5 bg-emerald-600 text-white rounded-xl font-bold">Tekrar Oyna</button></div>`;
+                        return;
+                    }
+                    const current = catData.items[idx];
+                    stage.innerHTML = `
+                        <div class="max-w-lg mx-auto text-center">
+                            <span class="text-xs text-slate-400 font-bold">Kavram ${idx + 1} / ${catData.items.length}</span>
+                            <div class="my-6 p-6 bg-white rounded-2xl border-2 border-emerald-500 shadow-sm text-2xl font-extrabold text-slate-800">
+                                ${current.text}
+                            </div>
+                            <p class="text-xs text-slate-500 mb-3">Bu kavram hangi gruba aittir?</p>
+                            <div class="grid grid-cols-2 gap-4">
+                                <button onclick="checkCat('A')" class="p-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow transition">${catData.catA}</button>
+                                <button onclick="checkCat('B')" class="p-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow transition">${catData.catB}</button>
+                            </div>
+                        </div>
+                    `;
+                }
+                window.checkCat = (choice) => {
+                    if (choice === catData.items[idx].cat) {
+                        addPoints(10);
+                        idx++;
+                        renderCat();
+                    } else {
+                        alertMsg(stage, "Bu kavram diğer gruba ait!");
+                    }
+                };
+                renderCat();
+            }
+
+            // 7. BEN KİMİM / NEYİM? (BİLMECE)
+            else if (gameId === 'riddle') {
+                let idx = 0;
+                const list = extras.riddles;
+                function renderRiddle() {
+                    if (idx >= list.length) {
+                        stage.innerHTML = `<div class="text-center py-6"><i class="fa-solid fa-lightbulb text-5xl text-amber-400 mb-3"></i><h4 class="text-xl font-bold">Tüm Bilmeceleri Çözdün!</h4><button onclick="launchMiniGame('riddle')" class="mt-4 px-5 py-2.5 bg-emerald-600 text-white rounded-xl font-bold">Tekrar Oyna</button></div>`;
+                        return;
+                    }
+                    const item = list[idx];
+                    const distractors = cards.map(c => c.front).filter(f => f !== item.ans).slice(0, 2);
+                    const opts = [item.ans, ...distractors].sort(() => Math.random() - 0.5);
+                    stage.innerHTML = `
+                        <div class="max-w-lg mx-auto text-center">
+                            <div class="w-14 h-14 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl"><i class="fa-solid fa-question"></i></div>
+                            <p class="text-base sm:text-lg font-medium text-slate-700 bg-white p-5 rounded-2xl border border-slate-200 mb-5 italic">"${item.clue}"</p>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                ${opts.map(o => `<button onclick="checkRiddle('${o}')" class="p-3.5 rounded-xl bg-white border-2 border-slate-200 hover:border-indigo-500 font-bold text-slate-800 transition">${o}</button>`).join('')}
+                            </div>
+                        </div>
+                    `;
+                }
+                window.checkRiddle = (ans) => {
+                    if (ans === list[idx].ans) {
+                        addPoints(20);
+                        idx++;
+                        renderRiddle();
+                    } else {
+                        alertMsg(stage, "İpucunu tekrar oku ve yeniden dene!");
+                    }
+                };
+                renderRiddle();
+            }
+
+            // 8. HAFIZA KARTLARI OYUNU
+            else if (gameId === 'memory') {
+                const pairs = cards.slice(0, 4).map(c => c.front);
+                const deck = [...pairs, ...pairs].sort(() => Math.random() - 0.5);
+                let flipped = [];
+                let solved = [];
+
+                function renderMemory() {
+                    if (solved.length === pairs.length) {
+                        stage.innerHTML = `<div class="text-center py-6"><i class="fa-solid fa-brain text-5xl text-teal-500 mb-3"></i><h4 class="text-xl font-bold">Süper Hafıza! Tüm Kartları Eşleştirdin!</h4><button onclick="launchMiniGame('memory')" class="mt-4 px-5 py-2.5 bg-emerald-600 text-white rounded-xl font-bold">Tekrar Oyna</button></div>`;
+                        return;
+                    }
+                    stage.innerHTML = `
+                        <p class="text-center text-xs text-slate-500 mb-4">Aynı kavramları bularak eşleştir!</p>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-2xl mx-auto">
+                            ${deck.map((val, i) => {
+                                const isOpen = flipped.includes(i) || solved.includes(val);
+                                return `
+                                    <button onclick="flipMem(${i})" class="h-24 rounded-xl font-bold text-xs sm:text-sm p-2 transition flex items-center justify-center text-center shadow-sm
+                                        ${isOpen ? 'bg-white border-2 border-teal-500 text-teal-900' : 'bg-teal-600 text-white hover:bg-teal-700'}">
+                                        ${isOpen ? val : '<i class="fa-solid fa-star-and-crescent text-2xl opacity-60"></i>'}
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+                    `;
+                }
+                window.flipMem = (i) => {
+                    if (flipped.length === 2 || flipped.includes(i) || solved.includes(deck[i])) return;
+                    flipped.push(i);
+                    renderMemory();
+                    if (flipped.length === 2) {
+                        const [a, b] = flipped;
+                        if (deck[a] === deck[b]) {
+                            solved.push(deck[a]);
+                            addPoints(15);
+                            flipped = [];
+                            setTimeout(renderMemory, 400);
+                        } else {
+                            setTimeout(() => { flipped = []; renderMemory(); }, 800);
+                        }
+                    }
+                };
+                renderMemory();
+            }
+
+            // 9. ZAMANA KARŞI YARIŞ (30 SANİYE)
+            else if (gameId === 'blitz') {
+                let timeLeft = 30;
+                let blitzCorrect = 0;
+                const pool = extras.tf;
+                let qIdx = 0;
+
+                function renderBlitz() {
+                    const item = pool[qIdx % pool.length];
+                    stage.innerHTML = `
+                        <div class="max-w-lg mx-auto text-center">
+                            <div class="flex justify-between items-center mb-4">
+                                <span class="px-3 py-1 bg-rose-100 text-rose-700 font-extrabold rounded-full text-sm"><i class="fa-solid fa-clock mr-1"></i> <span id="blitz-timer">${timeLeft}</span> sn</span>
+                                <span class="text-sm font-bold text-emerald-700">Doğru: ${blitzCorrect}</span>
+                            </div>
+                            <p class="text-lg font-bold text-slate-800 bg-white p-6 rounded-2xl border border-slate-200 mb-5">${item.stmt}</p>
+                            <div class="flex justify-center gap-4">
+                                <button onclick="ansBlitz(true)" class="px-6 py-3 rounded-xl bg-emerald-600 text-white font-bold">DOĞRU</button>
+                                <button onclick="ansBlitz(false)" class="px-6 py-3 rounded-xl bg-rose-600 text-white font-bold">YANLIŞ</button>
+                            </div>
+                        </div>
+                    `;
+                }
+                window.ansBlitz = (val) => {
+                    if (val === pool[qIdx % pool.length].ans) {
+                        blitzCorrect++;
+                        addPoints(10);
+                    }
+                    qIdx++;
+                    renderBlitz();
+                };
+                renderBlitz();
+                gameTimerInterval = setInterval(() => {
+                    timeLeft--;
+                    const el = document.getElementById('blitz-timer');
+                    if (el) el.textContent = timeLeft;
+                    if (timeLeft <= 0) {
+                        clearInterval(gameTimerInterval);
+                        stage.innerHTML = `<div class="text-center py-6"><i class="fa-solid fa-stopwatch text-5xl text-rose-500 mb-3"></i><h4 class="text-2xl font-bold">Süre Doldu!</h4><p class="text-slate-600 mt-1">30 saniyede <b>${blitzCorrect}</b> doğru cevap verdin!</p><button onclick="launchMiniGame('blitz')" class="mt-4 px-5 py-2.5 bg-emerald-600 text-white rounded-xl font-bold">Tekrar Yarış</button></div>`;
+                    }
+                }, 1000);
+            }
+
+            // 10. ŞİFRELİ KELİME (ANAGRAM)
+            else if (gameId === 'anagram') {
+                let idx = 0;
+                const list = extras.anagrams;
+                function renderAnagram() {
+                    if (idx >= list.length) {
+                        stage.innerHTML = `<div class="text-center py-6"><i class="fa-solid fa-key text-5xl text-amber-500 mb-3"></i><h4 class="text-xl font-bold">Tüm Şifreleri Çözdün!</h4><button onclick="launchMiniGame('anagram')" class="mt-4 px-5 py-2.5 bg-emerald-600 text-white rounded-xl font-bold">Tekrar Oyna</button></div>`;
+                        return;
+                    }
+                    const item = list[idx];
+                    const scrambled = item.word.split('').sort(() => Math.random() - 0.5).join(' - ');
+                    stage.innerHTML = `
+                        <div class="max-w-md mx-auto text-center">
+                            <span class="text-xs font-bold text-amber-600">İpucu: ${item.hint}</span>
+                            <div class="my-5 p-4 bg-amber-50 border-2 border-amber-300 rounded-2xl text-2xl font-mono font-extrabold text-amber-900 tracking-widest">
+                                ${scrambled}
+                            </div>
+                            <input type="text" id="anagram-input" placeholder="Doğru kelimeyi yaz..." class="w-full p-3.5 rounded-xl border-2 border-slate-300 text-center font-bold uppercase focus:border-emerald-500 outline-none mb-3">
+                            <button onclick="checkAnagram()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition">Kontrol Et</button>
+                        </div>
+                    `;
+                }
+                window.checkAnagram = () => {
+                    const val = document.getElementById('anagram-input').value.trim().toLocaleUpperCase('tr-TR');
+                    if (val === list[idx].word.toLocaleUpperCase('tr-TR')) {
+                        addPoints(20);
+                        idx++;
+                        renderAnagram();
+                    } else {
+                        alertMsg(stage, "Harfleri tekrar kontrol et, yanlış oldu!");
+                    }
+                };
+                renderAnagram();
+            }
+        }
+
+        // Oyun içi kısa uyarı balonu
+        function alertMsg(container, text) {
+            let toast = document.getElementById('game-toast');
+            if (!toast) {
+                toast = document.createElement('div');
+                toast.id = 'game-toast';
+                toast.className = 'mt-4 text-center text-xs font-bold text-rose-700 bg-rose-100 py-2 px-4 rounded-lg animate-bounce';
+                container.appendChild(toast);
+            }
+            toast.textContent = text;
+            setTimeout(() => { if (toast) toast.remove(); }, 2000);
+        }
+    </script>
+</body>
+</html>
